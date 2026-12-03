@@ -22,7 +22,7 @@ const {
   wide = false,
 } = Astro.props;
 
-const siteOrigin = Astro.site || 'https://farelghozali.github.io';
+const siteOrigin = Astro.site || 'https://blog.farelghozali.dev';
 const canonicalURL = new URL(Astro.url.pathname, siteOrigin);
 const resolvedImage = withBase(image);
 const pageTitle = title === siteConfig.title ? `${siteConfig.title} — ${siteConfig.tagline}` : `${title} | ${siteConfig.title}`;

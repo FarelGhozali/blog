@@ -39,7 +39,7 @@ jobs:
 
       - name: Build Astro site
         env:
-          SITE_URL: https://farelghozali.github.io
+          SITE_URL: https://blog.farelghozali.dev
         run: npm run build
 
       - name: Upload Pages artifact
