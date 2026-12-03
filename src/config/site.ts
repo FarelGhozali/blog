@@ -77,7 +77,7 @@ export const siteConfig: SiteConfig = {
   title: "Farel's Notes",
   tagline: 'Raw ideas from your personal vault, finely polished into an ultra-fast static blog.',
   description: 'Minimalist, typography-first Astro 7 theme crafted for technical writers and Obsidian vaults. Pure SSG, zero bloat.',
-  author: 'Renato Rezende',
+  author: 'Muhammad Farel Al Ghozali',
   // Substitua pelo seu domínio de produção (usado para SEO Canônico, OpenGraph e RSS)
   // Replace with your production domain (used for Canonical SEO, OpenGraph and RSS feeds)
   // Can be overridden via environment variable (e.g. Vercel: SITE_URL=https://yourdomain.com)
@@ -100,9 +100,7 @@ export const siteConfig: SiteConfig = {
     comments: false
   },
   socialLinks: {
-    github: 'https://github.com/FarelGhozali',
-    linkedin: 'https://example.com/',
-    email: 'https://example.com/'
+    github: 'https://github.com/FarelGhozali'
   },
   navLinks: [
     { title: 'Home', href: '/' },
