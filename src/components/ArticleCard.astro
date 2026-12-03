@@ -1,28 +1,48 @@
 ---
 import type { CollectionEntry } from 'astro:content';
 import { siteConfig } from '../config/site';
-import { withBase } from '../utils/url';
+import {
+  DEFAULT_LANG,
+  LANGUAGE_META,
+  formatPostDate,
+  getLangFromPath,
+  localizedPath,
+  parsePostEntry,
+  type Lang,
+} from '../utils/i18n';
 
 interface Props {
   post: CollectionEntry<'blog'>;
+  slug?: string;
+  lang?: Lang;
+  isFallback?: boolean;
 }
 
-const { post } = Astro.props;
-const formattedDate = post.data.pubDate.toLocaleDateString('en-US', {
-  year: 'numeric',
-  month: 'short',
-  day: 'numeric'
-});
+const {
+  post,
+  slug,
+  lang = getLangFromPath(Astro.url.pathname) ?? DEFAULT_LANG,
+  isFallback = false,
+} = Astro.props;
+
+const parsed = parsePostEntry(post);
+const resolvedSlug = slug ?? parsed.slug;
+const formattedDate = formatPostDate(post.data.pubDate, lang, 'short');
 const showTags = siteConfig.features?.tags !== false;
 ---
 
 <article class="article-card">
   <div class="card-meta">
     <time datetime={post.data.pubDate.toISOString()}>{formattedDate}</time>
+    {isFallback && (
+      <span class="lang-fallback-badge" title={LANGUAGE_META[parsed.lang].label}>
+        {LANGUAGE_META[parsed.lang].shortLabel}
+      </span>
+    )}
     {showTags && post.data.tags && post.data.tags.length > 0 && (
       <span class="tags">
         {post.data.tags.map((tag) => (
-          <a href={withBase(`/tags/${tag}`)} class="tag">
+          <a href={localizedPath(lang, `/tags/${tag}`)} class="tag">
             #{tag}
           </a>
         ))}
@@ -31,7 +51,7 @@ const showTags = siteConfig.features?.tags !== false;
   </div>
 
   <h2 class="card-title">
-    <a href={withBase(`/blog/${post.id}`)}>
+    <a href={localizedPath(lang, `/blog/${resolvedSlug}`)}>
       {post.data.title}
     </a>
   </h2>
@@ -58,6 +78,18 @@ const showTags = siteConfig.features?.tags !== false;
     font-size: 0.82rem;
     color: var(--text-muted);
     margin-bottom: 0.4rem;
+    flex-wrap: wrap;
+  }
+
+  .lang-fallback-badge {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 0.08rem 0.4rem;
+    border-radius: 4px;
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
   }
 
   .tags {

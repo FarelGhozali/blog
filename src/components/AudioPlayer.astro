@@ -1,16 +1,39 @@
 ---
-// src/components/AudioPlayer.astro
 // Accessible client-side Text-to-Speech audio reader using browser Web Speech API
+import {
+  DEFAULT_LANG,
+  LANGUAGE_META,
+  getLangFromPath,
+  uiStrings,
+  type Lang,
+} from '../utils/i18n';
+
 export interface Props {
   selector?: string;
   title?: string;
   label?: string;
+  lang?: Lang;
 }
 
-const { selector = '.post-content', title = '', label = 'Listen to Article' } = Astro.props;
+const {
+  selector = '.post-content',
+  title = '',
+  lang = getLangFromPath(Astro.url.pathname) ?? DEFAULT_LANG,
+  label,
+} = Astro.props;
+
+const resolvedLabel = label ?? uiStrings[lang].listenToArticle;
+const speechLocale = LANGUAGE_META[lang].locale;
 ---
 
-<div id="audio-player-root" class="audio-player-card is-collapsed" data-selector={selector} data-title={title} aria-label="Accessible audio reader">
+<div
+  id="audio-player-root"
+  class="audio-player-card is-collapsed"
+  data-selector={selector}
+  data-title={title}
+  data-lang={speechLocale}
+  aria-label={resolvedLabel}
+>
   <!-- Trigger Bar -->
   <button
     id="audio-toggle-btn"
@@ -29,14 +52,14 @@ const { selector = '.post-content', title = '', label = 'Listen to Article' } = 
         </svg>
       </div>
       <div class="audio-toggle-text">
-        <span class="audio-label">{label}</span>
+        <span class="audio-label">{resolvedLabel}</span>
         <span class="audio-dot" aria-hidden="true">•</span>
-        <span id="audio-estimate" class="audio-estimate">Calculating...</span>
+        <span id="audio-estimate" class="audio-estimate">...</span>
       </div>
     </div>
 
     <div class="audio-toggle-right">
-      <span id="audio-status-badge" class="audio-status-badge">Ready to play</span>
+      <span id="audio-status-badge" class="audio-status-badge">{lang === 'id' ? 'Siap diputar' : 'Ready to play'}</span>
       <span class="audio-chevron-icon" aria-hidden="true">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <polyline points="6 9 12 15 18 9"></polyline>
@@ -61,7 +84,7 @@ const { selector = '.post-content', title = '', label = 'Listen to Article' } = 
             <rect x="6" y="4" width="4" height="16"></rect>
             <rect x="14" y="4" width="4" height="16"></rect>
           </svg>
-          <span id="audio-play-text" class="audio-btn-text">Play</span>
+          <span id="audio-play-text" class="audio-btn-text">{lang === 'id' ? 'Putar' : 'Play'}</span>
         </button>
 
         <!-- Stop -->
@@ -69,7 +92,7 @@ const { selector = '.post-content', title = '', label = 'Listen to Article' } = 
           <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
             <rect x="5" y="5" width="14" height="14" rx="2"></rect>
           </svg>
-          <span>Stop</span>
+          <span>{lang === 'id' ? 'Berhenti' : 'Stop'}</span>
         </button>
 
         <!-- Prev / Next Paragraph -->
@@ -102,7 +125,7 @@ const { selector = '.post-content', title = '', label = 'Listen to Article' } = 
           <div id="audio-progress-fill" class="audio-progress-fill" style="width: 0%;"></div>
         </div>
         <div class="audio-progress-labels">
-          <span id="audio-part-label">Paragraph 0 of 0</span>
+          <span id="audio-part-label">{lang === 'id' ? 'Paragraf 0 dari 0' : 'Paragraph 0 of 0'}</span>
           <span id="audio-pct-label">0%</span>
         </div>
       </div>
@@ -112,27 +135,15 @@ const { selector = '.post-content', title = '', label = 'Listen to Article' } = 
 
 <script>
   let activeStickyObserver: IntersectionObserver | null = null;
-  let activeLangObserver: MutationObserver | null = null;
   let activeAudioController: AbortController | null = null;
   let audioPlayerGlobalInitialized = false;
 
   const AUDIO_LANG_MAP: Record<string, string> = {
-    pt: 'pt-BR',
-    'pt-br': 'pt-BR',
-    'pt-pt': 'pt-PT',
+    id: 'id-ID',
+    'id-id': 'id-ID',
     en: 'en-US',
     'en-us': 'en-US',
     'en-gb': 'en-GB',
-    es: 'es-ES',
-    fr: 'fr-FR',
-    de: 'de-DE',
-    it: 'it-IT',
-    ru: 'ru-RU',
-    ja: 'ja-JP',
-    ko: 'ko-KR',
-    zh: 'zh-CN',
-    'zh-cn': 'zh-CN',
-    'zh-tw': 'zh-TW',
   };
 
   function toBcp47Lang(raw: string | undefined | null): string | null {
@@ -146,16 +157,12 @@ const { selector = '.post-content', title = '', label = 'Listen to Article' } = 
     return cleaned;
   }
 
-  function getTargetAudioLang(): string {
-    const combo = document.querySelector<HTMLSelectElement>('.goog-te-combo');
-    const comboLang = toBcp47Lang(combo?.value);
-    if (comboLang) return comboLang;
-
-    const cookieMatch = document.cookie.match(/(?:^|;\s*)googtrans=\/[a-z-]+\/([a-z-]+)(?:;|$)/i);
-    const cookieLang = toBcp47Lang(cookieMatch?.[1]);
-    if (cookieLang) return cookieLang;
-
-    return toBcp47Lang(document.documentElement.lang) || 'en-US';
+  function getTargetAudioLang(root: HTMLElement | null): string {
+    return (
+      toBcp47Lang(root?.dataset.lang) ||
+      toBcp47Lang(document.documentElement.lang) ||
+      'en-US'
+    );
   }
 
   function resolveVoiceForLang(synth: SpeechSynthesis, targetLang: string): SpeechSynthesisVoice | null {
@@ -178,14 +185,9 @@ const { selector = '.post-content', title = '', label = 'Listen to Article' } = 
   }
 
   function setupAudioPlayer() {
-    // Teardown previous observers & listeners if present
     if (activeStickyObserver) {
       activeStickyObserver.disconnect();
       activeStickyObserver = null;
-    }
-    if (activeLangObserver) {
-      activeLangObserver.disconnect();
-      activeLangObserver = null;
     }
     if (activeAudioController) {
       activeAudioController.abort();
@@ -223,7 +225,9 @@ const { selector = '.post-content', title = '', label = 'Listen to Article' } = 
       return;
     }
 
-    // 1. Extract Title and Subtitle/Description from article header
+    const targetLang = getTargetAudioLang(root);
+    const isId = targetLang.toLowerCase().startsWith('id');
+
     const articleEl = contentEl.closest('article') || document.querySelector('article') || document;
     const titleEl = articleEl.querySelector('h1.post-title, h1.project-title, .post-header h1, .project-header h1, h1') as HTMLElement | null;
     const subtitleEl = articleEl.querySelector('.post-description, .project-description, .post-header p.post-description, .project-header p') as HTMLElement | null;
@@ -236,10 +240,8 @@ const { selector = '.post-content', title = '', label = 'Listen to Article' } = 
       initialNodes.push(subtitleEl);
     }
 
-    // 2. Extract textual elements from content body (h2, h3, p, li, blockquote)
     const bodyNodes = Array.from(contentEl.querySelectorAll('h2, h3, p, li, blockquote'))
       .filter((el) => {
-        // Exclude callout icons, copy buttons, pre, tables, toc, etc.
         return (
           !el.closest('pre') &&
           !el.closest('.expressive-code') &&
@@ -266,10 +268,12 @@ const { selector = '.post-content', title = '', label = 'Listen to Article' } = 
       const txt = (el.innerText || el.textContent || '').trim();
       return acc + txt.split(/\s+/).filter(Boolean).length;
     }, 0);
-    const estMin = Math.max(1, Math.ceil(totalWords / 140)); // ~140 words/min speech rate
+    const estMin = Math.max(1, Math.ceil(totalWords / 140));
 
     if (estimateLabel) {
-      estimateLabel.textContent = `~${estMin} min narration (${textNodes.length} parts)`;
+      estimateLabel.textContent = isId
+        ? `~${estMin} menit narasi (${textNodes.length} bagian)`
+        : `~${estMin} min narration (${textNodes.length} parts)`;
     }
 
     activeAudioController = new AbortController();
@@ -282,9 +286,7 @@ const { selector = '.post-content', title = '', label = 'Listen to Article' } = 
     let currentRateIdx = 0;
     let synth = window.speechSynthesis;
     let userToggledWhileSticky = false;
-    let langSyncTimer: number | undefined;
 
-    // Pre-warm voices list for Chromium Web Speech API
     synth.getVoices();
 
     function getLiveNodeText(idx: number): string {
@@ -325,27 +327,29 @@ const { selector = '.post-content', title = '', label = 'Listen to Article' } = 
 
     function updateProgress() {
       const total = textNodes.length;
-      const targetLang = getTargetAudioLang();
       const pct = total ? Math.round(((currentIndex + 1) / total) * 100) : 0;
       if (progressFill) progressFill.style.width = `${pct}%`;
 
       const currentEl = textNodes[currentIndex];
-      let label = `Part ${currentIndex + 1} of ${total}`;
+      let label = isId
+        ? `Bagian ${currentIndex + 1} dari ${total}`
+        : `Part ${currentIndex + 1} of ${total}`;
+
       if (currentEl) {
         if (currentEl.tagName === 'H1') {
-          label = targetLang.startsWith('pt')
-            ? `Título (${currentIndex + 1} de ${total})`
+          label = isId
+            ? `Judul (${currentIndex + 1} dari ${total})`
             : `Title (${currentIndex + 1} of ${total})`;
         } else if (
           currentEl.classList.contains('post-description') ||
           currentEl.classList.contains('project-description')
         ) {
-          label = targetLang.startsWith('pt')
-            ? `Subtítulo (${currentIndex + 1} de ${total})`
+          label = isId
+            ? `Subjudul (${currentIndex + 1} dari ${total})`
             : `Subtitle (${currentIndex + 1} of ${total})`;
         } else {
-          label = targetLang.startsWith('pt')
-            ? `Parágrafo ${currentIndex + 1} de ${total}`
+          label = isId
+            ? `Paragraf ${currentIndex + 1} dari ${total}`
             : `Paragraph ${currentIndex + 1} of ${total}`;
         }
       }
@@ -395,7 +399,6 @@ const { selector = '.post-content', title = '', label = 'Listen to Article' } = 
         return;
       }
 
-      const targetLang = getTargetAudioLang();
       const voice = resolveVoiceForLang(synth, targetLang);
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.lang = voice ? voice.lang : targetLang;
@@ -433,23 +436,25 @@ const { selector = '.post-content', title = '', label = 'Listen to Article' } = 
       if (isPlaying && !isPaused) {
         iconPlay?.classList.add('hidden');
         iconPause?.classList.remove('hidden');
-        if (playText) playText.textContent = 'Pause';
+        if (playText) playText.textContent = isId ? 'Jeda' : 'Pause';
         if (statusBadge) {
-          statusBadge.textContent = total > 0 ? `Playing (${currentIndex + 1}/${total})` : 'Playing...';
+          statusBadge.textContent = isId
+            ? `Memutar (${currentIndex + 1}/${total})`
+            : `Playing (${currentIndex + 1}/${total})`;
         }
         root?.classList.add('is-playing');
         if (stopBtn) stopBtn.disabled = false;
       } else if (isPaused) {
         iconPlay?.classList.remove('hidden');
         iconPause?.classList.add('hidden');
-        if (playText) playText.textContent = 'Resume';
-        if (statusBadge) statusBadge.textContent = 'Paused';
+        if (playText) playText.textContent = isId ? 'Lanjut' : 'Resume';
+        if (statusBadge) statusBadge.textContent = isId ? 'Dijeda' : 'Paused';
         root?.classList.remove('is-playing');
       } else {
         iconPlay?.classList.remove('hidden');
         iconPause?.classList.add('hidden');
-        if (playText) playText.textContent = 'Play';
-        if (statusBadge) statusBadge.textContent = 'Ready to play';
+        if (playText) playText.textContent = isId ? 'Putar' : 'Play';
+        if (statusBadge) statusBadge.textContent = isId ? 'Siap diputar' : 'Ready to play';
         root?.classList.remove('is-playing');
         if (stopBtn) stopBtn.disabled = true;
       }
@@ -537,37 +542,8 @@ const { selector = '.post-content', title = '', label = 'Listen to Article' } = 
       { signal }
     );
 
-    function scheduleLanguageSync() {
-      window.clearTimeout(langSyncTimer);
-      langSyncTimer = window.setTimeout(() => {
-        updateProgress();
-        if (isPlaying && !isPaused) {
-          playCurrentPart();
-        }
-      }, 450);
-    }
-
-    document.addEventListener(
-      'change',
-      (e) => {
-        if ((e.target as HTMLElement | null)?.classList?.contains('goog-te-combo')) {
-          scheduleLanguageSync();
-        }
-      },
-      { signal }
-    );
-
-    activeLangObserver = new MutationObserver(() => {
-      scheduleLanguageSync();
-    });
-    activeLangObserver.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['lang', 'class'],
-    });
-
     updateProgress();
 
-    // Sentinel & IntersectionObserver for Sticky detection
     let sentinel = root.parentElement?.querySelector('.audio-sticky-sentinel') as HTMLElement | null;
     if (!sentinel) {
       sentinel = document.createElement('div');
@@ -596,12 +572,10 @@ const { selector = '.post-content', title = '', label = 'Listen to Article' } = 
     activeStickyObserver.observe(sentinel);
   }
 
-  // Initial run and page navigation hooks
   setupAudioPlayer();
   document.addEventListener('astro:page-load', setupAudioPlayer);
   document.addEventListener('astro:after-swap', setupAudioPlayer);
 
-  // Global teardown listeners registered only once
   if (!audioPlayerGlobalInitialized) {
     audioPlayerGlobalInitialized = true;
     window.addEventListener('beforeunload', () => {
@@ -612,10 +586,6 @@ const { selector = '.post-content', title = '', label = 'Listen to Article' } = 
       if (activeStickyObserver) {
         activeStickyObserver.disconnect();
         activeStickyObserver = null;
-      }
-      if (activeLangObserver) {
-        activeLangObserver.disconnect();
-        activeLangObserver = null;
       }
       if (activeAudioController) {
         activeAudioController.abort();
@@ -636,7 +606,6 @@ const { selector = '.post-content', title = '', label = 'Listen to Article' } = 
     transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
   }
 
-  /* Sticky when active playback is initiated */
   .audio-player-card.is-active-player {
     position: sticky;
     top: 4.5rem;
@@ -758,7 +727,6 @@ const { selector = '.post-content', title = '', label = 'Listen to Article' } = 
     transform: rotate(180deg);
   }
 
-  /* Drawer Container with Smooth Grid Transition */
   .audio-player-drawer {
     display: grid;
     grid-template-rows: 0fr;

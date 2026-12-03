@@ -1,38 +1,63 @@
 ---
 import { siteConfig } from '../config/site';
-import { withBase } from '../utils/url';
+import {
+  DEFAULT_LANG,
+  getLangFromPath,
+  localizedPath,
+  uiStrings,
+  type Lang,
+} from '../utils/i18n';
 import ThemeSelector from './ThemeSelector.astro';
 import SocialDropdown from './SocialDropdown.astro';
 import LanguageSelector from './LanguageSelector.astro';
 
-interface Props {
-  currentPath?: string;
+interface AlternateLink {
+  lang: Lang;
+  href: string;
 }
 
-const { currentPath = Astro.url.pathname } = Astro.props;
+interface Props {
+  currentPath?: string;
+  lang?: Lang;
+  alternates?: AlternateLink[];
+}
+
+const {
+  currentPath = Astro.url.pathname,
+  lang = getLangFromPath(Astro.url.pathname) ?? DEFAULT_LANG,
+  alternates,
+} = Astro.props;
+
+const t = uiStrings[lang];
 const features = siteConfig.features ?? {};
 const showSearch = features.search !== false;
 const showThemeSwitcher = features.themeSwitcher !== false;
+
+const navItems = [
+  { title: t.navHome, href: localizedPath(lang, '/'), isRoot: true },
+  { title: t.navBlog, href: localizedPath(lang, '/blog'), isRoot: false },
+  { title: t.navTags, href: localizedPath(lang, '/tags'), isRoot: false },
+];
 ---
 
 <header class="site-header">
   <div class="container-wide header-inner">
     <!-- Brand -->
-    <a href={withBase('/')} class="brand" aria-label={`${siteConfig.title} Home`}>
+    <a href={localizedPath(lang, '/')} class="brand" aria-label={`${siteConfig.title} ${t.navHome}`}>
       <span class="brand-rock">🪨</span>
       <span class="brand-title">{siteConfig.title}</span>
     </a>
 
     <!-- Main Nav -->
     <nav class="nav" aria-label="Main Navigation">
-      {siteConfig.navLinks.map((link) => {
-        const href = withBase(link.href);
+      {navItems.map((link) => {
         const normCurrent = currentPath.replace(/\/$/, '') || '/';
-        const normTarget = href.replace(/\/$/, '') || '/';
-        const isRoot = link.href === '/';
-        const isActive = normCurrent === normTarget || (!isRoot && normCurrent.startsWith(normTarget));
+        const normTarget = link.href.replace(/\/$/, '') || '/';
+        const isActive =
+          normCurrent === normTarget ||
+          (!link.isRoot && normCurrent.startsWith(`${normTarget}/`));
         return (
-          <a href={href} class:list={['nav-link', { active: isActive }]} aria-current={isActive ? 'page' : undefined}>
+          <a href={link.href} class:list={['nav-link', { active: isActive }]} aria-current={isActive ? 'page' : undefined}>
             {link.title}
           </a>
         );
@@ -43,13 +68,13 @@ const showThemeSwitcher = features.themeSwitcher !== false;
     <div class="header-actions">
       <!-- Search Trigger (Desktop) -->
       {showSearch && (
-        <button id="header-search-btn" class="search-trigger desktop-only" type="button" aria-label="Search (Ctrl + K)" title="Search (Ctrl + K)">
+        <button id="header-search-btn" class="search-trigger desktop-only" type="button" aria-label={t.searchAria} title={t.searchAria}>
           <div class="search-trigger-inner">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="11" cy="11" r="8"></circle>
               <path d="m21 21-4.3-4.3"></path>
             </svg>
-            <span class="search-trigger-text">Search...</span>
+            <span class="search-trigger-text">{t.searchPlaceholder}</span>
           </div>
           <kbd class="search-trigger-kbd">Ctrl K</kbd>
         </button>
@@ -57,7 +82,7 @@ const showThemeSwitcher = features.themeSwitcher !== false;
 
       <!-- Mobile Search Button -->
       {showSearch && (
-        <button id="mobile-search-btn" class="icon-btn mobile-only" type="button" aria-label="Search" title="Search">
+        <button id="mobile-search-btn" class="icon-btn mobile-only" type="button" aria-label={t.searchAria} title={t.searchAria}>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="11" cy="11" r="8"></circle>
             <path d="m21 21-4.3-4.3"></path>
@@ -69,7 +94,7 @@ const showThemeSwitcher = features.themeSwitcher !== false;
       <div class="header-controls">
         <SocialDropdown />
         {showThemeSwitcher && <ThemeSelector />}
-        <LanguageSelector />
+        <LanguageSelector lang={lang} alternates={alternates} />
       </div>
     </div>
   </div>

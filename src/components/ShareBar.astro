@@ -1,15 +1,23 @@
 ---
 import { siteConfig } from '../config/site';
+import { DEFAULT_LANG, getLangFromPath, uiStrings, type Lang } from '../utils/i18n';
 
 interface Props {
   title?: string;
   url?: string;
   description?: string;
+  lang?: Lang;
 }
 
-const { title = 'Article', url = '', description = '' } = Astro.props;
+const {
+  title = 'Article',
+  url = '',
+  description = '',
+  lang = getLangFromPath(Astro.url.pathname) ?? DEFAULT_LANG,
+} = Astro.props;
 
-const linkedinUrl = siteConfig.socialLinks.linkedin || 'https://linkedin.com';
+const t = uiStrings[lang];
+const linkedinUrl = siteConfig.socialLinks.linkedin || 'https://example.com/';
 const githubUrl = siteConfig.socialLinks.github || 'https://github.com';
 
 const shareTitle = encodeURIComponent(title);
@@ -55,8 +63,8 @@ const socialLinks = [
 ];
 ---
 
-<div class="share-bar" aria-label="Share and connect">
-  <span class="share-label">Share:</span>
+<div class="share-bar" aria-label={t.shareArticle}>
+  <span class="share-label">{t.shareLabel}</span>
   <div class="share-buttons">
     <!-- LinkedIn -->
     <a
@@ -78,21 +86,21 @@ const socialLinks = [
       target="_blank"
       rel="noopener noreferrer"
       class="share-btn"
-      title="GitHub (rnt-rez)"
-      aria-label="GitHub (rnt-rez)"
+      title="GitHub"
+      aria-label="GitHub"
     >
       <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
         <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0 0 22 12.017C22 6.484 17.522 2 12 2z"/>
       </svg>
     </a>
 
-    <!-- Interactive Share Button (Replaces static Copy link) -->
+    <!-- Interactive Share Button -->
     <button
       type="button"
       class="share-btn share-trigger-btn"
       id="open-share-modal"
-      title="Share article"
-      aria-label="Share article"
+      title={t.shareArticle}
+      aria-label={t.shareArticle}
       aria-haspopup="dialog"
       data-url={url}
       data-title={title}
@@ -103,7 +111,7 @@ const socialLinks = [
         <polyline points="16 6 12 2 8 6"></polyline>
         <line x1="12" y1="2" x2="12" y2="15"></line>
       </svg>
-      <span class="share-trigger-text">Share</span>
+      <span class="share-trigger-text">{t.shareButton}</span>
     </button>
   </div>
 </div>
@@ -119,7 +127,7 @@ const socialLinks = [
           <polyline points="16 6 12 2 8 6"></polyline>
           <line x1="12" y1="2" x2="12" y2="15"></line>
         </svg>
-        <h3 id="share-modal-title" class="share-dialog-title">Share article</h3>
+        <h3 id="share-modal-title" class="share-dialog-title">{t.shareArticle}</h3>
       </div>
       <button id="share-modal-close" class="share-close-btn" type="button" aria-label="Close share dialog (Esc)" title="Close (Esc)">
         <kbd class="kbd-esc">ESC</kbd>
@@ -128,7 +136,7 @@ const socialLinks = [
 
     <!-- Body -->
     <div class="share-dialog-body">
-      <!-- Mini Preview Card (Notion-style) -->
+      <!-- Mini Preview Card -->
       <div class="share-preview-card">
         <div class="preview-card-topbar">
           <div class="preview-site-brand">
@@ -168,7 +176,9 @@ const socialLinks = [
           type="button"
           id="share-copy-btn"
           class="share-copy-btn"
-          aria-label="Copy canonical link to clipboard"
+          data-copy-label={t.copyUrl}
+          data-copied-label={t.copied}
+          aria-label={t.copyUrl}
         >
           <svg class="copy-state-icon link-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
@@ -177,13 +187,13 @@ const socialLinks = [
           <svg class="copy-state-icon check-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
             <polyline points="20 6 9 17 4 12"></polyline>
           </svg>
-          <span class="share-copy-text">Copy URL</span>
+          <span class="share-copy-text">{t.copyUrl}</span>
         </button>
       </div>
 
-      <!-- Social Share Grid (Calibrated Minrock-style buttons: square, 6px border-radius) -->
+      <!-- Social Share Grid -->
       <div class="share-social-wrapper">
-        <div class="share-social-header">Share directly to:</div>
+        <div class="share-social-header">{t.shareDirectlyTo}</div>
         <div class="share-social-grid">
           {socialLinks.map((item) => (
             <a
@@ -250,16 +260,14 @@ const socialLinks = [
     shareController = new AbortController();
     const { signal } = shareController;
 
-    // Ensure URL is current if window.location is active
     if (urlInput && (!urlInput.value || urlInput.value.startsWith('/'))) {
       urlInput.value = window.location.href;
     }
 
-    // Dynamic social URLs update if window.location differs
     const activeUrl = (urlInput && urlInput.value) || window.location.href;
     const activeTitle = triggerBtn.getAttribute('data-title') || document.title;
     const socialLinks = backdrop.querySelectorAll<HTMLAnchorElement>('.social-share-btn');
-    
+
     socialLinks.forEach((link) => {
       const type = link.getAttribute('data-social');
       const u = encodeURIComponent(activeUrl);
@@ -304,7 +312,6 @@ const socialLinks = [
     triggerBtn.addEventListener('click', openModal, { signal });
     closeBtn?.addEventListener('click', closeModal, { signal });
 
-    // Safari fallback for closedby="any" light-dismiss
     if (!('closedBy' in HTMLDialogElement.prototype)) {
       let pointerStartedOutside = false;
       backdrop.addEventListener(
@@ -326,8 +333,10 @@ const socialLinks = [
       );
     }
 
-    // Copy action with instant feedback
     if (copyBtn && urlInput) {
+      const defaultCopyLabel = copyBtn.dataset.copyLabel || 'Copy URL';
+      const copiedLabel = copyBtn.dataset.copiedLabel || 'Copied!';
+
       copyBtn.addEventListener(
         'click',
         async () => {
@@ -339,13 +348,13 @@ const socialLinks = [
           try {
             await navigator.clipboard.writeText(textToCopy);
             copyBtn.classList.add('copied');
-            if (textSpan) textSpan.textContent = 'Copied!';
+            if (textSpan) textSpan.textContent = copiedLabel;
             if (linkIcon) linkIcon.style.display = 'none';
             if (checkIcon) checkIcon.style.display = 'inline-block';
 
             setTimeout(() => {
               copyBtn.classList.remove('copied');
-              if (textSpan) textSpan.textContent = 'Copy URL';
+              if (textSpan) textSpan.textContent = defaultCopyLabel;
               if (linkIcon) linkIcon.style.display = 'inline-block';
               if (checkIcon) checkIcon.style.display = 'none';
             }, 2000);
@@ -357,10 +366,10 @@ const socialLinks = [
               // fallback
             }
             copyBtn.classList.add('copied');
-            if (textSpan) textSpan.textContent = 'Copied!';
+            if (textSpan) textSpan.textContent = copiedLabel;
             setTimeout(() => {
               copyBtn.classList.remove('copied');
-              if (textSpan) textSpan.textContent = 'Copy URL';
+              if (textSpan) textSpan.textContent = defaultCopyLabel;
             }, 2000);
           }
         },
@@ -369,12 +378,10 @@ const socialLinks = [
     }
   }
 
-  // Initial run and page navigation hooks
   setupShareModal();
   document.addEventListener('astro:page-load', setupShareModal);
   document.addEventListener('astro:after-swap', setupShareModal);
 
-  // Immediate cleanup before DOM replacement
   document.addEventListener('astro:before-swap', () => {
     const backdrop = document.getElementById('share-modal-backdrop') as HTMLDialogElement | null;
     if (backdrop?.open) backdrop.close();
@@ -434,7 +441,6 @@ const socialLinks = [
     transform: translateY(-1px);
   }
 
-  /* Native Top-Layer Dialog & Backdrop Overlay */
   .share-backdrop {
     margin: auto;
     padding: 0;
@@ -461,7 +467,6 @@ const socialLinks = [
     overflow: hidden;
   }
 
-  /* Dialog Container (Notion Style) */
   .share-dialog {
     width: 100%;
     max-width: 480px;
@@ -480,7 +485,6 @@ const socialLinks = [
     transform: scale(1) translateY(0);
   }
 
-  /* Header */
   .share-dialog-header {
     display: flex;
     align-items: center;
@@ -537,7 +541,6 @@ const socialLinks = [
     border-color: var(--accent);
   }
 
-  /* Body */
   .share-dialog-body {
     padding: 1.15rem;
     display: flex;
@@ -545,7 +548,6 @@ const socialLinks = [
     gap: 1.15rem;
   }
 
-  /* Notion-Style Preview Card */
   .share-preview-card {
     background: var(--bg-surface);
     border: 1px solid var(--border);
@@ -631,7 +633,6 @@ const socialLinks = [
     overflow: hidden;
   }
 
-  /* URL Field Container */
   .share-url-field {
     display: flex;
     align-items: stretch;
@@ -706,7 +707,6 @@ const socialLinks = [
     color: #ffffff;
   }
 
-  /* Social Share Buttons */
   .share-social-wrapper {
     display: flex;
     flex-direction: column;

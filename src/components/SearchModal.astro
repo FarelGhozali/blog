@@ -1,12 +1,37 @@
 ---
-// src/components/SearchModal.astro
 // Global Search Modal with rich result cards, fuzzy matching, and keyboard navigation (Ctrl + K)
 import { siteConfig } from '../config/site';
 import { withBase } from '../utils/url';
+import {
+  DEFAULT_LANG,
+  getLangFromPath,
+  localizedPath,
+  uiStrings,
+  type Lang,
+} from '../utils/i18n';
+
+interface Props {
+  lang?: Lang;
+}
+
+const { lang = getLangFromPath(Astro.url.pathname) ?? DEFAULT_LANG } = Astro.props;
+const t = uiStrings[lang];
 ---
 
 <!-- Search Modal Backdrop & Container -->
-<dialog id="search-modal-backdrop" class="search-backdrop" closedby="any" aria-label="Global Search" data-search-index={withBase('/search-index.json')}>
+<dialog
+  id="search-modal-backdrop"
+  class="search-backdrop"
+  closedby="any"
+  aria-label="Global Search"
+  data-search-index={withBase('/search-index.json')}
+  data-lang={lang}
+  data-loading-text={t.searchLoading}
+  data-no-results-prefix={t.searchNoResultsPrefix}
+  data-no-results-desc={t.searchNoResultsDesc}
+  data-cat-articles={t.searchCategoryArticles}
+  data-cat-tags={t.searchCategoryTags}
+>
   <div class="search-dialog" id="search-modal-dialog">
     <!-- Header -->
     <div class="search-dialog-header">
@@ -19,7 +44,7 @@ import { withBase } from '../utils/url';
           type="text"
           id="search-modal-input"
           class="search-input"
-          placeholder="Search articles, projects, topics, tags..."
+          placeholder={t.searchModalPlaceholder}
           autocomplete="off"
           autocorrect="off"
           autocapitalize="off"
@@ -40,27 +65,19 @@ import { withBase } from '../utils/url';
     <!-- Results Area -->
     <div id="search-modal-results" class="search-dialog-body" tabindex="-1">
       <div class="search-initial-state">
-        <div class="initial-section-title">Quick Access &amp; Navigation</div>
+        <div class="initial-section-title">{t.searchQuickAccess}</div>
         <div class="initial-shortcuts">
-          <a href={withBase('/blog')} class="initial-pill">
+          <a href={localizedPath(lang, '/blog')} class="initial-pill">
             <span class="pill-icon">📄</span>
-            <span>All Articles</span>
+            <span>{t.searchAllArticles}</span>
           </a>
-          {/* <a href={withBase('/projects')} class="initial-pill">
-            <span class="pill-icon">📦</span>
-            <span>All Projects</span>
-          </a> */}
-          <a href={withBase('/tags')} class="initial-pill">
+          <a href={localizedPath(lang, '/tags')} class="initial-pill">
             <span class="pill-icon">🏷️</span>
-            <span>All Tags</span>
+            <span>{t.searchAllTags}</span>
           </a>
-          {/* <a href={withBase('/about')} class="initial-pill">
-            <span class="pill-icon">👤</span>
-            <span>About</span>
-          </a> */}
         </div>
         <div class="initial-hint">
-          Type any keyword (e.g., <code>obsidian</code>, <code>astro</code>, <code>typography</code>, <code>scatterleaf</code>) to filter in real-time.
+          {t.searchHint}
         </div>
       </div>
     </div>
@@ -68,9 +85,9 @@ import { withBase } from '../utils/url';
     <!-- Footer -->
     <div class="search-dialog-footer">
       <div class="search-shortcuts-guide">
-        <span class="guide-item"><kbd>↑</kbd><kbd>↓</kbd> Navigate</span>
-        <span class="guide-item"><kbd>↵</kbd> Select</span>
-        <span class="guide-item"><kbd>ESC</kbd> Close</span>
+        <span class="guide-item"><kbd>↑</kbd><kbd>↓</kbd> {t.searchNavigate}</span>
+        <span class="guide-item"><kbd>↵</kbd> {t.searchSelect}</span>
+        <span class="guide-item"><kbd>ESC</kbd> {t.searchClose}</span>
       </div>
       <div class="search-brand-note">
         🪨 {siteConfig.title} Search
@@ -84,6 +101,8 @@ import { withBase } from '../utils/url';
 
   interface SearchItem {
     id: string;
+    slug: string;
+    lang: 'id' | 'en';
     type: 'post' | 'project';
     title: string;
     description: string;
@@ -97,6 +116,7 @@ import { withBase } from '../utils/url';
   interface TagItem {
     name: string;
     count: number;
+    lang: 'id' | 'en';
     url: string;
   }
 
@@ -119,6 +139,11 @@ import { withBase } from '../utils/url';
 
   const initialHtml = resultsContainer ? resultsContainer.innerHTML : '';
 
+  function getActiveLang(): 'id' | 'en' {
+    const raw = backdrop?.dataset.lang;
+    return raw === 'id' ? 'id' : 'en';
+  }
+
   async function loadSearchData(): Promise<SearchData | null> {
     if (searchData) return searchData;
     if (isFetching) return null;
@@ -137,7 +162,6 @@ import { withBase } from '../utils/url';
     return searchData;
   }
 
-  // Preload on idle
   window.addEventListener('load', () => {
     if ('requestIdleCallback' in window) {
       (window as any).requestIdleCallback(() => loadSearchData());
@@ -217,7 +241,7 @@ import { withBase } from '../utils/url';
   function normalizeStr(str: string): string {
     return str
       .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[̀-ͯ]/g, '')
       .toLowerCase();
   }
 
@@ -229,7 +253,6 @@ import { withBase } from '../utils/url';
       return getTechIconSvg('vault', 16);
     }
 
-    // Check tags or title for matching tech
     const allText = (item.title + ' ' + (item.tags || []).join(' ')).toLowerCase();
     if (allText.includes('obsidian')) return getTechIconSvg('obsidian', 16);
     if (allText.includes('astro') || allText.includes('ssg')) return getTechIconSvg('astro', 16);
@@ -253,11 +276,18 @@ import { withBase } from '../utils/url';
       return;
     }
 
+    const loadingText = backdrop?.dataset.loadingText || 'Loading search index...';
+    const noResultsPrefix = backdrop?.dataset.noResultsPrefix || 'No results found for';
+    const noResultsDesc = backdrop?.dataset.noResultsDesc || 'Try searching for keywords like';
+    const catArticles = backdrop?.dataset.catArticles || 'Blog Articles';
+    const catTags = backdrop?.dataset.catTags || 'Tags & Topics';
+    const activeLang = getActiveLang();
+
     if (!searchData) {
       resultsContainer.innerHTML = `
         <div class="search-empty">
           <div class="search-empty-icon">⏳</div>
-          <div class="search-empty-title">Loading search index...</div>
+          <div class="search-empty-title">${escapeHtml(loadingText)}</div>
         </div>
       `;
       return;
@@ -266,8 +296,20 @@ import { withBase } from '../utils/url';
     const normQuery = normalizeStr(cleanQuery);
     const queryTokens = normQuery.split(/\s+/).filter(Boolean);
 
+    // Group posts by slug and prefer activeLang (fallback to available language)
+    const bySlug = new Map<string, SearchItem>();
+    for (const post of searchData.posts) {
+      const key = post.slug || post.id;
+      const existing = bySlug.get(key);
+      if (!existing || post.lang === activeLang) {
+        bySlug.set(key, post);
+      }
+    }
+
+    const localizedPosts = Array.from(bySlug.values());
+
     // Filter Posts
-    const matchedPosts = searchData.posts
+    const matchedPosts = localizedPosts
       .map((post) => {
         const titleNorm = normalizeStr(post.title);
         const descNorm = normalizeStr(post.description);
@@ -286,42 +328,21 @@ import { withBase } from '../utils/url';
       .sort((a, b) => b.score - a.score)
       .map((e) => e.item);
 
-    // Filter Projects
-    const matchedProjects = searchData.projects
-      .map((proj) => {
-        const titleNorm = normalizeStr(proj.title);
-        const descNorm = normalizeStr(proj.description);
-        const tagsNorm = proj.tags.map((t) => normalizeStr(t));
-        const catNorm = proj.category ? normalizeStr(proj.category) : '';
-
-        let score = 0;
-        for (const token of queryTokens) {
-          if (titleNorm.includes(token)) score += 50;
-          if (titleNorm.startsWith(token)) score += 30;
-          if (tagsNorm.some((t) => t.includes(token))) score += 40;
-          if (catNorm.includes(token)) score += 25;
-          if (descNorm.includes(token)) score += 15;
-        }
-        return { item: proj, score };
-      })
-      .filter((e) => e.score > 0)
-      .sort((a, b) => b.score - a.score)
-      .map((e) => e.item);
-
-    // Filter Tags
-    const matchedTags = searchData.tags.filter((tag) => {
+    // Filter Tags for activeLang
+    const localizedTags = searchData.tags.filter((tag) => !tag.lang || tag.lang === activeLang);
+    const matchedTags = localizedTags.filter((tag) => {
       const tagNorm = normalizeStr(tag.name);
       return queryTokens.every((token) => tagNorm.includes(token));
     });
 
-    const totalMatches = matchedPosts.length + matchedProjects.length + matchedTags.length;
+    const totalMatches = matchedPosts.length + matchedTags.length;
 
     if (totalMatches === 0) {
       resultsContainer.innerHTML = `
         <div class="search-empty">
           <div class="search-empty-icon">🔍</div>
-          <div class="search-empty-title">No results found for "${escapeHtml(cleanQuery)}"</div>
-          <div class="search-empty-desc">Try searching for keywords like <code>obsidian</code>, <code>astro</code>, <code>vault</code> or <code>ssg</code>.</div>
+          <div class="search-empty-title">${escapeHtml(noResultsPrefix)} "${escapeHtml(cleanQuery)}"</div>
+          <div class="search-empty-desc">${escapeHtml(noResultsDesc)} <code>mcp</code>, <code>serena</code>, <code>lsp</code>, <code>fedora</code>.</div>
         </div>
       `;
       selectedIndex = -1;
@@ -336,7 +357,7 @@ import { withBase } from '../utils/url';
       html += `
         <div class="search-category-group">
           <div class="search-category-title">
-            <span>📄 Blog Articles</span>
+            <span>📄 ${escapeHtml(catArticles)}</span>
             <span class="search-category-count">${matchedPosts.length}</span>
           </div>
       `;
@@ -360,42 +381,12 @@ import { withBase } from '../utils/url';
       html += `</div>`;
     }
 
-    // Render Projects
-    if (matchedProjects.length > 0) {
-      html += `
-        <div class="search-category-group">
-          <div class="search-category-title">
-            <span>📦 Projects</span>
-            <span class="search-category-count">${matchedProjects.length}</span>
-          </div>
-      `;
-      for (const proj of matchedProjects) {
-        html += `
-          <a href="${safeUrl(proj.url)}" class="search-result-item" data-search-item>
-            <div class="search-result-icon">${resolveItemIcon(proj)}</div>
-            <div class="search-result-content">
-              <div class="search-result-top">
-                <div class="search-result-title">${highlightText(proj.title, cleanQuery)}</div>
-                <div class="search-result-meta">${escapeHtml(proj.category || 'Project')}</div>
-              </div>
-              <div class="search-result-desc">${highlightText(proj.description, cleanQuery)}</div>
-              <div class="search-result-tags">
-                <span class="search-result-badge series-badge">⚡ ${escapeHtml(proj.category || 'Project')}</span>
-                ${proj.tags.slice(0, 3).map((t) => `<span class="search-result-badge">#${highlightText(t, cleanQuery)}</span>`).join('')}
-              </div>
-            </div>
-          </a>
-        `;
-      }
-      html += `</div>`;
-    }
-
     // Render Tags
     if (matchedTags.length > 0) {
       html += `
         <div class="search-category-group">
           <div class="search-category-title">
-            <span>🏷️ Tags &amp; Topics</span>
+            <span>🏷️ ${escapeHtml(catTags)}</span>
             <span class="search-category-count">${matchedTags.length}</span>
           </div>
           <div class="search-tags-grid">
@@ -417,7 +408,6 @@ import { withBase } from '../utils/url';
     selectedIndex = navigableElements.length > 0 ? 0 : -1;
     updateSelection();
 
-    // Attach mouseenter to update selected index on hover
     navigableElements.forEach((el, idx) => {
       el.addEventListener('mouseenter', () => {
         selectedIndex = idx;
@@ -437,7 +427,6 @@ import { withBase } from '../utils/url';
     });
   }
 
-  // Input event
   input?.addEventListener('input', (e) => {
     const val = (e.target as HTMLInputElement).value;
     if (clearBtn) {
@@ -459,7 +448,6 @@ import { withBase } from '../utils/url';
 
   backdrop?.addEventListener('close', resetSearchModalState);
 
-  // Safari fallback for closedby="any" light-dismiss
   if (backdrop && !('closedBy' in HTMLDialogElement.prototype)) {
     let pointerStartedOutside = false;
     backdrop.addEventListener('pointerdown', (e) => {
@@ -473,11 +461,9 @@ import { withBase } from '../utils/url';
     });
   }
 
-  // Global Keyboard Shortcuts
   window.addEventListener('keydown', (e) => {
     const isOpen = Boolean(backdrop?.open);
 
-    // Trigger search: Ctrl + K, Cmd + K, or "/"
     if (!isOpen) {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
@@ -498,7 +484,6 @@ import { withBase } from '../utils/url';
     }
 
     if (isOpen) {
-
       if (e.key === 'ArrowDown') {
         e.preventDefault();
         if (navigableElements.length > 0) {
@@ -527,7 +512,6 @@ import { withBase } from '../utils/url';
     }
   });
 
-  // Connect triggers from header or mobile
   function bindTriggers() {
     const triggers = document.querySelectorAll('#header-search-btn, #mobile-search-btn');
     triggers.forEach((btn) => {
@@ -548,7 +532,6 @@ import { withBase } from '../utils/url';
 </script>
 
 <style>
-  /* Native Top-Layer Dialog & Backdrop */
   .search-backdrop {
     inset-block-start: 3.5rem;
     inset-block-end: auto;
@@ -578,7 +561,6 @@ import { withBase } from '../utils/url';
     overflow: hidden;
   }
 
-  /* Dialog Container */
   .search-dialog {
     width: 100%;
     max-width: 620px;
@@ -597,7 +579,6 @@ import { withBase } from '../utils/url';
     transform: scale(1) translateY(0);
   }
 
-  /* Header */
   .search-dialog-header {
     display: flex;
     align-items: center;
@@ -677,7 +658,6 @@ import { withBase } from '../utils/url';
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
   }
 
-  /* Body & Results */
   .search-dialog-body {
     max-height: 55vh;
     overflow-y: auto;
@@ -695,7 +675,6 @@ import { withBase } from '../utils/url';
     border-radius: 3px;
   }
 
-  /* Initial state */
   .search-initial-state {
     padding: 1.25rem 0.75rem;
     text-align: center;
@@ -756,7 +735,6 @@ import { withBase } from '../utils/url';
     color: var(--accent);
   }
 
-  /* Result Categories */
   :global(.search-category-group) {
     margin-bottom: 1.15rem;
   }
@@ -785,7 +763,6 @@ import { withBase } from '../utils/url';
     opacity: 0.75;
   }
 
-  /* Result Item Cards */
   :global(.search-result-item) {
     display: flex;
     align-items: flex-start;
@@ -900,7 +877,6 @@ import { withBase } from '../utils/url';
     font-weight: 600;
   }
 
-  /* Tag Items & Grid */
   :global(.search-tags-grid) {
     display: flex;
     flex-wrap: wrap;
@@ -936,7 +912,6 @@ import { withBase } from '../utils/url';
     font-size: 0.7rem;
   }
 
-  /* Highlight Matching Keyword */
   :global(mark.search-match) {
     background: color-mix(in srgb, var(--accent) 18%, transparent);
     color: var(--accent);
@@ -945,7 +920,6 @@ import { withBase } from '../utils/url';
     border-radius: 3px;
   }
 
-  /* Empty state */
   :global(.search-empty) {
     padding: 3rem 1rem;
     text-align: center;
@@ -969,7 +943,6 @@ import { withBase } from '../utils/url';
     color: var(--text-muted);
   }
 
-  /* Footer */
   .search-dialog-footer {
     display: flex;
     align-items: center;
