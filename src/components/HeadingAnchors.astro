@@ -1,0 +1,149 @@
+---
+// Hover-revealed H2/H3 section anchor links (#) with one-click deep-link copy
+import { DEFAULT_LANG, getLangFromPath, type Lang } from '../utils/i18n';
+
+interface Props {
+  lang?: Lang;
+}
+
+const { lang = getLangFromPath(Astro.url.pathname) ?? DEFAULT_LANG } = Astro.props;
+const copiedLabel = lang === 'id' ? 'Tersalin!' : 'Copied!';
+---
+
+<span id="heading-anchor-i18n" data-copied-label={copiedLabel} hidden></span>
+
+<script>
+  let headingAnchorController: AbortController | null = null;
+
+  function setupHeadingAnchors() {
+    if (headingAnchorController) {
+      headingAnchorController.abort();
+      headingAnchorController = null;
+    }
+
+    const anchors = document.querySelectorAll<HTMLAnchorElement>('[data-heading-anchor]');
+    if (!anchors.length) return;
+
+    const i18nEl = document.getElementById('heading-anchor-i18n');
+    const copiedLabel = i18nEl?.dataset.copiedLabel || 'Copied!';
+
+    headingAnchorController = new AbortController();
+    const { signal } = headingAnchorController;
+
+    anchors.forEach((anchor) => {
+      anchor.addEventListener(
+        'click',
+        async (e) => {
+          const href = anchor.getAttribute('href');
+          if (!href || !href.startsWith('#')) return;
+
+          e.preventDefault();
+          const targetId = href.slice(1);
+          const targetHeading = document.getElementById(targetId);
+
+          window.history.pushState(null, '', href);
+          if (targetHeading) {
+            targetHeading.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+
+          const fullUrl = new URL(href, window.location.href).href;
+          try {
+            await navigator.clipboard.writeText(fullUrl);
+          } catch {
+            // Clipboard API may be restricted in non-HTTPS contexts
+          }
+
+          anchor.dataset.copied = 'true';
+          anchor.dataset.copiedText = copiedLabel;
+
+          const existingTimer = Number(anchor.dataset.copyTimer || '0');
+          if (existingTimer) window.clearTimeout(existingTimer);
+
+          const timer = window.setTimeout(() => {
+            delete anchor.dataset.copied;
+            delete anchor.dataset.copiedText;
+            delete anchor.dataset.copyTimer;
+          }, 1800);
+          anchor.dataset.copyTimer = String(timer);
+        },
+        { signal }
+      );
+    });
+  }
+
+  setupHeadingAnchors();
+  document.addEventListener('astro:page-load', setupHeadingAnchors);
+  document.addEventListener('astro:after-swap', setupHeadingAnchors);
+
+  document.addEventListener('astro:before-swap', () => {
+    if (headingAnchorController) {
+      headingAnchorController.abort();
+      headingAnchorController = null;
+    }
+  });
+</script>
+
+<style is:global>
+  .post-content :is(h2, h3)[id] {
+    scroll-margin-top: 5.25rem;
+  }
+
+  .heading-anchor {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    margin-left: 0.45rem;
+    padding: 0 0.2rem;
+    font-family: var(--font-mono);
+    font-weight: 500;
+    font-size: 0.85em;
+    color: var(--text-muted);
+    text-decoration: none;
+    opacity: 0;
+    border-radius: 4px;
+    transition: opacity 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+    user-select: none;
+  }
+
+  .post-content :is(h2, h3):hover .heading-anchor,
+  .post-content :is(h2, h3):focus-within .heading-anchor,
+  .heading-anchor:focus-visible,
+  .heading-anchor[data-copied="true"] {
+    opacity: 1;
+  }
+
+  .heading-anchor:hover {
+    color: var(--accent);
+    background-color: var(--bg-subtle);
+  }
+
+  .heading-anchor[data-copied="true"] {
+    color: var(--accent);
+  }
+
+  .heading-anchor[data-copied="true"]::after {
+    content: attr(data-copied-text);
+    position: absolute;
+    left: calc(100% + 0.35rem);
+    top: 50%;
+    transform: translateY(-50%);
+    padding: 0.12rem 0.45rem;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 600;
+    line-height: 1.3;
+    white-space: nowrap;
+    color: var(--accent);
+    background-color: var(--bg-surface);
+    border: 1px solid var(--accent);
+    border-radius: 4px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    pointer-events: none;
+  }
+
+  @media (hover: none) {
+    .heading-anchor {
+      opacity: 0.45;
+    }
+  }
+</style>

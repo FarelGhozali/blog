@@ -2,6 +2,7 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import CopyCode from '../../components/CopyCode.astro';
 import Mermaid from '../../components/Mermaid.astro';
+import HeadingAnchors from '../../components/HeadingAnchors.astro';
 import AudioPlayer from '../../components/AudioPlayer.astro';
 import StructuredData from '../../components/StructuredData.astro';
 import { getCollection, render } from 'astro:content';
@@ -86,6 +87,7 @@ const currentUrl = new URL(Astro.url.pathname, siteConfig.siteUrl).href;
     </footer>
   </article>
 
+  {siteConfig.features?.headingAnchors !== false && <HeadingAnchors />}
   <CopyCode />
   <Mermaid />
 </BaseLayout>

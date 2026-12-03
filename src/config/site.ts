@@ -9,6 +9,10 @@
 export interface SiteFeatures {
   /** Full-text search modal + Ctrl/Cmd+K shortcuts + header triggers */
   search?: boolean;
+  /** Thin top-of-viewport reading progress indicator for long articles */
+  readingProgress?: boolean;
+  /** Hover-revealed H2/H3 section anchor links (#) */
+  headingAnchors?: boolean;
   /** Sticky sidebar table of contents in blog posts */
   tableOfContents?: boolean;
   /** "X min read" badge in post headers */
@@ -83,6 +87,8 @@ export const siteConfig: SiteConfig = {
   // Toggle any feature to false to completely omit markup & scripts in static build
   features: {
     search: true,
+    readingProgress: true,
+    headingAnchors: true,
     tableOfContents: true,
     readingTime: true,
     audioPlayer: true,

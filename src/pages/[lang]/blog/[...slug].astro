@@ -7,6 +7,8 @@ import Mermaid from '../../../components/Mermaid.astro';
 import AudioPlayer from '../../../components/AudioPlayer.astro';
 import StructuredData from '../../../components/StructuredData.astro';
 import Comments from '../../../components/Comments.astro';
+import ReadingProgress from '../../../components/ReadingProgress.astro';
+import HeadingAnchors from '../../../components/HeadingAnchors.astro';
 import { getCollection, render, type CollectionEntry } from 'astro:content';
 import { siteConfig } from '../../../config/site';
 import {
@@ -94,6 +96,8 @@ const currentUrl = new URL(Astro.url.pathname, siteConfig.siteUrl).href;
 const ogImage = post.data.image ?? `/og/${lang}/${slug}.png`;
 
 const features = siteConfig.features ?? {};
+const showReadingProgress = features.readingProgress !== false;
+const showHeadingAnchors = features.headingAnchors !== false;
 const showReadingTime = features.readingTime !== false;
 const showTags = features.tags !== false;
 const showAudio = features.audioPlayer !== false;
@@ -240,6 +244,8 @@ const showToc = features.tableOfContents !== false && headings.length > 0;
     )}
   </div>
 
+  {showReadingProgress && <ReadingProgress />}
+  {showHeadingAnchors && <HeadingAnchors lang={lang} />}
   <CopyCode />
   <Mermaid />
 </BaseLayout>
