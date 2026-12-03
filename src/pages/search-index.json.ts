@@ -1,62 +1,52 @@
 import { getCollection } from 'astro:content';
+import {
+  LANGUAGES,
+  formatPostDate,
+  getLocalizedPosts,
+  localizedPath,
+  parsePostEntry,
+} from '../utils/i18n';
 
 export async function GET() {
-  const posts = (await getCollection('blog', ({ data }) => !data.draft))
+  const rawPosts = (await getCollection('blog', ({ data }) => !data.draft))
     .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
 
-  // const projects = (await getCollection('projects', ({ data }) => !data.draft))
-  //   .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+  const tags: Array<{ name: string; count: number; lang: 'id' | 'en'; url: string }> = [];
 
-  // Aggregate unique tags with counts
-  const tagsMap = new Map<string, number>();
-  for (const post of posts) {
-    for (const tag of post.data.tags || []) {
-      tagsMap.set(tag, (tagsMap.get(tag) ?? 0) + 1);
+  for (const lang of LANGUAGES) {
+    const localized = getLocalizedPosts(rawPosts, lang);
+    const tagsMap = new Map<string, number>();
+    for (const item of localized) {
+      for (const tag of item.entry.data.tags || []) {
+        tagsMap.set(tag, (tagsMap.get(tag) ?? 0) + 1);
+      }
+    }
+    for (const [name, count] of [...tagsMap.entries()].sort((a, b) => b[1] - a[1])) {
+      tags.push({
+        name,
+        count,
+        lang,
+        url: localizedPath(lang, `/tags/${name}`),
+      });
     }
   }
-  // for (const proj of projects) {
-  //   for (const tag of proj.data.tags || []) {
-  //     tagsMap.set(tag, (tagsMap.get(tag) ?? 0) + 1);
-  //   }
-  // }
-
-  const tags = [...tagsMap.entries()]
-    .sort((a, b) => b[1] - a[1])
-    .map(([name, count]) => ({
-      name,
-      count,
-      url: `/tags/${name}`,
-    }));
 
   const items = {
-    posts: posts.map((p) => ({
-      id: p.id,
-      type: 'post' as const,
-      title: p.data.title,
-      description: p.data.description,
-      url: `/blog/${p.id}`,
-      date: p.data.pubDate.toLocaleDateString('en-US', {
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric',
-      }),
-      tags: p.data.tags || [],
-    })),
+    posts: rawPosts.map((p) => {
+      const parsed = parsePostEntry(p);
+      return {
+        id: p.id,
+        slug: parsed.slug,
+        lang: parsed.lang,
+        type: 'post' as const,
+        title: p.data.title,
+        description: p.data.description,
+        url: localizedPath(parsed.lang, `/blog/${parsed.slug}`),
+        date: formatPostDate(p.data.pubDate, parsed.lang, 'short'),
+        tags: p.data.tags || [],
+      };
+    }),
     projects: [],
-    // projects: projects.map((p) => ({
-    //   id: p.id,
-    //   type: 'project' as const,
-    //   title: p.data.title,
-    //   description: p.data.description,
-    //   url: `/projects/${p.id}`,
-    //   date: p.data.date.toLocaleDateString('en-US', {
-    //     month: 'short',
-    //     year: 'numeric',
-    //   }),
-    //   tags: p.data.tags || [],
-    //   category: p.data.category || 'General',
-    //   emoji: p.data.emoji || '📦',
-    // })),
     tags,
   };
 
