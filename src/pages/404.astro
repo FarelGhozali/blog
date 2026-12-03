@@ -1,23 +1,43 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { siteConfig } from '../config/site';
+import { DEFAULT_LANG, localizedPath, uiStrings } from '../utils/i18n';
 
 const showSearch = siteConfig.features?.search !== false;
+const en = uiStrings.en;
+const id = uiStrings.id;
 ---
 
-<BaseLayout title="404 — Page Not Found" description="The page you are looking for does not exist.">
-  <div class="not-found-container">
+<BaseLayout title={`404 — ${en.notFoundTitle}`} description={en.notFoundText} lang={DEFAULT_LANG}>
+  <div
+    class="not-found-container"
+    id="not-found-root"
+    data-en-title={en.notFoundTitle}
+    data-en-text={en.notFoundText}
+    data-en-home={en.returnHome}
+    data-en-blog={en.browseAllArticles}
+    data-en-search={en.searchAria}
+    data-en-home-href={localizedPath('en', '/')}
+    data-en-blog-href={localizedPath('en', '/blog')}
+    data-id-title={id.notFoundTitle}
+    data-id-text={id.notFoundText}
+    data-id-home={id.returnHome}
+    data-id-blog={id.browseAllArticles}
+    data-id-search={id.searchAria}
+    data-id-home-href={localizedPath('id', '/')}
+    data-id-blog-href={localizedPath('id', '/blog')}
+  >
     <div class="not-found-badge">404</div>
-    <h1 class="not-found-title">Page Not Found</h1>
-    <p class="not-found-text">
-      The note or article you are trying to access has been moved, renamed, or no longer exists in this vault.
+    <h1 class="not-found-title" id="nf-title">{en.notFoundTitle}</h1>
+    <p class="not-found-text" id="nf-text">
+      {en.notFoundText}
     </p>
     <div class="not-found-actions">
-      <a href="/" class="btn-primary">Return to Home</a>
-      <a href="/blog" class="btn-secondary">Browse All Articles</a>
+      <a href={localizedPath('en', '/')} class="btn-primary" id="nf-home">{en.returnHome}</a>
+      <a href={localizedPath('en', '/blog')} class="btn-secondary" id="nf-blog">{en.browseAllArticles}</a>
       {showSearch && (
         <button id="not-found-search-trigger" type="button" class="btn-secondary">
-          Search (Ctrl + K)
+          {en.searchAria}
         </button>
       )}
     </div>
@@ -25,17 +45,51 @@ const showSearch = siteConfig.features?.search !== false;
 </BaseLayout>
 
 <script>
-  function bindNotFoundSearch() {
+  function setupNotFoundPage() {
+    const root = document.getElementById('not-found-root');
+    if (root) {
+      const path = window.location.pathname;
+      const saved = (() => {
+        try {
+          return localStorage.getItem('preferred_lang');
+        } catch {
+          return null;
+        }
+      })();
+      const isId = path.startsWith('/id/') || path === '/id' || (!path.startsWith('/en/') && saved === 'id');
+
+      if (isId) {
+        const titleEl = document.getElementById('nf-title');
+        const textEl = document.getElementById('nf-text');
+        const homeEl = document.getElementById('nf-home') as HTMLAnchorElement | null;
+        const blogEl = document.getElementById('nf-blog') as HTMLAnchorElement | null;
+        const searchEl = document.getElementById('not-found-search-trigger');
+
+        if (titleEl && root.dataset.idTitle) titleEl.textContent = root.dataset.idTitle;
+        if (textEl && root.dataset.idText) textEl.textContent = root.dataset.idText;
+        if (homeEl && root.dataset.idHome && root.dataset.idHomeHref) {
+          homeEl.textContent = root.dataset.idHome;
+          homeEl.href = root.dataset.idHomeHref;
+        }
+        if (blogEl && root.dataset.idBlog && root.dataset.idBlogHref) {
+          blogEl.textContent = root.dataset.idBlog;
+          blogEl.href = root.dataset.idBlogHref;
+        }
+        if (searchEl && root.dataset.idSearch) searchEl.textContent = root.dataset.idSearch;
+      }
+    }
+
     const btn = document.getElementById('not-found-search-trigger');
-    if (!btn || btn.dataset.bound) return;
-    btn.dataset.bound = 'true';
-    btn.addEventListener('click', () => {
-      (window as Window & { openSearchModal?: () => void }).openSearchModal?.();
-    });
+    if (btn && !btn.dataset.bound) {
+      btn.dataset.bound = 'true';
+      btn.addEventListener('click', () => {
+        (window as Window & { openSearchModal?: () => void }).openSearchModal?.();
+      });
+    }
   }
 
-  bindNotFoundSearch();
-  document.addEventListener('astro:after-swap', bindNotFoundSearch);
+  setupNotFoundPage();
+  document.addEventListener('astro:after-swap', setupNotFoundPage);
 </script>
 
 <style>

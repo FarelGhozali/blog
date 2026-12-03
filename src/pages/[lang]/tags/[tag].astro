@@ -1,0 +1,126 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import { siteConfig } from '../../../config/site';
+import ArticleCard from '../../../components/ArticleCard.astro';
+import { getCollection } from 'astro:content';
+import {
+  LANGUAGES,
+  getLocalizedPosts,
+  localizedPath,
+  uiStrings,
+  type Lang,
+} from '../../../utils/i18n';
+
+export async function getStaticPaths() {
+  const rawPosts = await getCollection('blog', ({ data }) => !data.draft);
+
+  const paths = [];
+  for (const lang of LANGUAGES) {
+    const localizedPosts = getLocalizedPosts(rawPosts, lang);
+    const uniqueTags = [
+      ...new Set(localizedPosts.flatMap((item) => item.entry.data.tags || [])),
+    ];
+
+    for (const tag of uniqueTags) {
+      const filteredPosts = localizedPosts.filter((item) =>
+        item.entry.data.tags?.includes(tag)
+      );
+
+      paths.push({
+        params: { lang, tag },
+        props: { posts: filteredPosts, tag, lang },
+      });
+    }
+  }
+
+  return paths;
+}
+
+const { posts, tag, lang } = Astro.props as {
+  posts: ReturnType<typeof getLocalizedPosts>;
+  tag: string;
+  lang: Lang;
+};
+
+const t = uiStrings[lang];
+const totalCount = posts.length;
+const unitLabel = totalCount === 1 ? t.articleSingular : t.articlePlural;
+---
+
+<BaseLayout
+  title={`#${tag} | ${siteConfig.title}`}
+  description={`${t.taggedWith} #${tag}`}
+  lang={lang}
+>
+  <header class="tag-header">
+    <div class="tag-breadcrumb">
+      <a href={localizedPath(lang, '/tags')}>{t.tagBreadcrumb}</a>
+      <span class="sep">/</span>
+      <span class="current">#{tag}</span>
+    </div>
+    <h1 class="tag-title">{t.taggedWith} <span class="highlight">#{tag}</span></h1>
+    <p class="tag-count">{totalCount} {unitLabel} {t.found}</p>
+  </header>
+
+  {posts.length > 0 && (
+    <section class="tag-section">
+      <div class="posts-list">
+        {posts.map((item) => (
+          <ArticleCard
+            post={item.entry}
+            slug={item.slug}
+            lang={lang}
+            isFallback={item.isFallback}
+          />
+        ))}
+      </div>
+    </section>
+  )}
+</BaseLayout>
+
+<style>
+  .tag-header {
+    margin-bottom: 2.5rem;
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .tag-breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.88rem;
+    color: var(--text-muted);
+    margin-bottom: 0.75rem;
+  }
+
+  .tag-breadcrumb a {
+    color: var(--accent);
+  }
+
+  .tag-title {
+    font-size: 2.25rem;
+    margin-top: 0;
+    margin-bottom: 0.5rem;
+    letter-spacing: -0.025em;
+  }
+
+  .highlight {
+    color: var(--accent);
+  }
+
+  .tag-count {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 1rem;
+  }
+
+  .posts-list {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .tag-section {
+    margin-bottom: 2.5rem;
+  }
+</style>
