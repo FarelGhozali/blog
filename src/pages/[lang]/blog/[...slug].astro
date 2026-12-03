@@ -74,6 +74,9 @@ const t = uiStrings[lang];
 const { Content, headings } = await render(post);
 
 const formattedDate = formatPostDate(post.data.pubDate, lang, 'long');
+const formattedUpdatedDate = post.data.updatedDate
+  ? formatPostDate(post.data.updatedDate, lang, 'long')
+  : null;
 
 // Reading time calculation
 const words = (post.body ?? '').split(/\s+/).filter(Boolean).length;
@@ -118,6 +121,7 @@ const showToc = features.tableOfContents !== false && headings.length > 0;
     title={post.data.title}
     description={post.data.description}
     datePublished={post.data.pubDate}
+    dateModified={post.data.updatedDate}
     tags={post.data.tags}
     url={currentUrl}
   />
@@ -129,6 +133,15 @@ const showToc = features.tableOfContents !== false && headings.length > 0;
         <header class="post-header">
           <div class="post-meta">
             <time datetime={post.data.pubDate.toISOString()}>{formattedDate}</time>
+            {formattedUpdatedDate && post.data.updatedDate && (
+              <>
+                <span class="meta-dot">·</span>
+                <span class="updated-date">
+                  {t.updatedOn}{' '}
+                  <time datetime={post.data.updatedDate.toISOString()}>{formattedUpdatedDate}</time>
+                </span>
+              </>
+            )}
             {showReadingTime && (
               <>
                 <span class="meta-dot">·</span>
@@ -305,6 +318,7 @@ const showToc = features.tableOfContents !== false && headings.length > 0;
     opacity: 0.5;
   }
 
+  .updated-date,
   .reading-time {
     display: inline-flex;
     align-items: center;
