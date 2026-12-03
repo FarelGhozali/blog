@@ -91,7 +91,7 @@ export const siteConfig: SiteConfig = {
     themeSwitcher: true,
     backToTop: true,
     imageZoom: true,
-    comments: true
+    comments: false
   },
   socialLinks: {
     github: 'https://github.com/rnt-rez/minrock',
@@ -106,7 +106,7 @@ export const siteConfig: SiteConfig = {
     { title: 'About', href: '/about' }
   ],
   comments: {
-    enabled: true,
+    enabled: false,
     provider: 'scatterleaf',
     repo: 'rnt-rez/minrock',
     category: 'General',
