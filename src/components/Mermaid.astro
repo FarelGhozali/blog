@@ -1,0 +1,203 @@
+---
+// Client-side Mermaid diagram renderer with Minrock theme synchronization
+---
+
+<script>
+  let renderSeq = 0;
+
+  function getMermaidConfig(themeName: string | null) {
+    const isDark = themeName === 'slate' || themeName === 'midnight';
+
+    if (themeName === 'midnight') {
+      return {
+        startOnLoad: false,
+        securityLevel: 'strict' as const,
+        theme: 'base' as const,
+        themeVariables: {
+          darkMode: true,
+          background: '#0a0e14',
+          primaryColor: '#161b22',
+          primaryTextColor: '#f0f6fc',
+          primaryBorderColor: '#58a6ff',
+          secondaryColor: '#0d1117',
+          secondaryTextColor: '#f0f6fc',
+          secondaryBorderColor: '#30363d',
+          tertiaryColor: '#161b22',
+          tertiaryTextColor: '#c9d1d9',
+          tertiaryBorderColor: '#30363d',
+          lineColor: '#8b949e',
+          textColor: '#f0f6fc',
+          edgeLabelBackground: '#0a0e14',
+          clusterBkg: '#0d1117',
+          clusterBorder: '#30363d',
+          fontFamily: "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+          fontSize: '14px',
+        },
+      };
+    }
+
+    if (themeName === 'slate') {
+      return {
+        startOnLoad: false,
+        securityLevel: 'strict' as const,
+        theme: 'base' as const,
+        themeVariables: {
+          darkMode: true,
+          background: '#1e293b',
+          primaryColor: '#0f172a',
+          primaryTextColor: '#f8fafc',
+          primaryBorderColor: '#38bdf8',
+          secondaryColor: '#1e293b',
+          secondaryTextColor: '#f8fafc',
+          secondaryBorderColor: '#475569',
+          tertiaryColor: '#0f172a',
+          tertiaryTextColor: '#cbd5e1',
+          tertiaryBorderColor: '#334155',
+          lineColor: '#94a3b8',
+          textColor: '#f8fafc',
+          edgeLabelBackground: '#1e293b',
+          clusterBkg: '#0f172a',
+          clusterBorder: '#334155',
+          fontFamily: "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+          fontSize: '14px',
+        },
+      };
+    }
+
+    if (themeName === 'cream') {
+      return {
+        startOnLoad: false,
+        securityLevel: 'strict' as const,
+        theme: 'base' as const,
+        themeVariables: {
+          darkMode: isDark,
+          background: '#fffdf8',
+          primaryColor: '#f7f4ea',
+          primaryTextColor: '#292524',
+          primaryBorderColor: '#92400e',
+          secondaryColor: '#eee7d5',
+          secondaryTextColor: '#292524',
+          secondaryBorderColor: '#d6c7a7',
+          tertiaryColor: '#fffdf8',
+          tertiaryTextColor: '#57534e',
+          tertiaryBorderColor: '#e5dac1',
+          lineColor: '#78716c',
+          textColor: '#292524',
+          edgeLabelBackground: '#fffdf8',
+          clusterBkg: '#f7f4ea',
+          clusterBorder: '#e5dac1',
+          fontFamily: "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+          fontSize: '14px',
+        },
+      };
+    }
+
+    // Default: white
+    return {
+      startOnLoad: false,
+      securityLevel: 'strict' as const,
+      theme: 'base' as const,
+      themeVariables: {
+        darkMode: false,
+        background: '#f8fafc',
+        primaryColor: '#ffffff',
+        primaryTextColor: '#0f172a',
+        primaryBorderColor: '#2563eb',
+        secondaryColor: '#f1f5f9',
+        secondaryTextColor: '#0f172a',
+        secondaryBorderColor: '#cbd5e1',
+        tertiaryColor: '#f8fafc',
+        tertiaryTextColor: '#334155',
+        tertiaryBorderColor: '#e2e8f0',
+        lineColor: '#64748b',
+        textColor: '#0f172a',
+        edgeLabelBackground: '#f8fafc',
+        clusterBkg: '#f1f5f9',
+        clusterBorder: '#e2e8f0',
+        fontFamily: "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+        fontSize: '14px',
+      },
+    };
+  }
+
+  async function renderMermaidDiagrams() {
+    const nodes = Array.from(document.querySelectorAll<HTMLElement>('.mermaid'));
+    if (nodes.length === 0) return;
+
+    const { default: mermaid } = await import('mermaid');
+    const currentTheme = document.documentElement.getAttribute('data-theme');
+    mermaid.initialize(getMermaidConfig(currentTheme));
+
+    for (const el of nodes) {
+      const source = el.getAttribute('data-mermaid-source') || el.textContent?.trim() || '';
+      if (!source) continue;
+      if (!el.getAttribute('data-mermaid-source')) {
+        el.setAttribute('data-mermaid-source', source);
+      }
+
+      try {
+        renderSeq += 1;
+        const { svg } = await mermaid.render(`minrock-mermaid-${renderSeq}`, source);
+        el.innerHTML = svg;
+        el.setAttribute('data-rendered', 'true');
+      } catch (err) {
+        console.error('[Minrock Mermaid] Failed to render diagram:', err);
+      }
+    }
+  }
+
+  function setupMermaid() {
+    renderMermaidDiagrams();
+
+    if (!(window as unknown as { __minrockMermaidObserver?: boolean }).__minrockMermaidObserver) {
+      (window as unknown as { __minrockMermaidObserver?: boolean }).__minrockMermaidObserver = true;
+      const observer = new MutationObserver((mutations) => {
+        for (const m of mutations) {
+          if (m.type === 'attributes' && m.attributeName === 'data-theme') {
+            renderMermaidDiagrams();
+            break;
+          }
+        }
+      });
+      observer.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['data-theme'],
+      });
+    }
+  }
+
+  setupMermaid();
+  document.addEventListener('astro:after-swap', setupMermaid);
+</script>
+
+<style is:global>
+  .mermaid-wrapper {
+    margin: 1.75rem 0;
+    padding: 1.5rem 1.25rem;
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow-x: auto;
+    display: flex;
+    justify-content: center;
+    transition: background-color 0.25s ease, border-color 0.25s ease;
+  }
+
+  .mermaid {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+  }
+
+  .mermaid[data-rendered="true"] svg {
+    max-width: 100%;
+    height: auto;
+  }
+
+  .mermaid:not([data-rendered="true"]) {
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    white-space: pre;
+  }
+</style>
