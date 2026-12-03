@@ -4,6 +4,7 @@ import sitemap from '@astrojs/sitemap';
 import { satteri } from '@astrojs/markdown-satteri';
 import { rehypeCallouts } from './src/plugins/rehype-callouts.mjs';
 import { rehypeMermaid } from './src/plugins/rehype-mermaid.mjs';
+import { rehypeKatex } from './src/plugins/rehype-katex.mjs';
 
 // Honor SITE_URL from the shell, the host (e.g. Vercel), or a local .env file.
 // Vite has not loaded .env yet at this point, so read it explicitly.
@@ -21,7 +22,10 @@ export default defineConfig({
   },
   markdown: {
     processor: satteri({
-      hastPlugins: [rehypeCallouts(), rehypeMermaid()],
+      features: {
+        math: true,
+      },
+      hastPlugins: [rehypeCallouts(), rehypeMermaid(), rehypeKatex()],
     }),
     shikiConfig: {
       theme: 'github-dark-dimmed',
