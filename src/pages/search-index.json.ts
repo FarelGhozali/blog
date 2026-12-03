@@ -4,8 +4,8 @@ export async function GET() {
   const posts = (await getCollection('blog', ({ data }) => !data.draft))
     .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
 
-  const projects = (await getCollection('projects', ({ data }) => !data.draft))
-    .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+  // const projects = (await getCollection('projects', ({ data }) => !data.draft))
+  //   .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
 
   // Aggregate unique tags with counts
   const tagsMap = new Map<string, number>();
@@ -14,11 +14,11 @@ export async function GET() {
       tagsMap.set(tag, (tagsMap.get(tag) ?? 0) + 1);
     }
   }
-  for (const proj of projects) {
-    for (const tag of proj.data.tags || []) {
-      tagsMap.set(tag, (tagsMap.get(tag) ?? 0) + 1);
-    }
-  }
+  // for (const proj of projects) {
+  //   for (const tag of proj.data.tags || []) {
+  //     tagsMap.set(tag, (tagsMap.get(tag) ?? 0) + 1);
+  //   }
+  // }
 
   const tags = [...tagsMap.entries()]
     .sort((a, b) => b[1] - a[1])
@@ -42,20 +42,21 @@ export async function GET() {
       }),
       tags: p.data.tags || [],
     })),
-    projects: projects.map((p) => ({
-      id: p.id,
-      type: 'project' as const,
-      title: p.data.title,
-      description: p.data.description,
-      url: `/projects/${p.id}`,
-      date: p.data.date.toLocaleDateString('en-US', {
-        month: 'short',
-        year: 'numeric',
-      }),
-      tags: p.data.tags || [],
-      category: p.data.category || 'General',
-      emoji: p.data.emoji || '📦',
-    })),
+    projects: [],
+    // projects: projects.map((p) => ({
+    //   id: p.id,
+    //   type: 'project' as const,
+    //   title: p.data.title,
+    //   description: p.data.description,
+    //   url: `/projects/${p.id}`,
+    //   date: p.data.date.toLocaleDateString('en-US', {
+    //     month: 'short',
+    //     year: 'numeric',
+    //   }),
+    //   tags: p.data.tags || [],
+    //   category: p.data.category || 'General',
+    //   emoji: p.data.emoji || '📦',
+    // })),
     tags,
   };
 

@@ -10,8 +10,8 @@ export const GET: APIRoute = async ({ site }) => {
   const posts = (await getCollection('blog', ({ data }) => !data.draft))
     .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
 
-  const projects = (await getCollection('projects', ({ data }) => !data.draft))
-    .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+  // const projects = (await getCollection('projects', ({ data }) => !data.draft))
+  //   .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
 
   const lines: string[] = [
     `# ${siteConfig.title}`,
@@ -37,15 +37,15 @@ export const GET: APIRoute = async ({ site }) => {
     lines.push(`- [${post.data.title}](${postUrl}): ${post.data.description}${tagsInfo}`);
   }
 
-  if (projects.length > 0) {
-    lines.push('');
-    lines.push('## Open Source Projects');
-    for (const proj of projects) {
-      const projUrl = `${baseUrl}/projects/${proj.id}`;
-      const catInfo = proj.data.category ? ` [${proj.data.category}]` : '';
-      lines.push(`- [${proj.data.title}](${projUrl}): ${proj.data.description}${catInfo}`);
-    }
-  }
+  // if (projects.length > 0) {
+  //   lines.push('');
+  //   lines.push('## Open Source Projects');
+  //   for (const proj of projects) {
+  //     const projUrl = `${baseUrl}/projects/${proj.id}`;
+  //     const catInfo = proj.data.category ? ` [${proj.data.category}]` : '';
+  //     lines.push(`- [${proj.data.title}](${projUrl}): ${proj.data.description}${catInfo}`);
+  //   }
+  // }
 
   lines.push('');
   lines.push('## Citation & Attribution');

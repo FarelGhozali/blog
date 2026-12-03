@@ -1,7 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import ArticleCard from '../components/ArticleCard.astro';
-import ProjectCard from '../components/ProjectCard.astro';
+// import ProjectCard from '../components/ProjectCard.astro';
 import { getCollection } from 'astro:content';
 import { siteConfig } from '../config/site';
 
@@ -10,10 +10,10 @@ const recentPosts = allPosts
   .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf())
   .slice(0, 3);
 
-const allProjects = await getCollection('projects', ({ data }) => !data.draft);
-const featuredProjects = allProjects
-  .filter((p) => p.data.featured)
-  .slice(0, 2);
+// const allProjects = await getCollection('projects', ({ data }) => !data.draft);
+// const featuredProjects = allProjects
+//   .filter((p) => p.data.featured)
+//   .slice(0, 2);
 
 // Aggregate tags with counts
 const tagsMap = new Map<string, number>();
@@ -36,8 +36,8 @@ const topTags = [...tagsMap.entries()]
     </p>
     <div class="hero-actions">
       <a href="/blog" class="btn btn-primary">Read Articles →</a>
-      <a href="/projects" class="btn btn-secondary">Explore Projects</a>
-      <a href="/about" class="btn btn-tertiary">About Minrock</a>
+      {/* <a href="/projects" class="btn btn-secondary">Explore Projects</a> */}
+      {/* <a href="/about" class="btn btn-tertiary">About Minrock</a> */}
     </div>
   </section>
 
@@ -55,7 +55,7 @@ const topTags = [...tagsMap.entries()]
     </div>
   </section>
 
-  <!-- Featured Projects -->
+  <!-- Featured Projects (Disabled temporarily)
   {featuredProjects.length > 0 && (
     <section class="featured-projects">
       <div class="section-header">
@@ -81,6 +81,7 @@ const topTags = [...tagsMap.entries()]
       </div>
     </section>
   )}
+  -->
 
   <!-- Explore by Topics / Tags Cloud -->
   {siteConfig.features?.tags !== false && topTags.length > 0 && (

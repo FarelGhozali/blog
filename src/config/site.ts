@@ -70,7 +70,7 @@ export interface SiteConfig {
 }
 
 export const siteConfig: SiteConfig = {
-  title: 'Minrock',
+  title: "Farel's Notes",
   tagline: 'Raw ideas from your personal vault, finely polished into an ultra-fast static blog.',
   description: 'Minimalist, typography-first Astro 7 theme crafted for technical writers and Obsidian vaults. Pure SSG, zero bloat.',
   author: 'Renato Rezende',
@@ -101,9 +101,9 @@ export const siteConfig: SiteConfig = {
   navLinks: [
     { title: 'Home', href: '/' },
     { title: 'Blog', href: '/blog' },
-    { title: 'Projects', href: '/projects' },
+    // { title: 'Projects', href: '/projects' },
     { title: 'Tags', href: '/tags' },
-    { title: 'About', href: '/about' }
+    // { title: 'About', href: '/about' }
   ],
   comments: {
     enabled: false,

@@ -1,17 +1,18 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import { siteConfig } from '../../config/site';
 import ArticleCard from '../../components/ArticleCard.astro';
-import ProjectCard from '../../components/ProjectCard.astro';
+// import ProjectCard from '../../components/ProjectCard.astro';
 import { getCollection } from 'astro:content';
 
 export async function getStaticPaths() {
   const allPosts = await getCollection('blog', ({ data }) => !data.draft);
-  const allProjects = await getCollection('projects', ({ data }) => !data.draft);
+  // const allProjects = await getCollection('projects', ({ data }) => !data.draft);
 
   const uniqueTags = [
     ...new Set([
       ...allPosts.flatMap((post) => post.data.tags || []),
-      ...allProjects.flatMap((proj) => proj.data.tags || []),
+      // ...allProjects.flatMap((proj) => proj.data.tags || []),
     ]),
   ];
 
@@ -20,13 +21,13 @@ export async function getStaticPaths() {
       .filter((post) => post.data.tags?.includes(tag))
       .sort((a, b) => b.data.pubDate.getTime() - a.data.pubDate.getTime());
 
-    const filteredProjects = allProjects
-      .filter((proj) => proj.data.tags?.includes(tag))
-      .sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
+    // const filteredProjects = allProjects
+    //   .filter((proj) => proj.data.tags?.includes(tag))
+    //   .sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
 
     return {
       params: { tag },
-      props: { posts: filteredPosts, projects: filteredProjects, tag },
+      props: { posts: filteredPosts, projects: [], tag },
     };
   });
 }
@@ -36,7 +37,7 @@ const totalCount = posts.length + projects.length;
 ---
 
 <BaseLayout
-  title={`#${tag} | Minrock`}
+  title={`#${tag} | ${siteConfig.title}`}
   description={`Browse content tagged with #${tag}`}
 >
   <header class="tag-header">
@@ -46,7 +47,8 @@ const totalCount = posts.length + projects.length;
       <span class="current">#{tag}</span>
     </div>
     <h1 class="tag-title">Content tagged with <span class="highlight">#{tag}</span></h1>
-    <p class="tag-count">{totalCount} {totalCount === 1 ? 'item' : 'items'} found ({posts.length} articles, {projects.length} projects)</p>
+    {/* <p class="tag-count">{totalCount} {totalCount === 1 ? 'item' : 'items'} found ({posts.length} articles, {projects.length} projects)</p> */}
+    <p class="tag-count">{totalCount} {totalCount === 1 ? 'article' : 'articles'} found</p>
   </header>
 
   {posts.length > 0 && (
@@ -60,7 +62,7 @@ const totalCount = posts.length + projects.length;
     </section>
   )}
 
-  {projects.length > 0 && (
+  {/* {projects.length > 0 && (
     <section class="tag-section projects-tag-section">
       <h2 class="section-title">Projects ({projects.length})</h2>
       <div class="projects-grid">
@@ -80,7 +82,7 @@ const totalCount = posts.length + projects.length;
         ))}
       </div>
     </section>
-  )}
+  )} */}
 </BaseLayout>
 
 <style>

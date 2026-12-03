@@ -18,7 +18,7 @@ const showThemeSwitcher = features.themeSwitcher !== false;
 <header class="site-header">
   <div class="container-wide header-inner">
     <!-- Brand -->
-    <a href={withBase('/')} class="brand" aria-label="Minrock Home">
+    <a href={withBase('/')} class="brand" aria-label={`${siteConfig.title} Home`}>
       <span class="brand-rock">🪨</span>
       <span class="brand-title">{siteConfig.title}</span>
     </a>

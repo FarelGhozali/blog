@@ -1,6 +1,7 @@
 ---
 // src/components/SearchModal.astro
 // Global Search Modal with rich result cards, fuzzy matching, and keyboard navigation (Ctrl + K)
+import { siteConfig } from '../config/site';
 import { withBase } from '../utils/url';
 ---
 
@@ -45,18 +46,18 @@ import { withBase } from '../utils/url';
             <span class="pill-icon">📄</span>
             <span>All Articles</span>
           </a>
-          <a href={withBase('/projects')} class="initial-pill">
+          {/* <a href={withBase('/projects')} class="initial-pill">
             <span class="pill-icon">📦</span>
             <span>All Projects</span>
-          </a>
+          </a> */}
           <a href={withBase('/tags')} class="initial-pill">
             <span class="pill-icon">🏷️</span>
             <span>All Tags</span>
           </a>
-          <a href={withBase('/about')} class="initial-pill">
+          {/* <a href={withBase('/about')} class="initial-pill">
             <span class="pill-icon">👤</span>
             <span>About</span>
-          </a>
+          </a> */}
         </div>
         <div class="initial-hint">
           Type any keyword (e.g., <code>obsidian</code>, <code>astro</code>, <code>typography</code>, <code>scatterleaf</code>) to filter in real-time.
@@ -72,7 +73,7 @@ import { withBase } from '../utils/url';
         <span class="guide-item"><kbd>ESC</kbd> Close</span>
       </div>
       <div class="search-brand-note">
-        🪨 Minrock Search
+        🪨 {siteConfig.title} Search
       </div>
     </div>
   </div>
