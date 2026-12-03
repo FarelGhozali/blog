@@ -12,6 +12,8 @@ const siteOrigin = Astro.site || siteConfig.siteUrl;
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
     <title>Redirecting... | {siteConfig.title}</title>
     <link rel="canonical" href={new URL(defaultHref, siteOrigin)} />
     <meta http-equiv="refresh" content={`0;url=${defaultHref}`} />
@@ -28,6 +30,11 @@ const siteOrigin = Astro.site || siteConfig.siteUrl;
     </script>
   </head>
   <body>
-    <noscript><a href={defaultHref}>Continue to Blog</a></noscript>
+    <main>
+      <h1>Redirecting to Blog</h1>
+      <p>
+        Redirecting to <a href={enHref}>English</a> / <a href={idHref}>Bahasa Indonesia</a>...
+      </p>
+    </main>
   </body>
 </html>

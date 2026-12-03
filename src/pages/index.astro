@@ -18,6 +18,7 @@ const siteOrigin = Astro.site || siteConfig.siteUrl;
     <link rel="alternate" hreflang="en" href={new URL(enHref, siteOrigin)} />
     <link rel="alternate" hreflang="id" href={new URL(idHref, siteOrigin)} />
     <link rel="alternate" hreflang="x-default" href={new URL(defaultHref, siteOrigin)} />
+    <meta name="robots" content="noindex" />
     <meta http-equiv="refresh" content={`0;url=${defaultHref}`} />
     <script is:inline define:vars={{ enHref, idHref, defaultHref }}>
       (function () {
@@ -35,10 +36,11 @@ const siteOrigin = Astro.site || siteConfig.siteUrl;
     </script>
   </head>
   <body>
-    <noscript>
+    <main>
+      <h1>{siteConfig.title}</h1>
       <p>
         Redirecting to <a href={enHref}>English</a> / <a href={idHref}>Bahasa Indonesia</a>...
       </p>
-    </noscript>
+    </main>
   </body>
 </html>
