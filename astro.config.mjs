@@ -6,6 +6,7 @@ import { rehypeCallouts } from './src/plugins/rehype-callouts.mjs';
 import { rehypeMermaid } from './src/plugins/rehype-mermaid.mjs';
 import { rehypeKatex } from './src/plugins/rehype-katex.mjs';
 import { rehypeHeadingAnchors } from './src/plugins/rehype-heading-anchors.mjs';
+import { rehypeWikilinks } from './src/plugins/rehype-wikilinks.mjs';
 
 // Honor SITE_URL from the shell, the host (e.g. Vercel), or a local .env file.
 // Vite has not loaded .env yet at this point, so read it explicitly.
@@ -26,7 +27,7 @@ export default defineConfig({
       features: {
         math: true,
       },
-      hastPlugins: [rehypeCallouts(), rehypeMermaid(), rehypeKatex(), rehypeHeadingAnchors()],
+      hastPlugins: [rehypeCallouts(), rehypeMermaid(), rehypeKatex(), rehypeHeadingAnchors(), rehypeWikilinks()],
     }),
     shikiConfig: {
       theme: 'github-dark-dimmed',

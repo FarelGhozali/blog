@@ -140,6 +140,25 @@ a:hover {
   color: var(--accent);
 }
 
+/* Obsidian Wikilinks */
+.wikilink {
+  color: var(--accent);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1.5px;
+  border-radius: 3px;
+  padding: 0.02rem 0.15rem;
+  transition: color 0.15s ease, background-color 0.15s ease, text-decoration-color 0.15s ease;
+}
+
+.wikilink:hover {
+  color: var(--accent-hover);
+  background-color: var(--bg-subtle);
+  text-decoration-color: var(--accent-hover);
+}
+
 /* Typography Defaults */
 h1, h2, h3, h4, h5, h6 {
   color: var(--text);
