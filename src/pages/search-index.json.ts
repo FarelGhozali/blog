@@ -1,4 +1,5 @@
 import { getCollection } from 'astro:content';
+import { stripMarkdown } from '../utils/markdown';
 import {
   LANGUAGES,
   formatPostDate,
@@ -41,6 +42,7 @@ export async function GET() {
         type: 'post' as const,
         title: p.data.title,
         description: p.data.description,
+        body: stripMarkdown(p.body ?? ''),
         url: localizedPath(parsed.lang, `/blog/${parsed.slug}`),
         date: formatPostDate(p.data.pubDate, parsed.lang, 'short'),
         tags: p.data.tags || [],

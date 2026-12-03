@@ -179,7 +179,7 @@ export const uiStrings = {
     browseAllArticles: 'Lihat Semua Artikel',
     fallbackLanguageNotice:
       'Artikel ini belum tersedia dalam Bahasa Indonesia dan ditampilkan dalam bahasa aslinya.',
-    searchModalPlaceholder: 'Cari artikel, topik, atau tag...',
+    searchModalPlaceholder: 'Cari artikel, perintah, kode, atau topik...',
     searchQuickAccess: 'Akses Cepat & Navigasi',
     searchAllArticles: 'Semua Artikel',
     searchAllTags: 'Semua Topik',
@@ -241,7 +241,7 @@ export const uiStrings = {
     browseAllArticles: 'Browse All Articles',
     fallbackLanguageNotice:
       'This article is not yet translated into English and is displayed in its original language.',
-    searchModalPlaceholder: 'Search articles, topics, tags...',
+    searchModalPlaceholder: 'Search articles, commands, code, or tags...',
     searchQuickAccess: 'Quick Access & Navigation',
     searchAllArticles: 'All Articles',
     searchAllTags: 'All Tags',

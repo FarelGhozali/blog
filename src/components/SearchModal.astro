@@ -106,6 +106,7 @@ const t = uiStrings[lang];
     type: 'post' | 'project';
     title: string;
     description: string;
+    body?: string;
     url: string;
     date: string;
     tags: string[];
@@ -245,6 +246,57 @@ const t = uiStrings[lang];
       .toLowerCase();
   }
 
+  function extractBodySnippet(body: string, cleanQuery: string, queryTokens: string[]): string | null {
+    if (!body) return null;
+    const rawTokens = cleanQuery.trim().split(/\s+/).filter(Boolean);
+    const escaped = rawTokens
+      .map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+      .filter(Boolean);
+
+    let matchIndex = -1;
+    if (escaped.length > 0) {
+      const regex = new RegExp(escaped.join('|'), 'i');
+      const match = regex.exec(body);
+      if (match) {
+        matchIndex = match.index;
+      }
+    }
+
+    if (matchIndex === -1) {
+      const bodyNorm = normalizeStr(body);
+      for (const token of queryTokens) {
+        const idx = bodyNorm.indexOf(token);
+        if (idx !== -1) {
+          matchIndex = idx;
+          break;
+        }
+      }
+    }
+
+    if (matchIndex === -1) return null;
+
+    let start = Math.max(0, matchIndex - 55);
+    let end = Math.min(body.length, matchIndex + 125);
+
+    if (start > 0) {
+      const nextSpace = body.indexOf(' ', start);
+      if (nextSpace !== -1 && nextSpace < matchIndex) {
+        start = nextSpace + 1;
+      }
+    }
+
+    if (end < body.length) {
+      const prevSpace = body.lastIndexOf(' ', end);
+      if (prevSpace > matchIndex) {
+        end = prevSpace;
+      }
+    }
+
+    const prefix = start > 0 ? '…' : '';
+    const suffix = end < body.length ? '…' : '';
+    return `${prefix}${body.slice(start, end).trim()}${suffix}`;
+  }
+
   function resolveItemIcon(item: SearchItem): string {
     if (item.type === 'project') {
       if (item.emoji) {
@@ -308,25 +360,56 @@ const t = uiStrings[lang];
 
     const localizedPosts = Array.from(bySlug.values());
 
-    // Filter Posts
+    // Filter Posts (across title, tags, description, and stripped body content)
     const matchedPosts = localizedPosts
       .map((post) => {
         const titleNorm = normalizeStr(post.title);
         const descNorm = normalizeStr(post.description);
+        const bodyNorm = normalizeStr(post.body || '');
         const tagsNorm = post.tags.map((t) => normalizeStr(t));
+        const searchableAll = `${titleNorm} ${descNorm} ${tagsNorm.join(' ')} ${bodyNorm}`;
+
+        if (!queryTokens.every((token) => searchableAll.includes(token))) {
+          return { item: post, score: 0, snippet: null };
+        }
 
         let score = 0;
+        let matchedInBody = false;
+        let matchedInMeta = false;
+
         for (const token of queryTokens) {
-          if (titleNorm.includes(token)) score += 50;
+          if (titleNorm.includes(token)) {
+            score += 50;
+            matchedInMeta = true;
+          }
           if (titleNorm.startsWith(token)) score += 30;
-          if (tagsNorm.some((t) => t.includes(token))) score += 40;
-          if (descNorm.includes(token)) score += 15;
+          if (tagsNorm.some((t) => t.includes(token))) {
+            score += 40;
+            matchedInMeta = true;
+          }
+          if (descNorm.includes(token)) {
+            score += 15;
+            matchedInMeta = true;
+          }
+          if (bodyNorm.includes(token)) {
+            score += 10;
+            matchedInBody = true;
+          }
         }
-        return { item: post, score };
+
+        if (queryTokens.length > 1 && bodyNorm.includes(normQuery)) {
+          score += 25;
+        }
+
+        const snippet =
+          matchedInBody && post.body && (!matchedInMeta || queryTokens.some((t) => !titleNorm.includes(t) && !descNorm.includes(t)))
+            ? extractBodySnippet(post.body, cleanQuery, queryTokens)
+            : null;
+
+        return { item: post, score, snippet };
       })
       .filter((e) => e.score > 0)
-      .sort((a, b) => b.score - a.score)
-      .map((e) => e.item);
+      .sort((a, b) => b.score - a.score);
 
     // Filter Tags for activeLang
     const localizedTags = searchData.tags.filter((tag) => !tag.lang || tag.lang === activeLang);
@@ -361,7 +444,7 @@ const t = uiStrings[lang];
             <span class="search-category-count">${matchedPosts.length}</span>
           </div>
       `;
-      for (const post of matchedPosts) {
+      for (const { item: post, snippet } of matchedPosts) {
         html += `
           <a href="${safeUrl(post.url)}" class="search-result-item" data-search-item>
             <div class="search-result-icon">${resolveItemIcon(post)}</div>
@@ -371,6 +454,7 @@ const t = uiStrings[lang];
                 <div class="search-result-meta">${escapeHtml(String(post.date ?? ''))}</div>
               </div>
               <div class="search-result-desc">${highlightText(post.description, cleanQuery)}</div>
+              ${snippet ? `<div class="search-result-snippet">${highlightText(snippet, cleanQuery)}</div>` : ''}
               <div class="search-result-tags">
                 ${post.tags.slice(0, 4).map((t) => `<span class="search-result-badge">#${highlightText(t, cleanQuery)}</span>`).join('')}
               </div>
@@ -853,6 +937,24 @@ const t = uiStrings[lang];
     overflow: hidden;
     text-overflow: ellipsis;
     margin-bottom: 0.4rem;
+  }
+
+  :global(.search-result-snippet) {
+    font-size: 0.74rem;
+    font-family: var(--font-mono);
+    color: var(--text-muted);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-left: 2px solid var(--accent);
+    border-radius: 4px;
+    padding: 0.25rem 0.5rem;
+    margin-bottom: 0.42rem;
+    line-height: 1.45;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    word-break: break-word;
   }
 
   :global(.search-result-tags) {
