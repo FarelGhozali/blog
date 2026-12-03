@@ -33,6 +33,8 @@ export interface SiteFeatures {
   comments?: boolean;
   /** Tag-based related articles section at the end of blog posts */
   relatedPosts?: boolean;
+  /** Multi-part article series navigation box in blog posts */
+  seriesNav?: boolean;
 }
 
 export interface SiteConfig {
@@ -100,7 +102,8 @@ export const siteConfig: SiteConfig = {
     backToTop: true,
     imageZoom: true,
     comments: false,
-    relatedPosts: true
+    relatedPosts: true,
+    seriesNav: true
   },
   socialLinks: {
     github: 'https://github.com/FarelGhozali'

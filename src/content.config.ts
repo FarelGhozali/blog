@@ -22,6 +22,8 @@ const blog = defineCollection({
     draft: z.boolean().default(false),
     image: z.string().optional(),
     audio: z.boolean().default(true),
+    series: z.string().trim().min(1).optional(),
+    seriesOrder: z.number().int().positive().optional(),
   })
 });
 
