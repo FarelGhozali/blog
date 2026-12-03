@@ -12,14 +12,15 @@ export interface Props {
   emoji?: string;
 }
 
+import { withBase } from '../utils/url';
 const { title, description, slug, tags = [], stars = 0, repoUrl, demoUrl, category, emoji = '📦' } = Astro.props;
 ---
 
-<article class="project-card" data-card-link={`/projects/${slug}`}>
+<article class="project-card" data-card-link={withBase(`/projects/${slug}`)}>
   <div class="project-header">
     <div class="project-title-wrap">
       <span class="project-emoji">{emoji}</span>
-      <a href={`/projects/${slug}`} class="project-title">
+      <a href={withBase(`/projects/${slug}`)} class="project-title">
         {title}
       </a>
       {category && <span class="category-badge">{category}</span>}
@@ -49,7 +50,7 @@ const { title, description, slug, tags = [], stars = 0, repoUrl, demoUrl, catego
   {tags.length > 0 && (
     <div class="project-tags">
       {tags.map((tag) => (
-        <a href={`/tags/${tag}`} class="tag-badge">
+        <a href={withBase(`/tags/${tag}`)} class="tag-badge">
           #{tag}
         </a>
       ))}

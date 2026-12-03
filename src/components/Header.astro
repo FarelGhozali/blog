@@ -1,5 +1,6 @@
 ---
 import { siteConfig } from '../config/site';
+import { withBase } from '../utils/url';
 import ThemeSelector from './ThemeSelector.astro';
 import SocialDropdown from './SocialDropdown.astro';
 import LanguageSelector from './LanguageSelector.astro';
@@ -17,7 +18,7 @@ const showThemeSwitcher = features.themeSwitcher !== false;
 <header class="site-header">
   <div class="container-wide header-inner">
     <!-- Brand -->
-    <a href="/" class="brand" aria-label="Minrock Home">
+    <a href={withBase('/')} class="brand" aria-label="Minrock Home">
       <span class="brand-rock">🪨</span>
       <span class="brand-title">{siteConfig.title}</span>
     </a>
@@ -25,9 +26,13 @@ const showThemeSwitcher = features.themeSwitcher !== false;
     <!-- Main Nav -->
     <nav class="nav" aria-label="Main Navigation">
       {siteConfig.navLinks.map((link) => {
-        const isActive = currentPath === link.href || (link.href !== '/' && currentPath.startsWith(link.href));
+        const href = withBase(link.href);
+        const normCurrent = currentPath.replace(/\/$/, '') || '/';
+        const normTarget = href.replace(/\/$/, '') || '/';
+        const isRoot = link.href === '/';
+        const isActive = normCurrent === normTarget || (!isRoot && normCurrent.startsWith(normTarget));
         return (
-          <a href={link.href} class:list={['nav-link', { active: isActive }]} aria-current={isActive ? 'page' : undefined}>
+          <a href={href} class:list={['nav-link', { active: isActive }]} aria-current={isActive ? 'page' : undefined}>
             {link.title}
           </a>
         );

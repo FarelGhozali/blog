@@ -1,10 +1,11 @@
 ---
 // src/components/SearchModal.astro
 // Global Search Modal with rich result cards, fuzzy matching, and keyboard navigation (Ctrl + K)
+import { withBase } from '../utils/url';
 ---
 
 <!-- Search Modal Backdrop & Container -->
-<dialog id="search-modal-backdrop" class="search-backdrop" closedby="any" aria-label="Global Search">
+<dialog id="search-modal-backdrop" class="search-backdrop" closedby="any" aria-label="Global Search" data-search-index={withBase('/search-index.json')}>
   <div class="search-dialog" id="search-modal-dialog">
     <!-- Header -->
     <div class="search-dialog-header">
@@ -40,19 +41,19 @@
       <div class="search-initial-state">
         <div class="initial-section-title">Quick Access &amp; Navigation</div>
         <div class="initial-shortcuts">
-          <a href="/blog" class="initial-pill">
+          <a href={withBase('/blog')} class="initial-pill">
             <span class="pill-icon">📄</span>
             <span>All Articles</span>
           </a>
-          <a href="/projects" class="initial-pill">
+          <a href={withBase('/projects')} class="initial-pill">
             <span class="pill-icon">📦</span>
             <span>All Projects</span>
           </a>
-          <a href="/tags" class="initial-pill">
+          <a href={withBase('/tags')} class="initial-pill">
             <span class="pill-icon">🏷️</span>
             <span>All Tags</span>
           </a>
-          <a href="/about" class="initial-pill">
+          <a href={withBase('/about')} class="initial-pill">
             <span class="pill-icon">👤</span>
             <span>About</span>
           </a>
@@ -122,7 +123,8 @@
     if (isFetching) return null;
     isFetching = true;
     try {
-      const res = await fetch('/search-index.json');
+      const searchIndexUrl = backdrop?.dataset.searchIndex || '/search-index.json';
+      const res = await fetch(searchIndexUrl);
       if (res.ok) {
         searchData = await res.json();
       }

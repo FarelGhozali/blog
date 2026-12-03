@@ -13,7 +13,8 @@ if (env.SITE_URL) {
 }
 
 export default defineConfig({
-  site: env.SITE_URL || 'https://blog.farelghozali.dev',
+  site: env.SITE_URL || 'https://farelghozali.github.io',
+  base: '/blog',
   integrations: [sitemap()],
   prefetch: {
     prefetchAll: true,

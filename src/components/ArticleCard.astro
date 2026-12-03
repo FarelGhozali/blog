@@ -1,6 +1,7 @@
 ---
 import type { CollectionEntry } from 'astro:content';
 import { siteConfig } from '../config/site';
+import { withBase } from '../utils/url';
 
 interface Props {
   post: CollectionEntry<'blog'>;
@@ -21,7 +22,7 @@ const showTags = siteConfig.features?.tags !== false;
     {showTags && post.data.tags && post.data.tags.length > 0 && (
       <span class="tags">
         {post.data.tags.map((tag) => (
-          <a href={`/tags/${tag}`} class="tag">
+          <a href={withBase(`/tags/${tag}`)} class="tag">
             #{tag}
           </a>
         ))}
@@ -30,7 +31,7 @@ const showTags = siteConfig.features?.tags !== false;
   </div>
 
   <h2 class="card-title">
-    <a href={`/blog/${post.id}`}>
+    <a href={withBase(`/blog/${post.id}`)}>
       {post.data.title}
     </a>
   </h2>

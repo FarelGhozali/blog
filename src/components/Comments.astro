@@ -1,5 +1,6 @@
 ---
 import { siteConfig } from '../config/site';
+import { withBase } from '../utils/url';
 
 interface Props {
   title?: string;
@@ -54,7 +55,7 @@ const isEnabled = siteConfig.features?.comments !== false && Boolean(comments?.e
           ></scatter-leaf>
         </div>
 
-        <script is:inline type="module" src="/scatterleaf.js?v=0.6.2"></script>
+        <script is:inline type="module" src={withBase('/scatterleaf.js?v=0.6.2')}></script>
       </div>
     )}
 
