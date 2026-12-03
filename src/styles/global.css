@@ -422,3 +422,141 @@ body {
 .goog-te-balloon-frame {
   display: none !important;
 }
+
+/* ─── Clean Print Stylesheet (@media print) ─── */
+@media print {
+  :root,
+  [data-theme="cream"],
+  [data-theme="slate"],
+  [data-theme="midnight"] {
+    --bg: #ffffff !important;
+    --bg-surface: #f8fafc !important;
+    --bg-subtle: #f1f5f9 !important;
+    --text: #0f172a !important;
+    --text-muted: #475569 !important;
+    --border: #cbd5e1 !important;
+    --accent: #1d4ed8 !important;
+    --code-bg: #f8fafc !important;
+    --code-text: #0f172a !important;
+  }
+
+  @page {
+    margin: 1.6cm 1.8cm;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    font-size: 11pt;
+    line-height: 1.6;
+    min-height: auto;
+  }
+
+  .site-header,
+  .site-footer,
+  .skip-to-content,
+  .reading-progress-bar,
+  .audio-player-card,
+  .audio-sticky-sentinel,
+  .share-bar,
+  .share-backdrop,
+  .post-sidebar,
+  .toc,
+  .search-backdrop,
+  #back-to-top,
+  .post-nav,
+  .project-footer,
+  .comments-area,
+  .code-copy-btn,
+  .heading-anchor,
+  .translation-pill,
+  .fallback-banner {
+    display: none !important;
+  }
+
+  .container,
+  .container-wide,
+  .main-content,
+  .post-page-container,
+  .post-main {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .post-header,
+  .project-header {
+    margin-bottom: 1.25rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid #cbd5e1;
+  }
+
+  .post-title,
+  .project-title {
+    font-size: 20pt;
+    line-height: 1.2;
+    color: #0f172a !important;
+  }
+
+  .post-content {
+    font-size: 10.5pt;
+    line-height: 1.65;
+  }
+
+  h1, h2, h3, h4 {
+    page-break-after: avoid;
+    break-after: avoid;
+    color: #0f172a !important;
+  }
+
+  pre,
+  blockquote,
+  table,
+  figure,
+  .callout,
+  .katex-display-wrapper,
+  .mermaid-wrapper {
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+
+  pre {
+    background: #f8fafc !important;
+    color: #0f172a !important;
+    border: 1px solid #cbd5e1 !important;
+    white-space: pre-wrap !important;
+    word-wrap: break-word !important;
+    overflow-x: visible !important;
+    font-size: 8.5pt;
+    padding: 0.75rem 0.9rem;
+  }
+
+  code {
+    background: #f1f5f9 !important;
+    color: #0f172a !important;
+  }
+
+  pre code {
+    background: transparent !important;
+  }
+
+  a {
+    color: #0f172a !important;
+    text-decoration: underline;
+  }
+
+  .post-content a[href^="http"]::after {
+    content: " (" attr(href) ")";
+    font-size: 8.5pt;
+    color: #475569;
+    word-break: break-all;
+  }
+
+  img {
+    max-width: 100% !important;
+    height: auto !important;
+  }
+}
