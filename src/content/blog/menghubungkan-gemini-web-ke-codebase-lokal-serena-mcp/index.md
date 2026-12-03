@@ -1,0 +1,262 @@
+---
+title: "Menghubungkan Gemini Web ke Codebase Lokal via Serena MCP dan Cloudflare Tunnel"
+description: "Panduan arsitektur dan runbook teknis menghubungkan Gemini Web ke filesystem serta Language Server Protocol (LSP) lokal menggunakan Serena MCP, Streamable HTTP, dan Cloudflare Tunnel tanpa membakar kuota API tambahan."
+pubDate: 2026-12-03
+tags: ["mcp", "gemini", "serena", "lsp", "cloudflare-tunnel", "fedora"]
+draft: false
+---
+
+Banyak developer berlangganan paket AI konsumer (seperti Google AI Pro/Ultra) yang memberikan kuota besar di **Gemini Web**, namun kuota tersebut sering hangus begitu saja setiap siklus reset. Di sisi lain, menjalankan *coding agent* berbasis terminal (seperti Claude Code atau OpenCode) menuntut biaya langganan terpisah atau tagihan API *pay-as-you-go* yang cepat membengkak saat menangani *codebase* berukuran menengah hingga besar.
+
+Solusinya bukan mencari *plugin* tidak resmi untuk membajak sesi web, melainkan memanfaatkan dukungan **Custom Connectors (Model Context Protocol / MCP)** bawaan Gemini Web untuk berbicara langsung dengan mesin lokal Anda.
+
+Sebelum masuk ke konfigurasi, ada satu miskonsepsi arsitektural yang perlu diluruskan: **Anda tidak menghubungkan Gemini Web ke *code editor* (VS Code, Zed, atau Neovim).** *Code editor* berperan sebagai **MCP Client**, bukan **MCP Server**—dua *client* tidak bisa saling terhubung secara langsung. Sebagai gantinya, Anda menghubungkan Gemini Web ke **filesystem lokal dan Language Server Protocol (LSP)** melalui sebuah MCP Server. *Code editor* Anda cukup membuka direktori proyek yang sama dan mengandalkan fitur *auto-reload* setiap kali file di disk berubah.
+
+Untuk peran MCP Server ini, **[Serena](https://github.com/oraios/serena)** (`oraios/serena`) jauh lebih unggul dibanding server MCP berbasis pembacaan teks mentah (*brute-force file reader*) karena tiga alasan fundamental:
+
+1. **Efisiensi Konteks Hingga 10x Lipat via LSP/AST:** Antarmuka web chat tidak memiliki mekanisme *automatic context compaction* seagresif agen CLI. Membaca seluruh isi file berulang kali akan memenuhi *context window* dengan cepat dan menurunkan kualitas penalaran model. Serena mengekspos *tool* berbasis simbol AST/LSP (`get_symbols_overview`, `find_symbol`, `replace_symbol_body`), sehingga Gemini hanya mengambil struktur dan blok fungsi yang relevan.
+2. **Dukungan Native Streamable HTTP:** Serena mendukung transport `--transport streamable-http` secara bawaan. Anda tidak perlu menjalankan *wrapper* atau *proxy* tambahan untuk menjembatani `stdio` ke HTTP.
+3. **Memori Proyek Persisten (`.serena/memories/`):** Ringkasan arsitektur, konvensi kode, dan keputusan teknis disimpan secara lokal di folder proyek. Saat Anda membuka sesi chat baru di Gemini Web, Gemini cukup membaca memori tersebut tanpa perlu dijelaskan ulang dari nol.
+
+---
+
+## Arsitektur Sistem
+
+Alur komunikasi bergerak dari server Google menuju *loopback interface* lokal Anda melalui terowongan terenkripsi Cloudflare, tanpa perlu membuka *port* publik di *router* maupun *firewall*:
+
+```mermaid
+flowchart TD
+    subgraph Cloud["Cloud & Edge"]
+        GW["Gemini Web<br/>(Custom Connectors)"]
+        CF["Cloudflare Edge<br/>(Batas timeout HTTP ~100 detik)"]
+    end
+
+    subgraph Local["Mesin Lokal (Host)"]
+        CFD["cloudflared (Container)<br/>(network_mode: host)"]
+        SRN["Serena MCP Server (Python)<br/>(Bind: 127.0.0.1:8001)"]
+        PROJ["Local Project Folder<br/>(/path/absolut/ke/proyek)"]
+        IDE["Code Editor<br/>(VS Code / Zed / Nvim)"]
+    end
+
+    GW -->|"HTTPS (Streamable HTTP / POST & SSE)"| CF
+    CF -->|"Encrypted Tunnel"| CFD
+    CFD -->|"HTTP -> Host: localhost:8001"| SRN
+    SRN -->|"AST / LSP Queries & File I/O"| PROJ
+    PROJ <==>|"Auto-Reload<br/>(Disk File Sync)"| IDE
+```
+
+Menggunakan `network_mode: host` pada kontainer `cloudflared` memungkinkan daemon tunnel menjangkau `127.0.0.1:8001` secara langsung, sementara proses Serena tetap terisolasi hanya pada *interface loopback* lokal.
+
+---
+
+## Prasyarat Sistem & Instalasi LSP
+
+Panduan ini menggunakan **Fedora Linux** sebagai lingkungan referensi utama, dengan catatan penyesuaian untuk distribusi Linux lainnya.
+
+### 1. Instalasi dan Verifikasi `uv`
+
+Serena dikelola dan dijalankan menggunakan `uv` dari Astral. Instal `uv` melalui repositori resmi Fedora atau skrip instalasi universal:
+
+```bash
+# Fedora Linux
+sudo dnf install uv
+
+# Distribusi Linux lainnya (Ubuntu/Debian/Arch/dll.)
+curl -LsSf https://astral.sh/uv/install.sh | sh
+
+# Verifikasi instalasi
+uv --version
+```
+
+### 2. Instalasi Binary Language Server (LSP)
+
+Kemampuan navigasi simbolik Serena bergantung pada *binary* LSP masing-masing bahasa pemrograman yang terpasang di `$PATH` sistem Anda. Pasang LSP sesuai *stack* proyek yang Anda kerjakan:
+
+```bash
+# Go (gopls)
+sudo dnf install golang-x-tools-gopls
+# Atau via Go toolchain (semua distro Linux):
+go install golang.org/x/tools/gopls@latest
+
+# TypeScript / JavaScript (typescript-language-server)
+npm install -g typescript typescript-language-server
+
+# Python (pyright)
+npm install -g pyright
+
+# PHP (intelephense)
+npm install -g intelephense
+```
+
+Pastikan direktori *binary* seperti `~/.local/bin`, `~/go/bin`, dan *global npm bin* sudah terdaftar di variabel lingkungan `$PATH` shell Anda.
+
+### 3. Konfigurasi Code Editor (Mencegah Konflik *Dirty Buffer*)
+
+Agar perubahan yang ditulis Serena ke disk langsung muncul di layar tanpa dialog timpa file:
+
+- **Aktifkan *Auto-Reload*:** Pastikan editor otomatis memuat ulang file yang berubah di disk (aktif secara bawaan di VS Code/Zed; di Neovim aktifkan `set autoread` dan *autocmd* `FocusGained` / `BufEnter`).
+- **Hindari *Dirty Buffer*:** Biasakan menyimpan perubahan manual (`Ctrl+S`) sebelum meminta Gemini mengedit file yang sama. Jika sebuah *tab* memiliki perubahan yang belum disimpan (*dirty buffer*), editor akan menahan *auto-reload* untuk mencegah hilangnya data.
+
+---
+
+## Konfigurasi Cloudflare Tunnel (Sekali Setup)
+
+### 1. Menjalankan Kontainer `cloudflared` (Docker Compose)
+
+Buat direktori khusus untuk layanan tunnel (misalnya `~/app-service/cloudflare-tunnel`), lalu siapkan dua file berikut agar kontainer dapat menjangkau `127.0.0.1:8001` di *host* secara langsung melalui `network_mode: host`:
+
+**`compose.yml`**
+
+```yaml
+services:
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    network_mode: host
+    container_name: cloudflared
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      - TUNNEL_TOKEN=${TUNNEL_TOKEN}
+```
+
+**`.env`** (isi dengan token tunnel dari dashboard Cloudflare):
+
+```dotenv
+TUNNEL_TOKEN=eyJhIjoi...<token-tunnel-cloudflare-anda>
+```
+
+Jalankan kontainer di latar belakang:
+
+```bash
+docker compose up -d
+```
+
+*(Jangan lupa menambahkan `.env` ke `.gitignore` jika direktori konfigurasi ini disimpan di dalam repositori Git).*
+
+### 2. Konfigurasi Public Hostname & Host Header
+
+1. Buka **Cloudflare Zero Trust Dashboard** -> **Networks** -> **Tunnels**.
+2. Pilih tunnel aktif Anda, klik **Configure**, lalu masuk ke tab **Public Hostname** dan klik **Add a public hostname**.
+3. Isi konfigurasi *routing* berikut:
+   - **Subdomain:** `serena-mcp`
+   - **Domain:** `domainanda.com`
+   - **Service Type:** `HTTP`
+   - **URL:** `localhost:8001`
+4. Buka bagian **Additional application settings** -> **HTTP Settings**, lalu atur nilai berikut:
+   - **HTTP Host Header:** `localhost:8001`
+
+> [!IMPORTANT] Wajib Mengatur HTTP Host Header
+> Tanpa menimpa *Host Header* menjadi `localhost:8001`, Cloudflare akan meneruskan header `Host: serena-mcp.domainanda.com` ke server lokal. MCP Python SDK menerapkan proteksi *DNS rebinding* yang hanya mengizinkan `localhost` atau `127.0.0.1`, sehingga permintaan akan langsung ditolak dengan status **`HTTP 421 Invalid Host header`**.
+
+Perlu dicatat juga bahwa **Cloudflare Edge menerapkan batas *timeout* HTTP sekitar 100 detik** pada paket standar. Setiap pemanggilan *tool* MCP yang memblokir respons lebih dari 100 detik akan diputus oleh Cloudflare.
+
+---
+
+## Instalasi & Menjalankan Serena MCP
+
+### 1. Instalasi Permanen via `uv`
+
+Pasang paket `serena-agent` secara global sebagai *tool* terisolasi:
+
+```bash
+uv tool install --from git+https://github.com/oraios/serena serena-agent
+```
+
+Pastikan perintah `serena --help` dapat dipanggil dari terminal.
+
+### 2. Inisialisasi Proyek
+
+Masuk ke direktori proyek target Anda dan buat konfigurasi proyek Serena:
+
+```bash
+cd /path/absolut/ke/proyek
+serena project create
+```
+
+Perintah ini akan membuat folder `.serena/` di dalam proyek Anda yang berisi konfigurasi bahasa dan direktori memori. Tambahkan `.serena/` ke dalam `.gitignore` agar metadata sesi lokal tidak ikut ter-commit ke repositori tim:
+
+```bash
+echo ".serena/" >> .gitignore
+```
+
+### 3. Menjalankan Server MCP
+
+Jalankan Serena dalam mode **Streamable HTTP** yang hanya mendengarkan koneksi lokal di *port* `8001`:
+
+```bash
+serena start-mcp-server   --transport streamable-http   --host 127.0.0.1   --port 8001   --project /path/absolut/ke/proyek
+```
+
+> [!WARNING] Jangan Pernah Menambahkan Flag --context ide-assistant
+> Flag `--context ide-assistant` dirancang khusus untuk integrasi di dalam IDE yang sudah memiliki *tool* manipulasi file dan terminal sendiri. Jika flag ini disertakan, Serena akan **menonaktifkan seluruh *tool* penulisan/pengeditan file dan eksekusi perintah shell**, membuat Gemini Web hanya bisa membaca kode tanpa bisa melakukan perubahan apa pun.
+
+---
+
+## Verifikasi Endpoint & Menghubungkan ke Gemini Web
+
+### 1. Verifikasi Endpoint Publik
+
+Sebelum membuka Gemini Web, uji konektivitas dari luar menggunakan `curl`:
+
+```bash
+curl -i https://serena-mcp.domainanda.com/mcp
+```
+
+Jika konfigurasi tunnel dan *Host Header* sudah benar, Anda akan menerima respons seperti berikut:
+
+```text
+HTTP/2 406 Not Acceptable
+content-type: application/json
+...
+
+{"jsonrpc":"2.0","error":{"code":-32000,"message":"Not Acceptable: Client must accept text/event-stream"},"id":null}
+```
+
+Status **`HTTP/2 406 Not Acceptable`** dengan pesan `Client must accept text/event-stream` adalah **konfirmasi valid bahwa endpoint Streamable HTTP aktif** dan berhasil menembus Cloudflare Edge hingga ke proses Serena lokal.
+
+### 2. Registrasi di Gemini Web
+
+1. Buka halaman pengaturan konektor Gemini Web di **`https://gemini.google.com/customize/connectors`**.
+2. Tambahkan konektor kustom baru dengan URL endpoint:
+   `https://serena-mcp.domainanda.com/mcp`
+3. Buka sesi chat baru di Gemini Web, klik ikon **`+` (Tools)** di kolom *prompt*, lalu aktifkan konektor Serena yang baru didaftarkan.
+4. Pada pemanggilan *tool* pertama di sesi tersebut, Gemini Web akan menampilkan dialog izin konfirmasi. Pilih **Always allow** untuk sesi tersebut. Jika Anda membiarkan dialog izin menunggu terlalu lama secara manual di setiap panggilan *tool*, koneksi HTTP yang menggantung berisiko melewati batas *timeout* 100 detik milik Cloudflare.
+
+---
+
+## SOP Keamanan & Optimalisasi Sesi Vibe Coding
+
+### Higienitas Keamanan (*Security Hygiene*)
+
+Mengekspos MCP Server yang memiliki akses baca-tulis filesystem dan eksekusi shell ke URL publik—meskipun menggunakan subdomain acak—memperluas permukaan serangan jika dibiarkan menyala terus-menerus:
+
+- **Jadikan Ephemeral (On-Demand):** Jangan pernah menjalankan Serena MCP sebagai *systemd daemon* permanen di latar belakang. Jalankan hanya saat Anda aktif melakukan sesi *coding*.
+- **Selalu Bind ke `127.0.0.1`:** Pastikan flag `--host 127.0.0.1` selalu digunakan agar server tidak terekspos ke jaringan lokal (LAN/Wi-Fi).
+- **Matikan Setelah Selesai:** Begitu sesi selesai, hentikan proses Serena di terminal dengan **`Ctrl+C`** dan hapus atau nonaktifkan *Public Hostname* di dashboard Cloudflare Tunnel.
+
+### Starter Guardrail Prompt
+
+Tempelkan *prompt* berikut di awal setiap sesi chat baru di Gemini Web untuk menjaga penggunaan konteks tetap hemat dan mencegah *timeout* jaringan:
+
+```markdown
+Kamu terhubung ke codebase lokal saya melalui Serena MCP Server. Ikuti aturan operasional berikut secara ketat selama sesi ini:
+
+1. **Pengecualian Direktori:** Abaikan sepenuhnya direktori `node_modules/`, `.git/`, `vendor/`, `dist/`, `build/`, dan `.serena/` kecuali diminta secara eksplisit. Jangan memindai atau membaca file di dalamnya.
+2. **Prioritas Navigasi Simbolik (Hemat Konteks):** Jangan membaca seluruh isi file (`read_file`) untuk file berukuran besar. Gunakan `get_symbols_overview` dan `find_symbol` terlebih dahulu untuk memeriksa struktur kelas/fungsi, lalu baca body simbol yang spesifik saja. Gunakan `replace_symbol_body` untuk mengedit kode secara presisi.
+3. **Hindari Timeout 100 Detik Cloudflare:** Untuk perintah shell yang berjalan lama (seperti dev server, test suite besar, atau build penuh), jalankan di background atau alihkan outputnya ke file log agar perintah segera mengembalikan kontrol sebelum batas timeout 100 detik.
+4. **Orientasi Awal:** Periksa apakah ada memori proyek yang tersimpan di Serena (`list_memories`) atau tinjau struktur direktori root proyek sebelum mengusulkan perubahan arsitektur.
+```
+
+---
+
+## Troubleshooting Cepat
+
+| Gejala / Error | Akar Masalah | Solusi |
+| :--- | :--- | :--- |
+| **`HTTP/2 421 Invalid Host header`** saat `curl` atau konek dari Gemini | MCP SDK menolak header `Host` berupa domain publik karena proteksi *DNS rebinding*. | Masuk ke konfigurasi Public Hostname di Cloudflare Tunnel -> **Additional application settings** -> **HTTP Settings**, lalu isi **HTTP Host Header** dengan `localhost:8001`. |
+| **Spinner `Connecting` berputar terus (>100 detik) lalu gagal** | Pemanggilan *tool* atau persetujuan izin manual melewati batas *timeout* ~100 detik Cloudflare Edge. | Pilih **Always allow** pada dialog izin pertama; minta Gemini menjalankan perintah shell berat di *background*; pastikan LSP tidak sedang *hang*. |
+| **Resolusi simbol lambat atau tidak ditemukan** | *Binary* LSP bahasa terkait tidak terpasang di `$PATH`, atau LSP sedang melakukan *indexing* awal proyek besar. | Verifikasi `which gopls` / `which pyright` / `which typescript-language-server` di terminal yang sama; tunggu 10–30 detik setelah server *start* agar *indexing* selesai. |
+| **File berubah di log Serena, tapi tampilan di *code editor* tidak berubah** | File yang bersangkutan memiliki perubahan manual yang belum disimpan (*dirty buffer*) di editor. | Simpan atau *revert* file di *code editor* (`Ctrl+S` atau *Reload from Disk*), lalu aktifkan fitur *auto-reload* file eksternal. |
+| **`502 Bad Gateway` dari Cloudflare** | Kontainer `cloudflared` aktif, tetapi proses Serena belum berjalan atau tidak menggunakan `network_mode: host`. | Pastikan proses `serena start-mcp-server` aktif di `127.0.0.1:8001` dan kontainer `cloudflared` dikonfigurasi dengan `network_mode: host`. |
+
+Dengan pola ini, Anda mendapatkan kapabilitas *agentic coding* berbasis LSP penuh di atas mesin lokal sambil memaksimalkan kuota Gemini Web yang sudah Anda bayar—tanpa kompleksitas infrastruktur tambahan dan tanpa biaya API per token.
