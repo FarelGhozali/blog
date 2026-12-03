@@ -24,7 +24,7 @@ export const GET: APIRoute = async ({ site }) => {
     `- Website: ${baseUrl}`,
     `- Languages: English (/en/), Bahasa Indonesia (/id/)`,
     `- GitHub: ${siteConfig.socialLinks.github || 'https://github.com/rnt-rez/minrock'}`,
-    `- RSS Feed: ${baseUrl}/rss.xml`,
+    `- RSS Feeds: ${baseUrl}/en/rss.xml (English), ${baseUrl}/id/rss.xml (Bahasa Indonesia), ${baseUrl}/rss.xml (Default)`,
     `- Full Markdown Context: ${baseUrl}/llms-full.txt`,
     '',
     '## Articles & Guides',
