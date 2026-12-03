@@ -100,7 +100,9 @@ console.log('2️⃣  SERP SNIPPET & STRUCTURED DATA (Google Rich Results)');
 const htmlFiles = walk('dist');
 const blogPosts = htmlFiles.filter(file => {
   const rel = path.relative('dist', file).replace(/\\/g, '/');
-  return /^blog\/[^/]+\/index\.html$/.test(rel);
+  if (!/^(?:(?:en|id)\/)?blog\/[^/]+\/index\.html$/.test(rel)) return false;
+  const html = fs.readFileSync(file, 'utf8');
+  return !/<meta\s+http-equiv=["']refresh["']/i.test(html);
 });
 
 console.log(`Auditing all ${blogPosts.length} blog post articles for Google Search Display:\n`);
