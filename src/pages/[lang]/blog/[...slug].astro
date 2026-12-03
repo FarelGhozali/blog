@@ -10,6 +10,7 @@ import Comments from '../../../components/Comments.astro';
 import ReadingProgress from '../../../components/ReadingProgress.astro';
 import HeadingAnchors from '../../../components/HeadingAnchors.astro';
 import RelatedPosts from '../../../components/RelatedPosts.astro';
+import SeriesNav from '../../../components/SeriesNav.astro';
 import { getCollection, render, type CollectionEntry } from 'astro:content';
 import { siteConfig } from '../../../config/site';
 import {
@@ -107,6 +108,10 @@ const showTags = features.tags !== false;
 const showAudio = features.audioPlayer !== false;
 const showShare = features.socialShare !== false;
 const showRelatedPosts = features.relatedPosts !== false;
+const showSeriesNav = features.seriesNav !== false && Boolean(post.data.series);
+const seriesPosts = showSeriesNav
+  ? allLocalizedPosts.filter((item) => item.entry.data.series === post.data.series)
+  : [];
 const showToc = features.tableOfContents !== false && headings.length > 0;
 ---
 
@@ -196,6 +201,15 @@ const showToc = features.tableOfContents !== false && headings.length > 0;
             </div>
           )}
         </header>
+
+        {showSeriesNav && post.data.series && seriesPosts.length >= 2 && (
+          <SeriesNav
+            series={post.data.series}
+            posts={seriesPosts}
+            currentSlug={slug}
+            lang={lang}
+          />
+        )}
 
         <!-- Accessible Audio Player (Text-to-Speech) -->
         {showAudio && post.data.audio !== false && (

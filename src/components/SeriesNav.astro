@@ -1,0 +1,348 @@
+---
+import {
+  LANGUAGE_META,
+  localizedPath,
+  uiStrings,
+  type Lang,
+  type ParsedPost,
+} from '../utils/i18n';
+
+export interface Props {
+  series?: string;
+  posts: Array<ParsedPost & { isFallback: boolean }>;
+  currentSlug: string;
+  lang: Lang;
+}
+
+const { series, posts, currentSlug, lang } = Astro.props;
+const t = uiStrings[lang];
+
+const sortedPosts = [...posts].sort((a, b) => {
+  const orderA = a.entry.data.seriesOrder;
+  const orderB = b.entry.data.seriesOrder;
+
+  if (orderA !== undefined && orderB !== undefined && orderA !== orderB) {
+    return orderA - orderB;
+  }
+  if (orderA !== undefined && orderB === undefined) {
+    return -1;
+  }
+  if (orderA === undefined && orderB !== undefined) {
+    return 1;
+  }
+
+  const dateDiff = a.entry.data.pubDate.valueOf() - b.entry.data.pubDate.valueOf();
+  if (dateDiff !== 0) {
+    return dateDiff;
+  }
+
+  return a.slug.localeCompare(b.slug);
+});
+
+const seriesTitle = (series ?? sortedPosts[0]?.entry.data.series ?? '').trim();
+const totalParts = sortedPosts.length;
+const currentIndex = sortedPosts.findIndex((item) => item.slug === currentSlug);
+const currentPart = currentIndex >= 0 ? currentIndex + 1 : 1;
+const partCounterText = t.seriesPartOf
+  .replace('{current}', String(currentPart))
+  .replace('{total}', String(totalParts));
+const isCollapsible = totalParts > 5;
+---
+
+{sortedPosts.length >= 2 && seriesTitle && (
+  <nav class="series-nav" aria-label={t.seriesLabel}>
+    {isCollapsible ? (
+      <details class="series-details" open>
+        <summary class="series-header series-summary">
+          <div class="series-header-main">
+            <span class="series-eyebrow">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+                <polyline points="2 17 12 22 22 17"></polyline>
+                <polyline points="2 12 12 17 22 12"></polyline>
+              </svg>
+              {t.seriesLabel}
+            </span>
+            <span class="series-title">{seriesTitle}</span>
+          </div>
+          <div class="series-header-aside">
+            <span class="series-badge">{partCounterText}</span>
+            <span class="series-chevron" aria-hidden="true">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="6 9 12 15 18 9"></polyline>
+              </svg>
+            </span>
+          </div>
+        </summary>
+
+        <ol class="series-list">
+          {sortedPosts.map((item, idx) => {
+            const isCurrent = item.slug === currentSlug;
+            const partNumber = idx + 1;
+            return (
+              <li class:list={['series-item', { 'is-current': isCurrent }]}>
+                {isCurrent ? (
+                  <span class="series-item-current" aria-current="page">
+                    <span class="series-item-num" aria-hidden="true">{partNumber}</span>
+                    <strong class="series-item-title">{item.entry.data.title}</strong>
+                    {item.isFallback && (
+                      <span class="series-lang-badge" title={LANGUAGE_META[item.lang].label}>
+                        {LANGUAGE_META[item.lang].shortLabel}
+                      </span>
+                    )}
+                  </span>
+                ) : (
+                  <a href={localizedPath(lang, `/blog/${item.slug}`)} class="series-item-link">
+                    <span class="series-item-num" aria-hidden="true">{partNumber}</span>
+                    <span class="series-item-title">{item.entry.data.title}</span>
+                    {item.isFallback && (
+                      <span class="series-lang-badge" title={LANGUAGE_META[item.lang].label}>
+                        {LANGUAGE_META[item.lang].shortLabel}
+                      </span>
+                    )}
+                  </a>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      </details>
+    ) : (
+      <>
+        <div class="series-header">
+          <div class="series-header-main">
+            <span class="series-eyebrow">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+                <polyline points="2 17 12 22 22 17"></polyline>
+                <polyline points="2 12 12 17 22 12"></polyline>
+              </svg>
+              {t.seriesLabel}
+            </span>
+            <span class="series-title">{seriesTitle}</span>
+          </div>
+          <div class="series-header-aside">
+            <span class="series-badge">{partCounterText}</span>
+          </div>
+        </div>
+
+        <ol class="series-list">
+          {sortedPosts.map((item, idx) => {
+            const isCurrent = item.slug === currentSlug;
+            const partNumber = idx + 1;
+            return (
+              <li class:list={['series-item', { 'is-current': isCurrent }]}>
+                {isCurrent ? (
+                  <span class="series-item-current" aria-current="page">
+                    <span class="series-item-num" aria-hidden="true">{partNumber}</span>
+                    <strong class="series-item-title">{item.entry.data.title}</strong>
+                    {item.isFallback && (
+                      <span class="series-lang-badge" title={LANGUAGE_META[item.lang].label}>
+                        {LANGUAGE_META[item.lang].shortLabel}
+                      </span>
+                    )}
+                  </span>
+                ) : (
+                  <a href={localizedPath(lang, `/blog/${item.slug}`)} class="series-item-link">
+                    <span class="series-item-num" aria-hidden="true">{partNumber}</span>
+                    <span class="series-item-title">{item.entry.data.title}</span>
+                    {item.isFallback && (
+                      <span class="series-lang-badge" title={LANGUAGE_META[item.lang].label}>
+                        {LANGUAGE_META[item.lang].shortLabel}
+                      </span>
+                    )}
+                  </a>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      </>
+    )}
+  </nav>
+)}
+
+<style>
+  .series-nav {
+    margin: 1.5rem 0 1.75rem 0;
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    border-radius: 8px;
+    background-color: var(--bg-surface);
+    overflow: hidden;
+  }
+
+  .series-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.85rem 1.15rem;
+    background-color: var(--bg-surface);
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+
+  .series-summary {
+    list-style: none;
+    cursor: pointer;
+    user-select: none;
+    transition: background-color 0.15s ease;
+  }
+
+  .series-summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .series-summary:hover {
+    background-color: var(--bg-subtle);
+  }
+
+  .series-details:not([open]) .series-summary {
+    border-bottom-color: transparent;
+  }
+
+  .series-header-main {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    min-width: 0;
+  }
+
+  .series-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--accent);
+  }
+
+  .series-title {
+    font-size: 0.98rem;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1.35;
+  }
+
+  .series-header-aside {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-shrink: 0;
+  }
+
+  .series-badge {
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    font-weight: 600;
+    padding: 0.18rem 0.55rem;
+    border-radius: 9999px;
+    background-color: var(--bg-subtle);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+
+  .series-chevron {
+    display: inline-flex;
+    align-items: center;
+    color: var(--text-muted);
+    transition: transform 0.2s ease;
+  }
+
+  .series-details[open] .series-chevron {
+    transform: rotate(180deg);
+  }
+
+  .series-list {
+    list-style: none;
+    margin: 0;
+    padding: 0.45rem 0;
+  }
+
+  .series-item {
+    margin: 0;
+  }
+
+  .series-item-link,
+  .series-item-current {
+    display: flex;
+    align-items: baseline;
+    gap: 0.65rem;
+    padding: 0.45rem 1.15rem;
+    font-size: 0.92rem;
+    line-height: 1.45;
+  }
+
+  .series-item-link {
+    color: var(--text-muted);
+    text-decoration: none;
+    transition: color 0.15s ease, background-color 0.15s ease;
+  }
+
+  .series-item-link:hover {
+    color: var(--accent);
+    background-color: var(--bg-subtle);
+  }
+
+  .series-item-current {
+    color: var(--text);
+    background-color: var(--bg-subtle);
+  }
+
+  .series-item-current .series-item-title {
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .series-item-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    min-width: 1.35rem;
+    height: 1.35rem;
+    padding: 0 0.3rem;
+    border-radius: 4px;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 600;
+    background-color: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+  }
+
+  .series-item-current .series-item-num {
+    background-color: var(--accent);
+    border-color: var(--accent);
+    color: var(--bg);
+  }
+
+  .series-item-title {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .series-lang-badge {
+    margin-left: auto;
+    flex-shrink: 0;
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    font-weight: 700;
+    padding: 0.05rem 0.35rem;
+    border-radius: 4px;
+    background-color: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+  }
+
+  @media print {
+    .series-nav {
+      display: none !important;
+    }
+  }
+</style>
