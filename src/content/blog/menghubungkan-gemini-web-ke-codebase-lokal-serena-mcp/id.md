@@ -1,6 +1,6 @@
 ---
-title: "Menghubungkan Gemini Web ke Codebase Lokal via Serena MCP dan Cloudflare Tunnel"
-description: "Panduan arsitektur dan runbook teknis menghubungkan Gemini Web ke filesystem serta Language Server Protocol (LSP) lokal menggunakan Serena MCP, Streamable HTTP, dan Cloudflare Tunnel tanpa membakar kuota API tambahan."
+title: "Hubungkan Gemini Web ke Codebase Lokal via Serena MCP"
+description: "Panduan menghubungkan Gemini Web ke filesystem dan LSP lokal via Serena MCP, Streamable HTTP, dan Cloudflare Tunnel tanpa kuota API."
 pubDate: 2026-12-03
 lang: "id"
 tags: ["mcp", "gemini", "serena", "lsp", "cloudflare-tunnel", "fedora"]
