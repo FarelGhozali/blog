@@ -73,12 +73,6 @@ const currentYear = new Date().getFullYear();
 
     <div class="footer-copy">
       <span>© {currentYear} {siteConfig.title}.</span>
-      <span class="footer-separator">•</span>
-      <span class="footer-ssg">Pure SSG powered by <a href="https://astro.build" target="_blank" rel="noopener noreferrer">Astro</a></span>
-    </div>
-
-    <div class="footer-signature">
-      <em>Crafted with precision by the <a href="https://github.com/rnt-rez/minrock" target="_blank" rel="noopener noreferrer">Minrock Project</a>. Engineered for the open web.</em>
     </div>
   </div>
 </footer>
@@ -134,27 +128,4 @@ const currentYear = new Date().getFullYear();
     justify-content: center;
   }
 
-  .footer-copy a {
-    color: var(--text);
-    font-weight: 600;
-  }
-
-  .footer-separator {
-    opacity: 0.4;
-  }
-
-  .footer-signature {
-    font-size: 0.85rem;
-    color: var(--text-muted);
-  }
-
-  .footer-signature a {
-    color: var(--text);
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
-
-  .footer-signature a:hover {
-    color: var(--accent);
-  }
 </style>
