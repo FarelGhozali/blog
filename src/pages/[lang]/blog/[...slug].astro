@@ -9,6 +9,7 @@ import StructuredData from '../../../components/StructuredData.astro';
 import Comments from '../../../components/Comments.astro';
 import ReadingProgress from '../../../components/ReadingProgress.astro';
 import HeadingAnchors from '../../../components/HeadingAnchors.astro';
+import RelatedPosts from '../../../components/RelatedPosts.astro';
 import { getCollection, render, type CollectionEntry } from 'astro:content';
 import { siteConfig } from '../../../config/site';
 import {
@@ -105,6 +106,7 @@ const showReadingTime = features.readingTime !== false;
 const showTags = features.tags !== false;
 const showAudio = features.audioPlayer !== false;
 const showShare = features.socialShare !== false;
+const showRelatedPosts = features.relatedPosts !== false;
 const showToc = features.tableOfContents !== false && headings.length > 0;
 ---
 
@@ -220,6 +222,15 @@ const showToc = features.tableOfContents !== false && headings.length > 0;
             title={post.data.title}
             url={currentUrl}
             description={post.data.description}
+            lang={lang}
+          />
+        )}
+
+        {showRelatedPosts && (
+          <RelatedPosts
+            currentSlug={slug}
+            currentTags={post.data.tags ?? []}
+            posts={allLocalizedPosts}
             lang={lang}
           />
         )}

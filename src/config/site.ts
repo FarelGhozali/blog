@@ -31,6 +31,8 @@ export interface SiteFeatures {
   imageZoom?: boolean;
   /** Interactive blog comments powered by ScatterLeaf */
   comments?: boolean;
+  /** Tag-based related articles section at the end of blog posts */
+  relatedPosts?: boolean;
 }
 
 export interface SiteConfig {
@@ -97,7 +99,8 @@ export const siteConfig: SiteConfig = {
     themeSwitcher: true,
     backToTop: true,
     imageZoom: true,
-    comments: false
+    comments: false,
+    relatedPosts: true
   },
   socialLinks: {
     github: 'https://github.com/FarelGhozali'

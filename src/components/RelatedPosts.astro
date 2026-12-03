@@ -1,0 +1,184 @@
+---
+import {
+  LANGUAGE_META,
+  formatPostDate,
+  localizedPath,
+  uiStrings,
+  type Lang,
+  type ParsedPost,
+} from '../utils/i18n';
+
+interface Props {
+  currentSlug: string;
+  currentTags: string[];
+  posts: Array<ParsedPost & { isFallback: boolean }>;
+  lang: Lang;
+}
+
+const { currentSlug, currentTags, posts, lang } = Astro.props;
+const t = uiStrings[lang];
+
+const normalizedCurrentTags = new Set(
+  (currentTags ?? []).map((tag) => tag.trim().toLowerCase()).filter(Boolean)
+);
+
+const relatedPosts =
+  normalizedCurrentTags.size === 0
+    ? []
+    : posts
+        .filter((item) => item.slug !== currentSlug)
+        .map((item) => {
+          const postTags = item.entry.data.tags ?? [];
+          const sharedTags = postTags.filter((tag) =>
+            normalizedCurrentTags.has(tag.trim().toLowerCase())
+          );
+          const words = (item.entry.body ?? '').split(/\s+/).filter(Boolean).length;
+          const readingMin = Math.max(1, Math.ceil(words / 200));
+          return {
+            ...item,
+            sharedTags,
+            readingMin,
+          };
+        })
+        .filter((item) => item.sharedTags.length >= 1)
+        .sort((a, b) => {
+          if (b.sharedTags.length !== a.sharedTags.length) {
+            return b.sharedTags.length - a.sharedTags.length;
+          }
+          return b.entry.data.pubDate.valueOf() - a.entry.data.pubDate.valueOf();
+        })
+        .slice(0, 3);
+---
+
+{relatedPosts.length > 0 && (
+  <section class="related-posts" aria-labelledby="related-posts-heading">
+    <h2 id="related-posts-heading" class="related-posts-heading">
+      {t.relatedArticles}
+    </h2>
+    <div class="related-posts-grid">
+      {relatedPosts.map((item) => (
+        <a href={localizedPath(lang, `/blog/${item.slug}`)} class="related-post-card">
+          <div class="related-post-meta">
+            <time datetime={item.entry.data.pubDate.toISOString()}>
+              {formatPostDate(item.entry.data.pubDate, lang, 'short')}
+            </time>
+            <span class="related-meta-dot" aria-hidden="true">·</span>
+            <span>{item.readingMin} {t.minRead}</span>
+            {item.isFallback && (
+              <span class="related-lang-badge" title={LANGUAGE_META[item.lang].label}>
+                {LANGUAGE_META[item.lang].shortLabel}
+              </span>
+            )}
+          </div>
+          <h3 class="related-post-title">{item.entry.data.title}</h3>
+          <div class="related-post-tags">
+            {item.sharedTags.map((tag) => (
+              <span class="related-tag-pill">#{tag}</span>
+            ))}
+          </div>
+        </a>
+      ))}
+    </div>
+  </section>
+)}
+
+<style>
+  .related-posts {
+    margin-top: 2.5rem;
+    padding-top: 1.75rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .related-posts-heading {
+    margin: 0 0 1rem 0;
+    padding: 0;
+    border-bottom: none;
+    font-size: 0.82rem;
+    font-family: var(--font-mono);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+  }
+
+  .related-posts-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 0.9rem;
+  }
+
+  .related-post-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    padding: 1rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background-color: var(--bg-surface);
+    text-decoration: none;
+    transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.15s ease;
+  }
+
+  .related-post-card:hover {
+    border-color: var(--accent);
+    background-color: var(--bg-subtle);
+    transform: translateY(-2px);
+  }
+
+  .related-post-meta {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+    font-size: 0.76rem;
+    font-family: var(--font-mono);
+    color: var(--text-muted);
+  }
+
+  .related-meta-dot {
+    opacity: 0.5;
+  }
+
+  .related-lang-badge {
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    font-weight: 700;
+    padding: 0.05rem 0.35rem;
+    border-radius: 4px;
+    background-color: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+  }
+
+  .related-post-title {
+    margin: 0;
+    font-size: 0.96rem;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--text);
+    transition: color 0.15s ease;
+  }
+
+  .related-post-card:hover .related-post-title {
+    color: var(--accent);
+  }
+
+  .related-post-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin-top: auto;
+    padding-top: 0.2rem;
+  }
+
+  .related-tag-pill {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 500;
+    color: var(--accent);
+    background-color: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 0.1rem 0.42rem;
+  }
+</style>
