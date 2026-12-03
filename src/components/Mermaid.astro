@@ -30,6 +30,9 @@
           edgeLabelBackground: '#0a0e14',
           clusterBkg: '#0d1117',
           clusterBorder: '#30363d',
+          useGradient: false,
+          dropShadow: 'none',
+          nodeShadow: false,
           fontFamily: "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
           fontSize: '14px',
         },
@@ -58,6 +61,9 @@
           edgeLabelBackground: '#1e293b',
           clusterBkg: '#0f172a',
           clusterBorder: '#334155',
+          useGradient: false,
+          dropShadow: 'none',
+          nodeShadow: false,
           fontFamily: "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
           fontSize: '14px',
         },
@@ -86,6 +92,9 @@
           edgeLabelBackground: '#fffdf8',
           clusterBkg: '#f7f4ea',
           clusterBorder: '#e5dac1',
+          useGradient: false,
+          dropShadow: 'none',
+          nodeShadow: false,
           fontFamily: "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
           fontSize: '14px',
         },
@@ -114,6 +123,9 @@
         edgeLabelBackground: '#f8fafc',
         clusterBkg: '#f1f5f9',
         clusterBorder: '#e2e8f0',
+        useGradient: false,
+        dropShadow: 'none',
+        nodeShadow: false,
         fontFamily: "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
         fontSize: '14px',
       },
@@ -192,6 +204,24 @@
   .mermaid[data-rendered="true"] svg {
     max-width: 100%;
     height: auto;
+  }
+
+  .mermaid[data-rendered="true"] svg .cluster rect {
+    stroke: var(--border) !important;
+    stroke-width: 1.5px !important;
+    filter: none !important;
+    shape-rendering: geometricPrecision;
+  }
+
+  .mermaid[data-rendered="true"] svg .node rect,
+  .mermaid[data-rendered="true"] svg .node polygon {
+    stroke-width: 1.5px !important;
+    filter: none !important;
+    shape-rendering: geometricPrecision;
+  }
+
+  .mermaid[data-rendered="true"] svg defs linearGradient {
+    display: none !important;
   }
 
   .mermaid:not([data-rendered="true"]) {
