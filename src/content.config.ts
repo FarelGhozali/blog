@@ -17,6 +17,7 @@ const blog = defineCollection({
     description: z.string(),
     pubDate: z.coerce.date(),
     updatedDate: z.coerce.date().optional(),
+    lang: z.enum(['id', 'en']).optional(),
     tags: z.array(safeTagSchema).default([]).transform((tags) => [...new Set(tags)]),
     draft: z.boolean().default(false),
     image: z.string().optional(),

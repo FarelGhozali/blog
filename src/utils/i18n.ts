@@ -1,0 +1,259 @@
+import type { CollectionEntry } from 'astro:content';
+import { withBase } from './url';
+
+export const LANGUAGES = ['id', 'en'] as const;
+export type Lang = (typeof LANGUAGES)[number];
+
+export const DEFAULT_LANG: Lang = 'en';
+
+export const LANGUAGE_META: Record<
+  Lang,
+  {
+    code: Lang;
+    label: string;
+    shortLabel: string;
+    locale: string;
+    htmlLang: string;
+  }
+> = {
+  id: {
+    code: 'id',
+    label: 'Bahasa Indonesia',
+    shortLabel: 'ID',
+    locale: 'id-ID',
+    htmlLang: 'id',
+  },
+  en: {
+    code: 'en',
+    label: 'English',
+    shortLabel: 'EN',
+    locale: 'en-US',
+    htmlLang: 'en',
+  },
+};
+
+export function isValidLang(value: string | undefined | null): value is Lang {
+  return value === 'id' || value === 'en';
+}
+
+export function getLangFromPath(pathname: string): Lang | null {
+  const clean = pathname.replace(/^\/+|\/+$/g, '');
+  const firstSegment = clean.split('/')[0];
+  return isValidLang(firstSegment) ? firstSegment : null;
+}
+
+export function localizedPath(lang: Lang, path: string = '/'): string {
+  const clean = path.startsWith('/') ? path : `/${path}`;
+  const withoutLang = clean.replace(/^\/(?:id|en)(?=\/|$)/, '') || '/';
+  const target = withoutLang === '/' ? `/${lang}/` : `/${lang}${withoutLang}`;
+  return withBase(target);
+}
+
+export interface ParsedPost {
+  entry: CollectionEntry<'blog'>;
+  lang: Lang;
+  slug: string;
+}
+
+/**
+ * Extracts normalized article slug and language from a blog collection entry.
+ * Supports folder-based translations:
+ *   src/content/blog/<slug>/id.md -> { slug: '<slug>', lang: 'id' }
+ *   src/content/blog/<slug>/en.md -> { slug: '<slug>', lang: 'en' }
+ * Also supports legacy single-file index.md with optional frontmatter `lang`.
+ */
+export function parsePostEntry(entry: CollectionEntry<'blog'>): ParsedPost {
+  const rawId = entry.id.replace(/\.(md|mdx)$/i, '');
+  const segments = rawId.split('/');
+  const lastSegment = segments[segments.length - 1];
+
+  let inferredLang: Lang | null = null;
+  let slugSegments = [...segments];
+
+  if (isValidLang(lastSegment) && segments.length > 1) {
+    inferredLang = lastSegment;
+    slugSegments = segments.slice(0, -1);
+  } else if (lastSegment === 'index' && segments.length > 1) {
+    slugSegments = segments.slice(0, -1);
+  }
+
+  const lang: Lang = entry.data.lang ?? inferredLang ?? 'id';
+  const slug = slugSegments.join('/');
+
+  return { entry, lang, slug };
+}
+
+/**
+ * Returns posts for the target language.
+ * If an article has not been translated into the target language yet,
+ * falls back to the available version so readers never miss content.
+ */
+export function getLocalizedPosts(
+  allEntries: CollectionEntry<'blog'>[],
+  targetLang: Lang
+): Array<ParsedPost & { isFallback: boolean }> {
+  const parsed = allEntries.map(parsePostEntry);
+  const bySlug = new Map<string, Partial<Record<Lang, ParsedPost>>>();
+
+  for (const item of parsed) {
+    const group = bySlug.get(item.slug) ?? {};
+    group[item.lang] = item;
+    bySlug.set(item.slug, group);
+  }
+
+  const result: Array<ParsedPost & { isFallback: boolean }> = [];
+  for (const group of bySlug.values()) {
+    const exact = group[targetLang];
+    if (exact) {
+      result.push({ ...exact, isFallback: false });
+    } else {
+      const fallback = group.en ?? group.id;
+      if (fallback) {
+        result.push({ ...fallback, isFallback: true });
+      }
+    }
+  }
+
+  return result.sort(
+    (a, b) => b.entry.data.pubDate.valueOf() - a.entry.data.pubDate.valueOf()
+  );
+}
+
+export function formatPostDate(
+  date: Date,
+  lang: Lang,
+  monthStyle: 'long' | 'short' = 'long'
+): string {
+  return date.toLocaleDateString(LANGUAGE_META[lang].locale, {
+    year: 'numeric',
+    month: monthStyle,
+    day: 'numeric',
+  });
+}
+
+export const uiStrings = {
+  id: {
+    navHome: 'Beranda',
+    navBlog: 'Artikel',
+    navTags: 'Topik',
+    skipToContent: 'Langsung ke konten',
+    searchPlaceholder: 'Cari...',
+    searchAria: 'Cari (Ctrl + K)',
+    heroTitle: 'Dirancang untuk pemikiran mendalam & tulisan teknis.',
+    heroSubtitle:
+      'Catatan mentah dari vault pribadi Anda, dipoles rapi menjadi blog statis super cepat.',
+    readArticles: 'Baca Artikel →',
+    latestArticles: 'Artikel Terbaru',
+    viewAll: 'Lihat semua',
+    exploreByTopics: 'Jelajahi Topik',
+    allTags: 'Semua topik',
+    blogPageTitle: 'Artikel & Catatan',
+    blogPageDesc:
+      'Eksplorasi seputar rekayasa perangkat lunak, arsitektur sistem, dan penulisan teknis.',
+    topicsLabel: 'Topik:',
+    allArticles: 'Semua Artikel',
+    filterArticlesPlaceholder: 'Filter artikel...',
+    noResults: 'Tidak ada artikel yang cocok dengan filter Anda.',
+    minRead: 'menit baca',
+    listenToArticle: 'Dengarkan Artikel',
+    onThisPage: 'Daftar Isi',
+    olderPost: '← Sebelumnya',
+    newerPost: 'Berikutnya →',
+    shareLabel: 'Bagikan:',
+    shareArticle: 'Bagikan artikel',
+    shareButton: 'Bagikan',
+    shareDirectlyTo: 'Bagikan langsung ke:',
+    copyUrl: 'Salin URL',
+    copied: 'Tersalin!',
+    tagsHeaderTitle: 'Jelajahi berdasarkan Topik',
+    tagsHeaderSubtitle: 'Telusuri catatan dan artikel berdasarkan kategori topik.',
+    tagBreadcrumb: 'Topik',
+    taggedWith: 'Artikel dengan topik',
+    articleSingular: 'artikel',
+    articlePlural: 'artikel',
+    found: 'ditemukan',
+    notFoundTitle: 'Halaman Tidak Ditemukan',
+    notFoundText:
+      'Catatan atau artikel yang Anda cari telah dipindahkan, diubah namanya, atau tidak tersedia.',
+    returnHome: 'Kembali ke Beranda',
+    browseAllArticles: 'Lihat Semua Artikel',
+    fallbackLanguageNotice:
+      'Artikel ini belum tersedia dalam Bahasa Indonesia dan ditampilkan dalam bahasa aslinya.',
+    searchModalPlaceholder: 'Cari artikel, topik, atau tag...',
+    searchQuickAccess: 'Akses Cepat & Navigasi',
+    searchAllArticles: 'Semua Artikel',
+    searchAllTags: 'Semua Topik',
+    searchHint: 'Ketik kata kunci apa saja untuk memfilter secara real-time.',
+    searchNavigate: 'Navigasi',
+    searchSelect: 'Pilih',
+    searchClose: 'Tutup',
+    searchLoading: 'Memuat indeks pencarian...',
+    searchNoResultsPrefix: 'Tidak ada hasil untuk',
+    searchNoResultsDesc: 'Coba kata kunci lain seperti',
+    searchCategoryArticles: 'Artikel Blog',
+    searchCategoryTags: 'Topik & Tag',
+    langDropdownHeader: 'PILIH BAHASA',
+  },
+  en: {
+    navHome: 'Home',
+    navBlog: 'Blog',
+    navTags: 'Tags',
+    skipToContent: 'Skip to content',
+    searchPlaceholder: 'Search...',
+    searchAria: 'Search (Ctrl + K)',
+    heroTitle: 'Crafted for deep thinking & technical writing.',
+    heroSubtitle:
+      'Raw ideas from your personal vault, finely polished into an ultra-fast static blog.',
+    readArticles: 'Read Articles →',
+    latestArticles: 'Latest Articles',
+    viewAll: 'View all',
+    exploreByTopics: 'Explore by Topics',
+    allTags: 'All tags',
+    blogPageTitle: 'Articles & Notes',
+    blogPageDesc:
+      'Explorations in software engineering, system architecture, and technical writing.',
+    topicsLabel: 'Topics:',
+    allArticles: 'All Articles',
+    filterArticlesPlaceholder: 'Filter articles...',
+    noResults: 'No articles found matching your filter.',
+    minRead: 'min read',
+    listenToArticle: 'Listen to Article',
+    onThisPage: 'On This Page',
+    olderPost: '← Older',
+    newerPost: 'Newer →',
+    shareLabel: 'Share:',
+    shareArticle: 'Share article',
+    shareButton: 'Share',
+    shareDirectlyTo: 'Share directly to:',
+    copyUrl: 'Copy URL',
+    copied: 'Copied!',
+    tagsHeaderTitle: 'Explore by Tag',
+    tagsHeaderSubtitle: 'Browse notes and articles grouped by topics.',
+    tagBreadcrumb: 'Tags',
+    taggedWith: 'Content tagged with',
+    articleSingular: 'article',
+    articlePlural: 'articles',
+    found: 'found',
+    notFoundTitle: 'Page Not Found',
+    notFoundText:
+      'The note or article you are trying to access has been moved, renamed, or no longer exists in this vault.',
+    returnHome: 'Return to Home',
+    browseAllArticles: 'Browse All Articles',
+    fallbackLanguageNotice:
+      'This article is not yet translated into English and is displayed in its original language.',
+    searchModalPlaceholder: 'Search articles, topics, tags...',
+    searchQuickAccess: 'Quick Access & Navigation',
+    searchAllArticles: 'All Articles',
+    searchAllTags: 'All Tags',
+    searchHint: 'Type any keyword to filter in real-time.',
+    searchNavigate: 'Navigate',
+    searchSelect: 'Select',
+    searchClose: 'Close',
+    searchLoading: 'Loading search index...',
+    searchNoResultsPrefix: 'No results found for',
+    searchNoResultsDesc: 'Try searching for keywords like',
+    searchCategoryArticles: 'Blog Articles',
+    searchCategoryTags: 'Tags & Topics',
+    langDropdownHeader: 'LANGUAGE',
+  },
+} as const;
