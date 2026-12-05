@@ -100,6 +100,35 @@ const otherLangs = availableLangs.filter((l) => l !== lang);
 const currentUrl = new URL(Astro.url.pathname, siteConfig.siteUrl).href;
 const ogImage = post.data.image ?? `/og/${lang}/${slug}.png`;
 
+const breadcrumbs = [
+  { name: t.navHome, url: new URL(localizedPath(lang, '/'), siteConfig.siteUrl).href },
+  { name: t.navBlog, url: new URL(localizedPath(lang, '/blog'), siteConfig.siteUrl).href },
+  { name: post.data.title, url: currentUrl },
+];
+
+// Extract FAQ pairs from an optional "## ... (FAQ)" section for FAQPage JSON-LD
+const faqs: Array<{ question: string; answer: string }> = [];
+if (post.body) {
+  const faqSectionMatch = post.body.match(/^##\s+[^\n]*\bFAQ\b[^\n]*\n([\s\S]*?)(?=\n##\s+|$)/im);
+  if (faqSectionMatch) {
+    const faqBlock = faqSectionMatch[1];
+    const qaRegex = /^###\s+(.+?)\n([\s\S]*?)(?=\n###\s+|$)/gm;
+    let match: RegExpExecArray | null;
+    while ((match = qaRegex.exec(faqBlock)) !== null) {
+      const question = match[1].replace(/[`*_]/g, '').trim();
+      const answer = match[2]
+        .replace(/```[\s\S]*?```/g, '')
+        .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+        .replace(/[`*_>#-]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      if (question && answer) {
+        faqs.push({ question, answer });
+      }
+    }
+  }
+}
+
 const features = siteConfig.features ?? {};
 const showReadingProgress = features.readingProgress !== false;
 const showHeadingAnchors = features.headingAnchors !== false;
@@ -119,9 +148,14 @@ const showToc = features.tableOfContents !== false && headings.length > 0;
   title={post.data.title}
   description={post.data.description}
   image={ogImage}
+  imageAlt={post.data.title}
   wide={true}
   lang={lang}
   alternates={alternates}
+  ogType="article"
+  publishedTime={post.data.pubDate}
+  modifiedTime={post.data.updatedDate}
+  tags={post.data.tags}
 >
   <StructuredData
     type="article"
@@ -131,6 +165,11 @@ const showToc = features.tableOfContents !== false && headings.length > 0;
     dateModified={post.data.updatedDate}
     tags={post.data.tags}
     url={currentUrl}
+    image={ogImage}
+    inLanguage={LANGUAGE_META[actualLang].locale}
+    wordCount={words}
+    breadcrumbs={breadcrumbs}
+    faqs={faqs}
   />
 
   <div class:list={['post-page-container', { 'no-sidebar': !showToc }]}>
