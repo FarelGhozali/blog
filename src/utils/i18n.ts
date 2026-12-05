@@ -45,7 +45,8 @@ export function getLangFromPath(pathname: string): Lang | null {
 export function localizedPath(lang: Lang, path: string = '/'): string {
   const clean = path.startsWith('/') ? path : `/${path}`;
   const withoutLang = clean.replace(/^\/(?:id|en)(?=\/|$)/, '') || '/';
-  const target = withoutLang === '/' ? `/${lang}/` : `/${lang}${withoutLang}`;
+  const normalized = withoutLang === '/' ? '/' : `${withoutLang.replace(/\/+$/, '')}/`;
+  const target = normalized === '/' ? `/${lang}/` : `/${lang}${normalized}`;
   return withBase(target);
 }
 
@@ -139,9 +140,9 @@ export const uiStrings = {
     skipToContent: 'Langsung ke konten',
     searchPlaceholder: 'Cari...',
     searchAria: 'Cari (Ctrl + K)',
-    heroTitle: 'Dirancang untuk pemikiran mendalam & tulisan teknis.',
+    heroTitle: 'Catatan seputar membangun sesuatu, mengoprek sistem, dan memecahkan masalah.',
     heroSubtitle:
-      'Catatan mentah dari vault pribadi Anda, dipoles rapi menjadi blog statis super cepat.',
+      'Kumpulan eksperimen praktis, log debugging, dan berbagai hal yang dipelajari di sepanjang jalan.',
     readArticles: 'Baca Artikel →',
     latestArticles: 'Artikel Terbaru',
     viewAll: 'Lihat semua',
@@ -149,7 +150,7 @@ export const uiStrings = {
     allTags: 'Semua topik',
     blogPageTitle: 'Artikel & Catatan',
     blogPageDesc:
-      'Eksplorasi seputar rekayasa perangkat lunak, arsitektur sistem, dan penulisan teknis.',
+      'Eksplorasi seputar rekayasa perangkat lunak, arsitektur sistem, dan alur kerja Linux.',
     topicsLabel: 'Topik:',
     allArticles: 'Semua Artikel',
     filterArticlesPlaceholder: 'Filter artikel...',
@@ -205,9 +206,9 @@ export const uiStrings = {
     skipToContent: 'Skip to content',
     searchPlaceholder: 'Search...',
     searchAria: 'Search (Ctrl + K)',
-    heroTitle: 'Crafted for deep thinking & technical writing.',
+    heroTitle: 'Notes on building things, tinkering with systems, and solving problems.',
     heroSubtitle:
-      'Raw ideas from your personal vault, finely polished into an ultra-fast static blog.',
+      'A collection of practical experiments, debugging logs, and things learned along the way.',
     readArticles: 'Read Articles →',
     latestArticles: 'Latest Articles',
     viewAll: 'View all',
@@ -215,7 +216,7 @@ export const uiStrings = {
     allTags: 'All tags',
     blogPageTitle: 'Articles & Notes',
     blogPageDesc:
-      'Explorations in software engineering, system architecture, and technical writing.',
+      'Explorations in software engineering, system architecture, and Linux workflows.',
     topicsLabel: 'Topics:',
     allArticles: 'All Articles',
     filterArticlesPlaceholder: 'Filter articles...',
@@ -244,7 +245,7 @@ export const uiStrings = {
     found: 'found',
     notFoundTitle: 'Page Not Found',
     notFoundText:
-      'The note or article you are trying to access has been moved, renamed, or no longer exists in this vault.',
+      'The note or article you are trying to access has been moved, renamed, or no longer exists.',
     returnHome: 'Return to Home',
     browseAllArticles: 'Browse All Articles',
     fallbackLanguageNotice:
