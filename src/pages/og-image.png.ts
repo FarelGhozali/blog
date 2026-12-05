@@ -6,7 +6,7 @@ export const GET: APIRoute = async () => {
   const png = await generateOgImagePng({
     title: siteConfig.title,
     description: siteConfig.tagline,
-    tags: ['astro', 'obsidian', 'technical-writing'],
+    tags: ['systems', 'linux', 'mcp', 'ai'],
   });
 
   return new Response(new Uint8Array(png), {
