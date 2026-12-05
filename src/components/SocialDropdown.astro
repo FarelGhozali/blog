@@ -1,19 +1,27 @@
 ---
 // src/components/SocialDropdown.astro
-// Compact dropdown menu grouping social media and contact links
+// Compact dropdown menu grouping social media, contact, and feed links
 import { siteConfig } from '../config/site';
+import { withBase } from '../utils/url';
+import { DEFAULT_LANG, getLangFromPath, type Lang } from '../utils/i18n';
+
+interface Props {
+  lang?: Lang;
+}
+
+const { lang = getLangFromPath(Astro.url.pathname) ?? DEFAULT_LANG } = Astro.props;
+const rssHref = withBase(`/${lang}/rss.xml`);
 ---
 
 <div class="social-dropdown-container" id="social-dropdown-container">
   <button
     id="social-menu-btn"
     class="social-btn-trigger"
-    aria-label="Connect and social links"
+    aria-label="Connect and feed links"
     aria-haspopup="true"
     aria-expanded="false"
-    title="Connect / Redes e Contato"
+    title="Connect & RSS Feed"
   >
-    <!-- Social / At icon -->
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <circle cx="12" cy="12" r="4"></circle>
       <path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"></path>
@@ -23,8 +31,7 @@ import { siteConfig } from '../config/site';
     </svg>
   </button>
 
-  <!-- Floating Social Dropdown -->
-  <div id="social-dropdown-menu" class="social-dropdown-menu" role="menu" aria-label="Social and contact options">
+  <div id="social-dropdown-menu" class="social-dropdown-menu" role="menu" aria-label="Social and feed options">
     <div class="social-dropdown-header">CONNECT</div>
 
     {siteConfig.socialLinks.linkedin && (
@@ -62,7 +69,7 @@ import { siteConfig } from '../config/site';
         </span>
         <div class="social-item-info">
           <span class="social-item-name">GitHub</span>
-          <span class="social-item-handle">↗ Repository</span>
+          <span class="social-item-handle">↗ @FarelGhozali</span>
         </div>
       </a>
     )}
@@ -87,6 +94,26 @@ import { siteConfig } from '../config/site';
         </div>
       </a>
     )}
+
+    <a
+      href={rssHref}
+      target="_blank"
+      rel="noopener noreferrer"
+      class="social-menu-item"
+      role="menuitem"
+    >
+      <span class="social-item-icon">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 11a9 9 0 0 1 9 9"></path>
+          <path d="M4 4a16 16 0 0 1 16 16"></path>
+          <circle cx="5" cy="19" r="1"></circle>
+        </svg>
+      </span>
+      <div class="social-item-info">
+        <span class="social-item-name">RSS Feed</span>
+        <span class="social-item-handle">↗ /{lang}/rss.xml</span>
+      </div>
+    </a>
   </div>
 </div>
 
@@ -278,7 +305,6 @@ import { siteConfig } from '../config/site';
 
     btn?.addEventListener('click', (e) => {
       e.stopPropagation();
-      // Close other dropdowns if open
       document.querySelectorAll('.lang-dropdown.open, .theme-dropdown.open').forEach(d => d.classList.remove('open'));
       document.querySelectorAll('#lang-btn, #theme-selector-btn').forEach(b => b.setAttribute('aria-expanded', 'false'));
 
