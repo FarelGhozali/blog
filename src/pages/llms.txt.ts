@@ -3,7 +3,7 @@
 import type { APIRoute } from 'astro';
 import { getCollection } from 'astro:content';
 import { siteConfig } from '../config/site';
-import { parsePostEntry } from '../utils/i18n';
+import { localizedPath, parsePostEntry } from '../utils/i18n';
 
 export const GET: APIRoute = async ({ site }) => {
   const baseUrl = site?.toString().replace(/\/$/, '') || siteConfig.siteUrl;
@@ -23,7 +23,7 @@ export const GET: APIRoute = async ({ site }) => {
     `- Author: ${siteConfig.author}`,
     `- Website: ${baseUrl}`,
     `- Languages: English (/en/), Bahasa Indonesia (/id/)`,
-    `- GitHub: ${siteConfig.socialLinks.github || 'https://github.com/rnt-rez/minrock'}`,
+    `- GitHub: ${siteConfig.socialLinks.github || 'https://github.com/FarelGhozali'}`,
     `- RSS Feeds: ${baseUrl}/en/rss.xml (English), ${baseUrl}/id/rss.xml (Bahasa Indonesia), ${baseUrl}/rss.xml (Default)`,
     `- Full Markdown Context: ${baseUrl}/llms-full.txt`,
     '',
@@ -32,7 +32,7 @@ export const GET: APIRoute = async ({ site }) => {
 
   for (const post of posts) {
     const parsed = parsePostEntry(post);
-    const postUrl = `${baseUrl}/${parsed.lang}/blog/${parsed.slug}`;
+    const postUrl = `${baseUrl}${localizedPath(parsed.lang, `/blog/${parsed.slug}`)}`;
     const tagsInfo = post.data.tags?.length ? ` [Tags: ${post.data.tags.join(', ')}]` : '';
     lines.push(`- [${post.data.title} (${parsed.lang.toUpperCase()})](${postUrl}): ${post.data.description}${tagsInfo}`);
   }

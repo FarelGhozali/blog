@@ -3,7 +3,7 @@
 import type { APIRoute } from 'astro';
 import { getCollection } from 'astro:content';
 import { siteConfig } from '../config/site';
-import { parsePostEntry } from '../utils/i18n';
+import { localizedPath, parsePostEntry } from '../utils/i18n';
 
 export const GET: APIRoute = async ({ site }) => {
   const baseUrl = site?.toString().replace(/\/$/, '') || siteConfig.siteUrl;
@@ -24,7 +24,7 @@ export const GET: APIRoute = async ({ site }) => {
 
   for (const post of posts) {
     const parsed = parsePostEntry(post);
-    const postUrl = `${baseUrl}/${parsed.lang}/blog/${parsed.slug}`;
+    const postUrl = `${baseUrl}${localizedPath(parsed.lang, `/blog/${parsed.slug}`)}`;
     const dateFormatted = post.data.pubDate.toISOString().split('T')[0];
     const tagsStr = post.data.tags?.join(', ') || 'N/A';
 

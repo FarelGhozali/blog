@@ -34,6 +34,7 @@ interface Props {
   publishedTime?: Date;
   modifiedTime?: Date;
   tags?: string[];
+  noindex?: boolean;
 }
 
 const detectedLang = getLangFromPath(Astro.url.pathname) ?? DEFAULT_LANG;
@@ -50,11 +51,14 @@ const {
   publishedTime,
   modifiedTime,
   tags = [],
+  noindex = false,
 } = Astro.props;
 
 const t = uiStrings[lang];
-const siteOrigin = Astro.site || 'https://blog.farelghozali.dev';
-const canonicalURL = new URL(Astro.url.pathname, siteOrigin);
+const siteOrigin = Astro.site || siteConfig.siteUrl;
+const rawPath = Astro.url.pathname;
+const canonicalPath = rawPath === '/' ? '/' : `${rawPath.replace(/\/+$/, '')}/`;
+const canonicalURL = new URL(canonicalPath, siteOrigin);
 const resolvedImage = withBase(image);
 const resolvedImageUrl = new URL(resolvedImage, canonicalURL);
 const resolvedImageAlt = imageAlt || title;
@@ -83,13 +87,20 @@ const showImageZoom = features.imageZoom !== false;
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+    <meta
+      name="robots"
+      content={noindex
+        ? 'noindex, nofollow'
+        : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'}
+    />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cstyle%3Erect%7Bfill:%2318181b%7Dtext%7Bfill:%23fafaf9%7D@media(prefers-color-scheme:dark)%7Brect%7Bfill:%23fafaf9%7Dtext%7Bfill:%2318181b%7D%7D%3C/style%3E%3Crect width='100' height='100' rx='22'/%3E%3Ctext x='50' y='68' font-family='Georgia,serif' font-size='68' font-weight='bold' text-anchor='middle'%3E%3B%3C/text%3E%3C/svg%3E" />
     <link rel="canonical" href={canonicalURL} />
-    {resolvedAlternates.map((alt) => (
+    {!noindex && resolvedAlternates.map((alt) => (
       <link rel="alternate" hreflang={LANGUAGE_META[alt.lang].htmlLang} href={new URL(alt.href, siteOrigin)} />
     ))}
-    <link rel="alternate" hreflang="x-default" href={new URL(xDefaultHref, siteOrigin)} />
+    {!noindex && (
+      <link rel="alternate" hreflang="x-default" href={new URL(xDefaultHref, siteOrigin)} />
+    )}
     <link rel="alternate" type="application/rss+xml" title={`${siteConfig.title} (${LANGUAGE_META[lang].label})`} href={new URL(withBase(`/${lang}/rss.xml`), siteOrigin)} />
 
     <title>{pageTitle}</title>

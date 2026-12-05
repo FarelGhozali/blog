@@ -97,7 +97,7 @@ const alternates = availableLangs.map((altLang) => ({
 }));
 
 const otherLangs = availableLangs.filter((l) => l !== lang);
-const currentUrl = new URL(Astro.url.pathname, siteConfig.siteUrl).href;
+const currentUrl = new URL(localizedPath(lang, `/blog/${slug}`), siteConfig.siteUrl).href;
 const ogImage = post.data.image ?? `/og/${lang}/${slug}.png`;
 
 const breadcrumbs = [

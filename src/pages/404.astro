@@ -8,7 +8,7 @@ const en = uiStrings.en;
 const id = uiStrings.id;
 ---
 
-<BaseLayout title={`404 — ${en.notFoundTitle}`} description={en.notFoundText} lang={DEFAULT_LANG}>
+<BaseLayout title={`404 — ${en.notFoundTitle}`} description={en.notFoundText} lang={DEFAULT_LANG} noindex={true}>
   <div
     class="not-found-container"
     id="not-found-root"
@@ -115,7 +115,7 @@ const id = uiStrings.id;
   .not-found-title {
     margin: 0 0 1rem 0;
     font-size: 2rem;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.025em;
   }
 
   .not-found-text {

@@ -8,8 +8,7 @@ import { rehypeKatex } from './src/plugins/rehype-katex.mjs';
 import { rehypeHeadingAnchors } from './src/plugins/rehype-heading-anchors.mjs';
 import { rehypeWikilinks } from './src/plugins/rehype-wikilinks.mjs';
 
-// Honor SITE_URL from the shell, the host (e.g. Vercel), or a local .env file.
-// Vite has not loaded .env yet at this point, so read it explicitly.
+// Honor SITE_URL from the shell, the host (e.g. Cloudflare Pages / Vercel), or a local .env file.
 const env = { ...loadEnv(process.env.NODE_ENV ?? 'development', process.cwd(), ''), ...process.env };
 if (env.SITE_URL) {
   process.env.SITE_URL = env.SITE_URL;
@@ -17,7 +16,14 @@ if (env.SITE_URL) {
 
 export default defineConfig({
   site: env.SITE_URL || 'https://blog.farelghozali.dev',
-  integrations: [sitemap()],
+  integrations: [
+    sitemap({
+      filter: (page) => {
+        const { pathname } = new URL(page);
+        return pathname === '/en/' || pathname === '/id/' || pathname.startsWith('/en/') || pathname.startsWith('/id/');
+      },
+    }),
+  ],
   prefetch: {
     prefetchAll: true,
     defaultStrategy: 'hover'
