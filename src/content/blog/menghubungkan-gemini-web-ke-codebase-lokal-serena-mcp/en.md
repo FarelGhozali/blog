@@ -87,9 +87,12 @@ npm install -g pyright
 
 # PHP (intelephense)
 npm install -g intelephense
+
+# Astro (@astrojs/language-server)
+npm install -g @astrojs/language-server
 ```
 
-Ensure binary directories such as `~/.local/bin`, `~/go/bin`, and your global npm `bin` folder are present in your shell's `$PATH`.
+Ensure binary directories such as `~/.local/bin`, `~/go/bin`, and your global npm `bin` folder are present in your shell's `$PATH`. For **Astro** projects, also see the guide on [fixing Astro LSP startup failure in Serena MCP Server](/en/blog/mengatasi-error-astro-lsp-serena-mcp/) if startup crashes on generated `.astro/` cache directories.
 
 ### 3. Configure Your Code Editor (Preventing Dirty Buffer Conflicts)
 
@@ -191,6 +194,9 @@ serena start-mcp-server   --transport streamable-http   --host 127.0.0.1   --por
 > [!WARNING] Never Pass the --context ide-assistant Flag
 > The `--context ide-assistant` flag is intended exclusively for IDE extensions that already provide their own file editing and terminal tools. Passing this flag **disables all file-writing and shell-execution tools** in Serena, leaving Gemini Web read-only.
 
+> [!NOTE] Note for Astro Projects (`IsADirectoryError`)
+> If you run Serena on an **Astro** project (or a monorepo containing an Astro subdirectory) and startup fails with `Failed to start 1 language server(s): astro`, see the follow-up guide on [fixing Astro LSP startup failure in Serena MCP Server](/en/blog/mengatasi-error-astro-lsp-serena-mcp/).
+
 ---
 
 ## Endpoint Verification & Connecting Gemini Web
@@ -259,5 +265,6 @@ You are connected to my local codebase via the Serena MCP Server. Follow these o
 | **Slow or missing symbol resolution** | Language LSP binary is missing from `$PATH`, or initial LSP indexing is still running. | Verify `which gopls` / `which pyright` / `which typescript-language-server` in the same shell; wait 10–30s after startup for indexing. |
 | **Files update in Serena logs, but code editor view stays stale** | The file has unsaved manual edits (dirty buffer) inside your editor. | Save or revert the file (`Ctrl+S` or *Reload from Disk*) and enable external file auto-reload. |
 | **`502 Bad Gateway` from Cloudflare** | `cloudflared` is running, but Serena is stopped or `cloudflared` lacks `network_mode: host`. | Verify `serena start-mcp-server` is listening on `127.0.0.1:8001` and `cloudflared` uses `network_mode: host`. |
+| **`Failed to start 1 language server(s): astro` (`IsADirectoryError`)** | Serena's `_find_all_astro_files()` uses `rglob("*.astro")`, which tries to open generated `.astro/` cache directories as files. | Add an `is_file()` guard in `astro_language_server.py` (see the full walkthrough on [fixing Astro LSP startup failure in Serena MCP](/en/blog/mengatasi-error-astro-lsp-serena-mcp/)). |
 
-With this setup, you gain full LSP-backed agentic coding directly over your local machine while utilizing the Gemini Web quota you already pay for—without extra infrastructure complexity or per-token API costs.
+With this setup, you gain full LSP-backed agentic coding directly over your local machine while utilizing the Gemini Web quota you already pay for—without extra infrastructure complexity or per-token API costs. If you apply this setup to an **Astro** repository and encounter language server startup failures caused by the `.astro/` cache directory, continue with the technical deep dive in [Fixing Astro LSP Startup Failure in Serena MCP Server](/en/blog/mengatasi-error-astro-lsp-serena-mcp/).

@@ -87,9 +87,12 @@ npm install -g pyright
 
 # PHP (intelephense)
 npm install -g intelephense
+
+# Astro (@astrojs/language-server)
+npm install -g @astrojs/language-server
 ```
 
-Pastikan direktori *binary* seperti `~/.local/bin`, `~/go/bin`, dan *global npm bin* sudah terdaftar di variabel lingkungan `$PATH` shell Anda.
+Pastikan direktori *binary* seperti `~/.local/bin`, `~/go/bin`, dan *global npm bin* sudah terdaftar di variabel lingkungan `$PATH` shell Anda. Khusus untuk proyek **Astro**, perhatikan juga panduan [mengatasi error Astro LSP saat menjalankan Serena MCP Server](/id/blog/mengatasi-error-astro-lsp-serena-mcp/) apabila *startup* gagal akibat direktori *cache* `.astro/`.
 
 ### 3. Konfigurasi Code Editor (Mencegah Konflik *Dirty Buffer*)
 
@@ -191,6 +194,9 @@ serena start-mcp-server   --transport streamable-http   --host 127.0.0.1   --por
 > [!WARNING] Jangan Pernah Menambahkan Flag --context ide-assistant
 > Flag `--context ide-assistant` dirancang khusus untuk integrasi di dalam IDE yang sudah memiliki *tool* manipulasi file dan terminal sendiri. Jika flag ini disertakan, Serena akan **menonaktifkan seluruh *tool* penulisan/pengeditan file dan eksekusi perintah shell**, membuat Gemini Web hanya bisa membaca kode tanpa bisa melakukan perubahan apa pun.
 
+> [!NOTE] Catatan Khusus Proyek Astro (`IsADirectoryError`)
+> Jika Anda menjalankan Serena pada proyek **Astro** (atau *monorepo* dengan sub-direktori Astro) dan *startup* gagal dengan galat `Failed to start 1 language server(s): astro`, baca panduan lanjutan tentang [mengatasi error Astro LSP saat menjalankan Serena MCP Server](/id/blog/mengatasi-error-astro-lsp-serena-mcp/).
+
 ---
 
 ## Verifikasi Endpoint & Menghubungkan ke Gemini Web
@@ -259,5 +265,6 @@ Kamu terhubung ke codebase lokal saya melalui Serena MCP Server. Ikuti aturan op
 | **Resolusi simbol lambat atau tidak ditemukan** | *Binary* LSP bahasa terkait tidak terpasang di `$PATH`, atau LSP sedang melakukan *indexing* awal proyek besar. | Verifikasi `which gopls` / `which pyright` / `which typescript-language-server` di terminal yang sama; tunggu 10–30 detik setelah server *start* agar *indexing* selesai. |
 | **File berubah di log Serena, tapi tampilan di *code editor* tidak berubah** | File yang bersangkutan memiliki perubahan manual yang belum disimpan (*dirty buffer*) di editor. | Simpan atau *revert* file di *code editor* (`Ctrl+S` atau *Reload from Disk*), lalu aktifkan fitur *auto-reload* file eksternal. |
 | **`502 Bad Gateway` dari Cloudflare** | Kontainer `cloudflared` aktif, tetapi proses Serena belum berjalan atau tidak menggunakan `network_mode: host`. | Pastikan proses `serena start-mcp-server` aktif di `127.0.0.1:8001` dan kontainer `cloudflared` dikonfigurasi dengan `network_mode: host`. |
+| **`Failed to start 1 language server(s): astro` (`IsADirectoryError`)** | `_find_all_astro_files()` di Serena memakai `rglob("*.astro")` yang ikut membaca direktori *cache* `.astro/` di sub-proyek. | Tambahkan pengecekan `is_file()` pada `astro_language_server.py` (lihat panduan lengkap [mengatasi error Astro LSP di Serena MCP](/id/blog/mengatasi-error-astro-lsp-serena-mcp/)). |
 
-Dengan pola ini, Anda mendapatkan kapabilitas *agentic coding* berbasis LSP penuh di atas mesin lokal sambil memaksimalkan kuota Gemini Web yang sudah Anda bayar—tanpa kompleksitas infrastruktur tambahan dan tanpa biaya API per token.
+Dengan pola ini, Anda mendapatkan kapabilitas *agentic coding* berbasis LSP penuh di atas mesin lokal sambil memaksimalkan kuota Gemini Web yang sudah Anda bayar—tanpa kompleksitas infrastruktur tambahan dan tanpa biaya API per token. Apabila Anda menggunakan konfigurasi ini pada proyek berbasis **Astro** dan menemui kegagalan inisialisasi *language server* akibat direktori *cache* `.astro/`, lanjutkan ke pembahasan teknis di [Mengatasi Error Astro LSP Saat Menjalankan Serena MCP Server](/id/blog/mengatasi-error-astro-lsp-serena-mcp/).
