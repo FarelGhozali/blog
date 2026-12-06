@@ -490,6 +490,7 @@ body {
   .post-nav,
   .project-footer,
   .comments-area,
+  .code-block-header,
   .code-copy-btn,
   .heading-anchor,
   .translation-pill,
@@ -534,6 +535,7 @@ body {
     color: #0f172a !important;
   }
 
+  .code-block-wrapper,
   pre,
   blockquote,
   table,
