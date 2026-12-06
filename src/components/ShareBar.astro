@@ -110,7 +110,7 @@ const socialLinks = [
 
     <!-- Body -->
     <div class="share-dialog-body">
-      <!-- Social Embed Preview Card -->
+      <!-- Compact Social Embed Preview Card -->
       <div class="share-preview-card">
         <div class="preview-og-frame">
           <img
@@ -122,24 +122,12 @@ const socialLinks = [
             loading="lazy"
           />
         </div>
-        <div class="preview-card-topbar">
+        <div class="preview-card-footer">
           <div class="preview-site-brand">
             <span class="preview-brand-badge" aria-hidden="true">;</span>
             <span class="preview-brand-name">{siteConfig.title}</span>
           </div>
           <span class="preview-pill">OG Embed</span>
-        </div>
-        <div class="preview-card-main">
-          <div class="preview-article-title-row">
-            <svg class="preview-doc-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"></path>
-              <polyline points="14 2 14 8 20 8"></polyline>
-              <line x1="16" y1="13" x2="8" y2="13"></line>
-              <line x1="16" y1="17" x2="8" y2="17"></line>
-            </svg>
-            <span class="preview-article-title">{title}</span>
-          </div>
-          {description && <p class="preview-article-desc">{description}</p>}
         </div>
       </div>
 
@@ -192,7 +180,7 @@ const socialLinks = [
             aria-label="Copy link for Discord"
             data-discord-copied={discordCopiedLabel}
           >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/>
             </svg>
           </button>
@@ -207,32 +195,32 @@ const socialLinks = [
               data-social={item.icon}
             >
               {item.icon === 'linkedin' && (
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                   <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.46 10.9v8.37H9.2V10.9H6.46M7.83 6.45a1.6 1.6 0 0 0-1.6 1.6 1.6 1.6 0 0 0 1.6 1.6 1.6 1.6 0 0 0 1.6-1.6 1.6 1.6 0 0 0-1.6-1.6Z"/>
                 </svg>
               )}
               {item.icon === 'x' && (
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                   <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
                 </svg>
               )}
               {item.icon === 'whatsapp' && (
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                   <path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0 0 12.04 2m.01 1.67c2.2 0 4.26.86 5.82 2.42a8.225 8.225 0 0 1 2.41 5.83c0 4.54-3.7 8.24-8.24 8.24-1.48 0-2.93-.4-4.2-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.196 8.196 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.24-8.24m4.52 11.66c-.25-.13-1.47-.72-1.7-.81-.23-.08-.39-.13-.56.13-.17.25-.64.81-.79.97-.14.17-.29.19-.54.06-.25-.13-1.06-.39-2.03-1.24-.75-.67-1.26-1.5-1.41-1.75-.15-.25-.02-.39.11-.51.11-.11.25-.29.37-.44.13-.14.17-.25.25-.42.08-.17.04-.31-.02-.44-.06-.13-.56-1.35-.77-1.85-.2-.49-.41-.42-.56-.43h-.48c-.17 0-.44.06-.67.31-.23.25-.88.86-.88 2.1 0 1.24.9 2.45 1.03 2.62.13.17 1.77 2.7 4.29 3.79.6.26 1.07.41 1.44.53.6.19 1.15.16 1.58.1.48-.07 1.47-.6 1.68-1.18.21-.58.21-1.07.15-1.18-.07-.12-.23-.19-.48-.31"/>
                 </svg>
               )}
               {item.icon === 'telegram' && (
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                   <path d="m20.665 3.717-17.73 6.837c-1.21.486-1.2 1.166-.222 1.467l4.552 1.42 10.532-6.645c.498-.303.953-.14.579.192l-8.533 7.701h-.002l-.313 4.693c.46 0 .663-.211.921-.46l2.211-2.15 4.599 3.397c.848.467 1.457.227 1.668-.785l3.019-14.228c.309-1.239-.473-1.8-1.282-1.44z"/>
                 </svg>
               )}
               {item.icon === 'facebook' && (
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                   <path d="M22 12c0-5.523-4.477-10-10-10S2 6.477 2 12c0 4.991 3.657 9.128 8.438 9.878v-6.987h-2.54V12h2.54V9.797c0-2.506 1.492-3.89 3.777-3.89 1.094 0 2.238.195 2.238.195v2.46h-1.26c-1.243 0-1.63.771-1.63 1.562V12h2.773l-.443 2.89h-2.33v6.988C18.343 21.128 22 16.991 22 12z"/>
                 </svg>
               )}
               {item.icon === 'email' && (
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <rect width="20" height="16" x="2" y="4" rx="2"/>
                   <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
                 </svg>
@@ -446,8 +434,9 @@ const socialLinks = [
     padding: 0;
     border: none;
     background: transparent;
-    width: min(500px, calc(100% - 2rem));
-    max-width: 500px;
+    width: min(440px, calc(100% - 2rem));
+    max-width: 440px;
+    max-height: calc(100dvh - 2rem);
     overflow: visible;
     color: var(--text);
   }
@@ -458,7 +447,7 @@ const socialLinks = [
   }
 
   .share-backdrop::backdrop {
-    background: rgba(15, 23, 42, 0.65);
+    background: rgba(15, 23, 42, 0.6);
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
   }
@@ -469,14 +458,15 @@ const socialLinks = [
 
   .share-dialog {
     width: 100%;
-    max-width: 500px;
+    max-width: 440px;
+    max-height: calc(100dvh - 2rem);
     background: var(--bg);
     border: 1px solid var(--border);
     border-radius: 12px;
-    box-shadow: 0 24px 48px -12px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.05);
+    box-shadow: 0 24px 48px -12px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.04);
     display: flex;
     flex-direction: column;
-    overflow: hidden;
+    overflow-y: auto;
     transform: scale(0.96) translateY(-8px);
     transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
   }
@@ -489,9 +479,10 @@ const socialLinks = [
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0.85rem 1.15rem;
+    padding: 0.75rem 1rem;
     border-bottom: 1px solid var(--border);
     background: var(--bg-surface);
+    flex-shrink: 0;
   }
 
   .share-header-left {
@@ -506,7 +497,7 @@ const socialLinks = [
 
   .share-dialog-title {
     margin: 0;
-    font-size: 0.95rem;
+    font-size: 0.92rem;
     font-weight: 600;
     color: var(--text);
   }
@@ -542,10 +533,10 @@ const socialLinks = [
   }
 
   .share-dialog-body {
-    padding: 1.15rem;
+    padding: 0.95rem 1rem 1rem;
     display: flex;
     flex-direction: column;
-    gap: 1.1rem;
+    gap: 0.9rem;
   }
 
   .share-preview-card {
@@ -555,13 +546,12 @@ const socialLinks = [
     overflow: hidden;
     display: flex;
     flex-direction: column;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
   }
 
   .preview-og-frame {
     width: 100%;
     aspect-ratio: 1200 / 630;
-    background: #0b0f19;
+    background: var(--bg);
     border-bottom: 1px solid var(--border);
     overflow: hidden;
   }
@@ -573,12 +563,12 @@ const socialLinks = [
     display: block;
   }
 
-  .preview-card-topbar {
+  .preview-card-footer {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0.55rem 0.9rem;
-    border-bottom: 1px solid var(--border);
+    padding: 0.45rem 0.75rem;
+    background: var(--bg-surface);
   }
 
   .preview-site-brand {
@@ -594,8 +584,8 @@ const socialLinks = [
     width: 18px;
     height: 18px;
     border-radius: 4px;
-    background: #f59e0b;
-    color: #0b0f19;
+    background: var(--text);
+    color: var(--bg);
     font-family: var(--font-mono);
     font-size: 0.72rem;
     font-weight: 700;
@@ -603,7 +593,7 @@ const socialLinks = [
   }
 
   .preview-brand-name {
-    font-size: 0.8rem;
+    font-size: 0.78rem;
     font-weight: 600;
     color: var(--text);
     letter-spacing: -0.01em;
@@ -611,52 +601,15 @@ const socialLinks = [
 
   .preview-pill {
     font-family: var(--font-mono);
-    font-size: 0.66rem;
+    font-size: 0.64rem;
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.05em;
-    color: var(--text-muted);
+    color: var(--accent);
     background: var(--bg-subtle);
-    padding: 0.1rem 0.4rem;
+    padding: 0.1rem 0.42rem;
     border-radius: 4px;
     border: 1px solid var(--border);
-  }
-
-  .preview-card-main {
-    padding: 0.75rem 0.9rem 0.85rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.3rem;
-  }
-
-  .preview-article-title-row {
-    display: flex;
-    align-items: flex-start;
-    gap: 0.45rem;
-  }
-
-  .preview-doc-icon {
-    color: var(--accent);
-    margin-top: 0.18rem;
-    flex-shrink: 0;
-  }
-
-  .preview-article-title {
-    font-size: 0.95rem;
-    font-weight: 600;
-    color: var(--text);
-    line-height: 1.35;
-  }
-
-  .preview-article-desc {
-    margin: 0;
-    font-size: 0.79rem;
-    color: var(--text-muted);
-    line-height: 1.48;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
   }
 
   .share-url-field {
@@ -675,7 +628,7 @@ const socialLinks = [
 
   .url-input-icon {
     position: absolute;
-    left: 0.75rem;
+    left: 0.7rem;
     color: var(--text-muted);
     pointer-events: none;
   }
@@ -685,9 +638,9 @@ const socialLinks = [
     background: var(--bg-subtle);
     border: 1px solid var(--border);
     border-radius: 6px;
-    padding: 0.5rem 0.75rem 0.5rem 2.15rem;
+    padding: 0.45rem 0.7rem 0.45rem 2rem;
     font-family: var(--font-mono);
-    font-size: 0.78rem;
+    font-size: 0.76rem;
     color: var(--text-muted);
     outline: none;
     text-overflow: ellipsis;
@@ -704,13 +657,13 @@ const socialLinks = [
   .share-copy-btn {
     display: inline-flex;
     align-items: center;
-    gap: 0.4rem;
-    padding: 0.5rem 0.85rem;
-    border: 1px solid #1f6feb;
+    gap: 0.38rem;
+    padding: 0.45rem 0.85rem;
+    border: 1px solid var(--accent);
     border-radius: 6px;
-    background-color: #1f6feb;
+    background-color: var(--accent);
     color: #ffffff;
-    font-size: 0.82rem;
+    font-size: 0.8rem;
     font-weight: 600;
     cursor: pointer;
     white-space: nowrap;
@@ -718,9 +671,14 @@ const socialLinks = [
     transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
   }
 
+  :global([data-theme="slate"]) .share-copy-btn,
+  :global([data-theme="midnight"]) .share-copy-btn {
+    color: #0b1120;
+  }
+
   .share-copy-btn:hover {
-    background-color: #388bfd;
-    border-color: #388bfd;
+    background-color: var(--accent-hover);
+    border-color: var(--accent-hover);
   }
 
   .share-copy-btn:active {
@@ -728,19 +686,19 @@ const socialLinks = [
   }
 
   .share-copy-btn.copied {
-    background-color: #10b981;
-    border-color: #10b981;
+    background-color: #15803d;
+    border-color: #15803d;
     color: #ffffff;
   }
 
   .share-social-wrapper {
     display: flex;
     flex-direction: column;
-    gap: 0.65rem;
+    gap: 0.5rem;
   }
 
   .share-social-header {
-    font-size: 0.72rem;
+    font-size: 0.7rem;
     font-weight: 600;
     font-family: var(--font-mono);
     text-transform: uppercase;
@@ -751,14 +709,14 @@ const socialLinks = [
   .share-social-grid {
     display: grid;
     grid-template-columns: repeat(7, 1fr);
-    gap: 0.45rem;
+    gap: 0.42rem;
   }
 
   .social-share-btn {
     display: flex;
     align-items: center;
     justify-content: center;
-    height: 42px;
+    height: 38px;
     border: 1px solid var(--border);
     border-radius: 6px;
     background-color: var(--bg-surface);
@@ -773,7 +731,7 @@ const socialLinks = [
     border-color: var(--accent);
     color: var(--accent);
     transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
   }
 
   .btn-discord:hover {
