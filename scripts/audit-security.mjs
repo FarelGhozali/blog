@@ -55,13 +55,19 @@ for (const file of [...srcFiles, ...distFiles]) {
   const rel = path.relative(process.cwd(), file).replace(/\\/g, '/');
 
   for (const pat of secretPatterns) {
-    const match = content.match(pat.regex);
-    if (!match) continue;
-    if (/\$\{?[A-Z0-9_]+\}?/.test(match[0]) || /<[a-zA-Z0-9_-]+>/.test(match[0]) || /example|dummy|placeholder/i.test(match[0])) {
-      continue;
+    const globalRegex = new RegExp(pat.regex.source, pat.regex.flags.includes('g') ? pat.regex.flags : `${pat.regex.flags}g`);
+    for (const match of content.matchAll(globalRegex)) {
+      if (
+        /\$\{?[A-Z0-9_]+\}?/.test(match[0]) ||
+        /<[a-zA-Z0-9_-]+>/.test(match[0]) ||
+        /example|dummy|placeholder|your[-_]?user(?:name)?/i.test(match[0]) ||
+        /^\/(?:Users|home)\/(?:username|\.{2,})$/i.test(match[0])
+      ) {
+        continue;
+      }
+      const redacted = `${match[0].slice(0, 4)}${'*'.repeat(Math.max(match[0].length - 4, 0))}`;
+      findings.push({ severity: 'HIGH', category: 'Secret Leak', file: rel, detail: `Pattern ${pat.name} matched (redacted): "${redacted}"` });
     }
-    const redacted = `${match[0].slice(0, 4)}${'*'.repeat(Math.max(match[0].length - 4, 0))}`;
-    findings.push({ severity: 'HIGH', category: 'Secret Leak', file: rel, detail: `Pattern ${pat.name} matched (redacted): "${redacted}"` });
   }
 }
 
