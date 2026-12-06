@@ -272,7 +272,7 @@ language_servers:
 
 To help get this fixed upstream in [oraios/serena](https://github.com/oraios/serena/issues), you can submit the following report:
 
-```markdown
+````markdown
 ### Summary
 Serena's Astro language server fails to start when the project contains a directory whose name ends with `.astro` (such as Astro's generated `.astro/` cache directory inside a subdirectory). `_find_all_astro_files()` uses `Path.rglob("*.astro")`, which matches both files and directories, and then attempts to open the directory as a text file, raising `IsADirectoryError` and aborting Astro LSP initialization.
 
@@ -308,6 +308,6 @@ for astro_file in repo.rglob("*.astro"):
     except Exception as exc:
         log.debug("Error processing astro file %s: %s", astro_file, exc)
 ```
-```
+````
 
 With the `is_file()` guard in place, Serena MCP Server reliably indexes `.astro` components alongside its companion TypeScript server, keeping the [Gemini Web to local codebase via Serena MCP](/en/blog/menghubungkan-gemini-web-ke-codebase-lokal-serena-mcp/) workflow and terminal coding agents like OpenCode running smoothly.
