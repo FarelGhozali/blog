@@ -140,7 +140,8 @@ a:hover {
   color: var(--accent);
 }
 
-/* Obsidian Wikilinks */
+/* Prose / Article Links (Markdown & Wikilinks) */
+.post-content a:not(.heading-anchor),
 .wikilink {
   color: var(--accent);
   font-weight: 500;
