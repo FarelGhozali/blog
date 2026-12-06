@@ -45,23 +45,31 @@ function truncateText(text: string, maxChars: number): string {
 }
 
 function computeTitleFontSize(title: string): number {
-  if (title.length <= 42) return 56;
-  if (title.length <= 72) return 46;
-  return 38;
+  if (title.length <= 40) return 54;
+  if (title.length <= 68) return 46;
+  return 40;
+}
+
+function getInitials(name: string): string {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? '')
+    .join('');
 }
 
 export async function generateOgImagePng(input: OgImageInput): Promise<Buffer> {
-  const safeTitle = truncateText(input.title || siteConfig.title, 110);
+  const safeTitle = truncateText(input.title || siteConfig.title, 105);
   const safeDescription = input.description
-    ? truncateText(input.description, 150)
+    ? truncateText(input.description, 145)
     : '';
-  const visibleTags = (input.tags ?? []).slice(0, 4);
+  const visibleTags = (input.tags ?? []).slice(0, 3).map((t) => truncateText(t, 16));
   const badgeLabel = input.lang ? LANGUAGE_META[input.lang].shortLabel : 'BLOG';
-  const authorName = input.author || siteConfig.author;
+  const authorName = truncateText(input.author || siteConfig.author, 32);
+  const authorInitials = getInitials(authorName) || 'FN';
   const domainLabel = siteConfig.siteUrl.replace(/^https?:\/\//, '').replace(/\/$/, '');
   const titleFontSize = computeTitleFontSize(safeTitle);
-
-  const footerLeftItems = [input.date, authorName].filter(Boolean).join('  ·  ');
 
   const tagNodes: SatoriVNode[] = visibleTags.map((tag) => ({
     type: 'div',
@@ -69,12 +77,13 @@ export async function generateOgImagePng(input: OgImageInput): Promise<Buffer> {
       style: {
         display: 'flex',
         alignItems: 'center',
-        backgroundColor: '#eee7d5',
-        color: '#92400e',
-        border: '1px solid #d6c7a7',
+        flexShrink: 0,
+        backgroundColor: '#131c2e',
+        color: '#38bdf8',
+        border: '1px solid #23324d',
         borderRadius: '8px',
-        padding: '6px 14px',
-        fontSize: '20px',
+        padding: '7px 14px',
+        fontSize: '19px',
         fontFamily: 'MinrockMono',
       },
       children: `#${tag}`,
@@ -87,9 +96,11 @@ export async function generateOgImagePng(input: OgImageInput): Promise<Buffer> {
       props: {
         style: {
           display: 'flex',
+          flexWrap: 'wrap',
+          width: '100%',
           fontSize: `${titleFontSize}px`,
           fontWeight: 700,
-          color: '#292524',
+          color: '#f8fafc',
           lineHeight: 1.18,
           letterSpacing: '-0.025em',
         },
@@ -104,13 +115,65 @@ export async function generateOgImagePng(input: OgImageInput): Promise<Buffer> {
       props: {
         style: {
           display: 'flex',
-          marginTop: '20px',
+          flexWrap: 'wrap',
+          width: '100%',
+          marginTop: '22px',
           fontSize: '24px',
           fontWeight: 400,
-          color: '#57534e',
-          lineHeight: 1.45,
+          color: '#94a3b8',
+          lineHeight: 1.48,
         },
         children: safeDescription,
+      },
+    });
+  }
+
+  const footerMetaChildren: SatoriVNode[] = [
+    {
+      type: 'div',
+      props: {
+        style: {
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          flexShrink: 0,
+          width: '38px',
+          height: '38px',
+          borderRadius: '9999px',
+          backgroundColor: '#1e293b',
+          border: '1.5px solid #f59e0b',
+          color: '#fbbf24',
+          fontSize: '15px',
+          fontWeight: 700,
+          fontFamily: 'MinrockMono',
+        },
+        children: authorInitials,
+      },
+    },
+    {
+      type: 'div',
+      props: {
+        style: {
+          display: 'flex',
+          fontSize: '21px',
+          fontWeight: 700,
+          color: '#e2e8f0',
+        },
+        children: authorName,
+      },
+    },
+  ];
+
+  if (input.date) {
+    footerMetaChildren.push({
+      type: 'div',
+      props: {
+        style: {
+          display: 'flex',
+          fontSize: '20px',
+          color: '#64748b',
+        },
+        children: `·  ${input.date}`,
       },
     });
   }
@@ -123,27 +186,42 @@ export async function generateOgImagePng(input: OgImageInput): Promise<Buffer> {
         height: '630px',
         display: 'flex',
         flexDirection: 'column',
-        backgroundColor: '#f7f4ea',
-        padding: '36px',
+        justifyContent: 'space-between',
+        backgroundColor: '#0b0f19',
         fontFamily: 'MinrockSans',
       },
       children: [
+        // Top accent bar (multi-segment)
         {
           type: 'div',
           props: {
             style: {
+              display: 'flex',
               width: '100%',
-              height: '100%',
+              height: '8px',
+            },
+            children: [
+              { type: 'div', props: { style: { flex: 2, backgroundColor: '#f59e0b' } } },
+              { type: 'div', props: { style: { flex: 1, backgroundColor: '#38bdf8' } } },
+              { type: 'div', props: { style: { flex: 1, backgroundColor: '#1e293b' } } },
+            ],
+          },
+        },
+
+        // Main padded body
+        {
+          type: 'div',
+          props: {
+            style: {
+              flex: 1,
+              width: '100%',
               display: 'flex',
               flexDirection: 'column',
               justifyContent: 'space-between',
-              backgroundColor: '#fffdf8',
-              border: '2px solid #e5dac1',
-              borderRadius: '20px',
-              padding: '44px 52px',
+              padding: '48px 64px 52px 64px',
             },
             children: [
-              // Top bar: site title + language badge
+              // Header: Brand mark + domain + language pill
               {
                 type: 'div',
                 props: {
@@ -160,18 +238,25 @@ export async function generateOgImagePng(input: OgImageInput): Promise<Buffer> {
                         style: {
                           display: 'flex',
                           alignItems: 'center',
-                          gap: '14px',
+                          gap: '16px',
                         },
                         children: [
                           {
                             type: 'div',
                             props: {
                               style: {
-                                width: '14px',
-                                height: '14px',
-                                borderRadius: '9999px',
-                                backgroundColor: '#92400e',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                width: '40px',
+                                height: '40px',
+                                borderRadius: '10px',
+                                backgroundColor: '#f59e0b',
+                                color: '#0b0f19',
+                                fontSize: '26px',
+                                fontWeight: 700,
                               },
+                              children: ';',
                             },
                           },
                           {
@@ -181,7 +266,8 @@ export async function generateOgImagePng(input: OgImageInput): Promise<Buffer> {
                                 display: 'flex',
                                 fontSize: '26px',
                                 fontWeight: 700,
-                                color: '#292524',
+                                color: '#f8fafc',
+                                letterSpacing: '-0.01em',
                               },
                               children: siteConfig.title,
                             },
@@ -191,10 +277,14 @@ export async function generateOgImagePng(input: OgImageInput): Promise<Buffer> {
                             props: {
                               style: {
                                 display: 'flex',
-                                fontSize: '20px',
+                                alignItems: 'center',
+                                backgroundColor: '#131c2e',
+                                border: '1px solid #1e293b',
+                                borderRadius: '9999px',
+                                padding: '5px 14px',
+                                fontSize: '18px',
                                 fontFamily: 'MinrockMono',
-                                color: '#78716c',
-                                marginLeft: '6px',
+                                color: '#94a3b8',
                               },
                               children: domainLabel,
                             },
@@ -209,13 +299,14 @@ export async function generateOgImagePng(input: OgImageInput): Promise<Buffer> {
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
-                          backgroundColor: '#f7f4ea',
-                          border: '1px solid #e5dac1',
+                          backgroundColor: '#1c1917',
+                          border: '1px solid #92400e',
                           borderRadius: '9999px',
                           padding: '6px 18px',
                           fontSize: '18px',
+                          fontWeight: 700,
                           fontFamily: 'MinrockMono',
-                          color: '#92400e',
+                          color: '#fbbf24',
                         },
                         children: badgeLabel,
                       },
@@ -224,7 +315,7 @@ export async function generateOgImagePng(input: OgImageInput): Promise<Buffer> {
                 },
               },
 
-              // Middle: article title & summary
+              // Center: Title & Description
               {
                 type: 'div',
                 props: {
@@ -232,14 +323,15 @@ export async function generateOgImagePng(input: OgImageInput): Promise<Buffer> {
                     display: 'flex',
                     flexDirection: 'column',
                     justifyContent: 'center',
-                    marginTop: '12px',
-                    marginBottom: '12px',
+                    width: '100%',
+                    paddingTop: '12px',
+                    paddingBottom: '12px',
                   },
                   children: centerChildren,
                 },
               },
 
-              // Bottom: date / author + tags
+              // Footer: Author + Date & Tags
               {
                 type: 'div',
                 props: {
@@ -248,8 +340,9 @@ export async function generateOgImagePng(input: OgImageInput): Promise<Buffer> {
                     alignItems: 'center',
                     justifyContent: 'space-between',
                     width: '100%',
-                    borderTop: '2px solid #eee7d5',
-                    paddingTop: '22px',
+                    borderTop: '1px solid #1e293b',
+                    paddingTop: '24px',
+                    gap: '20px',
                   },
                   children: [
                     {
@@ -257,10 +350,10 @@ export async function generateOgImagePng(input: OgImageInput): Promise<Buffer> {
                       props: {
                         style: {
                           display: 'flex',
-                          fontSize: '21px',
-                          color: '#57534e',
+                          alignItems: 'center',
+                          gap: '12px',
                         },
-                        children: footerLeftItems,
+                        children: footerMetaChildren,
                       },
                     },
                     {
@@ -270,6 +363,7 @@ export async function generateOgImagePng(input: OgImageInput): Promise<Buffer> {
                           display: 'flex',
                           alignItems: 'center',
                           gap: '10px',
+                          flexShrink: 0,
                         },
                         children: tagNodes,
                       },
