@@ -42,7 +42,7 @@
     "postinstall": "node scripts/sign-native-bindings.js"
   },
   "dependencies": {
-    "@astrojs/rss": "^4.0.19",
+    "@astrojs/rss": "^4.0.20",
     "@resvg/resvg-js": "^2.6.2",
     "katex": "^0.19.1",
     "astro": "^7.4.14",
