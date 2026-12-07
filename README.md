@@ -1,218 +1,122 @@
-# 🪨 Minrock — Minimalist Theme for Astro & Obsidian
+# Farel's Notes
 
-> **"Raw ideas from your personal vault, finely polished into an ultra-fast static blog."**  
-> *"Minrock is the solid bedrock where knowledge rests; ScatterLeaf is the gentle breeze where ideas and conversations drift."*
+> Technical notes on systems architecture, Linux workflows, and local AI engineering.
 
-[![Astro](https://img.shields.io/badge/Astro-7.x-BC52EE?style=flat-square&logo=astro&logoColor=white)](https://astro.build)
-[![Version: v0.2.2](https://img.shields.io/badge/Version-v0.2.2-brightgreen.svg?style=flat-square)](https://github.com/rnt-rez/minrock/releases)
-[![Demo](https://img.shields.io/badge/Demo-minrock.vercel.app-blue?style=flat-square&logo=vercel&logoColor=white)](https://minrock.vercel.app)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square)](LICENSE)
-[![Obsidian](https://img.shields.io/badge/Obsidian-Ready-7C3AED?style=flat-square&logo=obsidian&logoColor=white)](https://obsidian.md)
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat-square)](https://github.com/rnt-rez/minrock/pulls)
-[![Translations](https://img.shields.io/badge/Portugu%C3%AAs-README.pt--BR.md-green?style=flat-square)](README.pt-BR.md)
+[Live Site](https://blog.farelghozali.dev) • [GitHub](https://github.com/FarelGhozali) • [License (MIT)](LICENSE)
 
-**Minrock** is an opinionated, typography-first static blog theme for [Astro 7](https://astro.build), crafted specifically for technical writers, software engineers, and developers who take notes in [Obsidian](https://obsidian.md). Built on the principle of **digital sovereignty**, it empowers thinkers and builders to claim a space to truly call their own on the open web—free from corporate walled gardens, algorithmic feeds, and hosting costs.
+Personal technical blog and engineering knowledge base by **[Muhammad Farel Al Ghozali](https://github.com/FarelGhozali)**, published at **[blog.farelghozali.dev](https://blog.farelghozali.dev)**.
 
-> *"The project exists to foster and democratize access and personal positioning on the open web, guaranteeing a sovereign space to call your own: free from interference, without steep hurdles, and at zero cost."*  
-> — **Renato Rezende**, Creator of Minrock
-
-[🌐 View Live Demo](https://minrock.vercel.app) • [🇧🇷 Leia esta documentação em Português](README.pt-BR.md)
+This repository houses practical experiments, debugging logs, infrastructure notes, and guides across Linux administration, Model Context Protocol (MCP) tooling, local LLM workflows, and systems programming.
 
 ---
 
-## ✨ Key Features
+## Architecture & Key Features
 
-* **💎 Pure Static Site Generation (SSG):** Pre-rendered HTML for maximum delivery speed and zero runtime server overhead.
-* **🌐 Digital Sovereignty & Personal Positioning:** Total ownership of your content in open Markdown, hosted wherever you choose at zero financial cost.
-* **✍️ Typography-First Architecture:** Tailored vertical rhythm, optimal line heights, and elegant type hierarchy designed for deep reading.
-* **🎨 4 Calibrated Color Themes:**
-  * ☀️ **Clean White:** Crisp, modern editorial look.
-  * 📜 **Warm Paper (Cream):** Eye-friendly soft palette for extended reading sessions.
-  * ⚓ **Slate Navy:** Deep, focused dark mode inspired by Linear and Vercel.
-  * 🌌 **Midnight:** Pure OLED black with subtle reactive neon card accents.
-* **🗃️ Obsidian Vault CMS Friendly:** Native Markdown page bundles support with effortless copy-pasting of local images.
-* **🍃 ScatterLeaf Ready:** Native, iframe-free comments powered by GitHub Discussions via `<scatter-leaf>` with Cloudflare Edge Broker and Chameleon auto-theming.
-* **💻 Code Blocks with Style:** Syntax highlighting with dual dark/light parity, line numbers, and clean copy triggers.
-* **♿ Universal Accessibility:** Built with WCAG 2.1/2.2 AA standards, visible keyboard focus rings (`:focus-visible`), and zero layout shifts.
+- **Pure Static Site Generation (SSG):** Built with [Astro 7](https://astro.build) and TypeScript for fast delivery and zero runtime server overhead.
+- **Bilingual Publishing (`en` & `id`):** Folder-based article localization (`src/content/blog/<slug>/{en,id}.md`) with automatic fallback handling, localized RSS feeds (`/en/rss.xml`, `/id/rss.xml`), and filtered sitemaps.
+- **Obsidian-First Workflow:** `src/content/` operates directly as an Obsidian vault with custom Rehype plugins for Obsidian callouts, wikilinks, Mermaid diagrams, KaTeX math, and heading anchor links.
+- **Dynamic Open Graph & LLM Endpoints:** Build-time OG image generation using Satori and `@resvg/resvg-js`, alongside `/llms.txt` and `/llms-full.txt` routes for structured AI/LLM indexing.
+- **Reader Controls:** Four calibrated color themes (`cream` default, `white`, `slate`, `midnight`), client-side search (`Ctrl/Cmd + K`), sticky table of contents, series navigation, Web Speech audio reader, and PhotoSwipe image zoom.
+- **Automated Quality Audits:** Built-in checks for TypeScript/Astro diagnostics, WCAG 2.1/2.2 AA accessibility, Google Search structured metadata, and static security scanning.
 
 ---
 
-## 🚀 Quick Start
-
-Initialize your blog in seconds using the official Astro CLI:
-
-```bash
-npx create-astro@latest --template rnt-rez/minrock
-```
-
-Or clone the repository locally:
-
-```bash
-git clone https://github.com/rnt-rez/minrock.git my-blog
-cd my-blog
-npm install
-npm run dev
-```
-
-Visit `http://localhost:4321` in your browser to view your live blog.
-
-> [!NOTE]
-> `npm install` also sets up a [Husky](https://typicode.github.io/husky/) pre-commit hook that runs `npm run check`. Fix failures before committing.
-
----
-
-## 📂 Project Structure
+## Project Structure
 
 ```text
-minrock/
+blog/
+├── .github/workflows/
+│   ├── astro-checks.yml       # CI typecheck and build verification
+│   └── deploy.yml             # Automated build and deployment to GitHub Pages
+├── scripts/
+│   ├── audit-google-search.mjs
+│   ├── audit-security.mjs
+│   └── audit-wcag.mjs
 ├── src/
+│   ├── components/            # UI components (Header, Footer, TOC, SearchModal, etc.)
 │   ├── config/
-│   │   └── site.ts            # Site title, author bio, social links, and navigation
+│   │   └── site.ts            # Site metadata, navigation, social links, and feature flags
 │   ├── content/
-│   │   └── blog/              # Your Markdown articles (Obsidian Vault compatible)
-│   ├── components/            # Header, Footer, ThemeSelector, ArticleCard
-│   ├── layouts/               # BaseLayout, PostLayout
-│   ├── pages/                 # index, blog, about, 404
-│   └── styles/                # Global CSS tokens and 4 color palettes
-├── astro.config.mjs           # Astro 7 configuration
+│   │   ├── .obsidian/         # Vault configuration and editor plugins
+│   │   └── blog/              # Bilingual Markdown articles (<slug>/en.md, <slug>/id.md)
+│   ├── layouts/               # BaseLayout and PostLayout
+│   ├── pages/                 # Root, localized [lang] routes, RSS, OG images, and llms.txt
+│   ├── plugins/               # Custom Rehype plugins (callouts, mermaid, katex, wikilinks)
+│   ├── styles/                # Design tokens and theme palettes
+│   └── utils/                 # i18n routing, OG rendering, speech reader, and helpers
+├── astro.config.mjs
 ├── package.json
 └── tsconfig.json
 ```
 
 ---
 
-## 🛠️ Configuration & Content
+## Authoring Content
 
-### 1. Site Metadata & Feature Flags (`src/config/site.ts`)
-Easily customize your blog settings and toggle components in a single configuration file:
-
-```typescript
-export const siteConfig = {
-  title: 'Minrock',
-  description: 'Minimalist, typography-first Astro 7 theme for technical writers.',
-  author: 'Renato Rezende',
-  siteUrl: 'https://minrock.vercel.app', // Or via env: SITE_URL=https://yourdomain.com
-  defaultTheme: 'cream', // Default theme: 'white' | 'cream' | 'slate' | 'midnight'
-  // Granular Feature Flags — "Complete by default, minimalist on demand"
-  // Toggle any flag to false to completely eliminate markup, styles, and scripts during SSG build.
-  features: {
-    search: true,          // Lunr full-text search modal & shortcuts (Ctrl/Cmd+K)
-    tableOfContents: true, // Sticky sidebar TOC in posts (auto-centers to 780px when disabled)
-    readingTime: true,     // "X min read" badge in post headers
-    audioPlayer: true,     // Accessible text-to-speech audio reader in posts and projects
-    tags: true,            // Tag badges in headers, article cards, and tag clouds
-    socialShare: true,     // Notion-style share modal and trigger bar in blog posts
-    themeSwitcher: true,   // Palette dropdown switcher in header
-    backToTop: true,       // Floating smooth-scroll back-to-top button
-    imageZoom: true,       // Medium-style smooth image zoom modal
-    comments: true         // Interactive blog comments powered by ScatterLeaf
-  },
-  comments: {
-    enabled: true,
-    provider: 'scatterleaf',
-    repo: 'rnt-rez/minrock',
-    category: 'General',
-    theme: 'auto',        // Chameleon mode: dynamic contrast detection
-    lang: 'auto',
-    clientId: 'Iv23liZHApvnx6e6wtMJ',
-    broker: '',           // Leave empty ('') for zero-setup mode, or provide your Cloudflare Worker URL
-    features: {
-      images: true        // Toggle image insertion modal in comment composer
-    }
-  }
-};
-```
-
-### 2. Granular Feature Flags ("Complete by Default, Minimalist on Demand")
-
-Minrock is built to impress out of the box with a complete suite of modern features, while giving purist technical writers the freedom to strip down the experience to an ultra-minimalist, Obsidian-like reading environment.
-
-Because flags are evaluated at Astro build time (**Pure SSG**), turning any feature to `false` guarantees **zero bundle overhead**: no HTML markup, CSS rules, or client-side JavaScript for that component will be included in the final static output.
-
-* **Adaptive TOC Layout:** When `tableOfContents` is set to `false`, the article grid automatically adapts from a split sidebar layout to a centered, single-column reading column (`max-width: 780px; margin: 0 auto;`).
-
-### 3. Publishing from Obsidian
-Drop your Obsidian Markdown notes directly into `src/content/blog/` using the frontmatter format:
+Articles live under `src/content/blog/<slug>/` with separate files per language (`en.md` and `id.md`):
 
 ```markdown
 ---
-title: "Building Resilient Systems"
-description: "A deep dive into distributed systems architecture."
-pubDate: 2026-09-15
-tags: ["engineering", "architecture", "devops"]
+title: "Article Title"
+description: "Concise summary for article cards, SEO metadata, and OG image generation."
+pubDate: 2026-12-01
+tags: ["linux", "mcp", "systems"]
 ---
 
-Your content goes here...
+Article content in Markdown...
 ```
 
-### 4. Comments System (Modular & Optional)
+---
 
-Minrock respects your digital sovereignty: comments are 100% optional, zero-bloat, and cleanly encapsulated inside [`src/components/Comments.astro`](src/components/Comments.astro).
+## Local Development
+
+Requires **Node.js >= 22.12.0**.
+
+```bash
+git clone https://github.com/FarelGhozali/blog.git
+cd blog
+npm install
+npm run dev
+```
+
+The development server runs at `http://localhost:4321`.
 
 > [!NOTE]
-> **🍃 Zero-Setup Showcase Mode (Default):**  
-> Out of the box, Minrock runs in **Showcase Mode**. It renders a realistic, interactive playground in browser memory with sound TTS, language translation, code blocks, and reactions. Visitors can fully experience the comments interface **safely in memory without posting spam or creating discussions in your GitHub repository**.
+> `npm install` configures a Husky pre-commit hook that executes `npm run check`.
 
-| Mode | Configuration in `site.ts` | What Readers Experience |
-| :--- | :--- | :--- |
-| **1. Showcase / Demo (Default)** | `broker: ''` | **Interactive Sandbox:** Full simulated comments in browser memory. Zero external setup, zero risk of spam. |
-| **2. Live Production** | `broker: 'https://...'` | **Live Sync:** Real-time reader discussions backed by GitHub Discussions via Cloudflare Edge Broker. |
-| **3. Completely Disabled** | `comments.enabled = false` | **Zero Overhead:** Astro completely eliminates all comment HTML, CSS, and scripts at build time (0 KB JS). |
+### Environment Variables
 
-#### 🚀 How to Enable Live Discussions (When You Are Ready)
+Copy `.env.example` to `.env` if you need to override the production site URL locally:
 
-To connect your own real-time GitHub Discussions:
-1. **Enable GitHub Discussions** on your public GitHub repository under `Settings > Features > Discussions`.
-2. **Set your repository** in [`src/config/site.ts`](src/config/site.ts):
-   ```ts
-   comments: {
-     repo: 'your-username/your-repo',
-     // ...
-   }
-   ```
-3. **Connect your Broker:** Deploy the lightweight Cloudflare Worker from [ScatterLeaf](https://github.com/rnt-rez/scatterleaf) and provide your broker URL via the `PUBLIC_SCATTERLEAF_BROKER` environment variable (e.g. in your Vercel or Cloudflare Pages project settings).
+```bash
+cp .env.example .env
+```
 
-#### 🕊️ Total Freedom & Alternative Solutions
-Prefer a different provider (Giscus, Cusdis, Utterances) or a custom guestbook? Open [`src/components/Comments.astro`](src/components/Comments.astro) and replace the component slot. Zero vendor lock-in.
+- `SITE_URL` — Canonical base URL used for sitemaps, RSS feeds, canonical tags, and `llms.txt` (defaults to `https://blog.farelghozali.dev`).
 
-### 5. Deployment & Production URL (`SITE_URL`)
+### Available Scripts
 
-Your production URL drives the sitemap, RSS feed, canonical tags, `llms.txt`, and structured data. Set it with the `SITE_URL` environment variable rather than editing the code:
-
-* **On your host:** Add `SITE_URL=https://yourdomain.com` in your Vercel, Cloudflare Pages, or Netlify project settings (Environment Variables), then redeploy.
-* **Locally:** Copy [`.env.example`](.env.example) to `.env` and set `SITE_URL`.
-
-If `SITE_URL` is not set, Minrock falls back to the demo URL (`https://minrock.vercel.app`), so remember to set it before going live.
-
----
-
-## 📜 Available Scripts
-
-| Command | Action |
+| Command | Description |
 | :--- | :--- |
-| `npm run dev` | Starts local dev server at `http://localhost:4321` |
-| `npm run check` | Runs Astro and TypeScript static type diagnostics |
-| `npm run build` | Compiles production-ready static pages into `dist/` |
-| `npm run preview` | Previews the production build locally |
-| `npm run qa` | Baseline verification suite (`astro check && astro build`) |
-| `npm run audit:google` | Google Search audit (SERP Snippets, Schema.org and Discovery) |
-| `npm run audit:wcag` | Structural WCAG 2.1/2.2 AA accessibility and semantic audit |
-| `npm run audit:security` | DevSecOps Sentinel security and credential scanner |
+| `npm run dev` | Start local Astro development server at `http://localhost:4321` |
+| `npm run check` | Run Astro and TypeScript diagnostics |
+| `npm run build` | Build static production output into `dist/` |
+| `npm run preview` | Preview the production build locally |
+| `npm run qa` | Run full verification (`check`, `build`, `audit:wcag`, `audit:security`, `audit:google`) |
+| `npm run audit:wcag` | Audit generated HTML for WCAG 2.1/2.2 AA accessibility and semantics |
+| `npm run audit:security` | Scan project files and build output for exposed secrets or security issues |
+| `npm run audit:google` | Validate structured data, SERP snippets, and discovery endpoints |
 
 ---
 
-## 🤝 Contributing
+## Deployment
 
-Contributions, feature requests, and bug reports are warmly welcome! Feel free to open an issue or submit a Pull Request.
-
----
-
-## 📄 License
-
-This project is licensed under the [MIT License](LICENSE).
+Pushes to the `main` branch automatically trigger [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml), which runs `npm run check`, builds the static site with `SITE_URL=https://blog.farelghozali.dev`, and deploys `dist/` to GitHub Pages.
 
 ---
 
-<p align="center">
-  <em>Crafted with precision by the <a href="https://github.com/rnt-rez/minrock">Minrock Project</a>. Engineered for the open web.</em>
-</p>
+## Credits & License
+
+- **Theme Foundation:** Based on [Minrock](https://github.com/rnt-rez/minrock), created by [Renato Rezende](https://github.com/rnt-rez).
+- **Software License:** The theme and codebase are licensed under the [MIT License](LICENSE) (`Copyright (c) 2026 Renato Rezende`, with modifications by Muhammad Farel Al Ghozali). See [`LICENSE`](LICENSE) for full terms.
+- **Blog Content:** Articles and notes under `src/content/blog/` are authored by Muhammad Farel Al Ghozali.
