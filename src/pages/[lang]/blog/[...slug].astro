@@ -331,7 +331,7 @@ const showToc = features.tableOfContents !== false && headings.length > 0;
 <style>
   .post-page-container {
     display: grid;
-    grid-template-columns: 1fr 240px;
+    grid-template-columns: minmax(0, 1fr) 240px;
     gap: 3.5rem;
     align-items: start;
     padding-top: 1rem;
@@ -353,8 +353,10 @@ const showToc = features.tableOfContents !== false && headings.length > 0;
     }
   }
 
-  .post-main {
+  .post-main,
+  .post-article {
     min-width: 0;
+    max-width: 100%;
   }
 
   .post-sidebar {
@@ -497,6 +499,8 @@ const showToc = features.tableOfContents !== false && headings.length > 0;
   .post-content {
     font-size: 1.05rem;
     line-height: 1.8;
+    min-width: 0;
+    max-width: 100%;
   }
 
   .post-nav {

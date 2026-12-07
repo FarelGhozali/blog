@@ -7,6 +7,7 @@ import { rehypeMermaid } from './src/plugins/rehype-mermaid.mjs';
 import { rehypeKatex } from './src/plugins/rehype-katex.mjs';
 import { rehypeHeadingAnchors } from './src/plugins/rehype-heading-anchors.mjs';
 import { rehypeWikilinks } from './src/plugins/rehype-wikilinks.mjs';
+import { rehypeTables } from './src/plugins/rehype-tables.mjs';
 
 // Honor SITE_URL from the shell, the host (e.g. Cloudflare Pages / Vercel), or a local .env file.
 const env = { ...loadEnv(process.env.NODE_ENV ?? 'development', process.cwd(), ''), ...process.env };
@@ -33,7 +34,7 @@ export default defineConfig({
       features: {
         math: true,
       },
-      hastPlugins: [rehypeCallouts(), rehypeMermaid(), rehypeKatex(), rehypeHeadingAnchors(), rehypeWikilinks()],
+      hastPlugins: [rehypeCallouts(), rehypeMermaid(), rehypeKatex(), rehypeHeadingAnchors(), rehypeWikilinks(), rehypeTables()],
     }),
     shikiConfig: {
       theme: 'github-dark-dimmed',
