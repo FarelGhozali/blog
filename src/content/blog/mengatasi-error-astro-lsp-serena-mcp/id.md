@@ -7,7 +7,7 @@ tags: ["mcp", "serena", "astro", "lsp", "typescript", "debugging", "python", "li
 draft: false
 ---
 
-Saat mengikuti panduan [menghubungkan Gemini Web ke codebase lokal via Serena MCP](/id/blog/menghubungkan-gemini-web-ke-codebase-lokal-serena-mcp/) pada proyek yang memiliki kode **Astro** (baik proyek Astro mandiri maupun *monorepo* dengan sub-direktori *frontend* Astro), Anda mungkin menemui kondisi yang membingungkan: proses HTTP `uvicorn` berhasil menyala, tetapi beberapa detik kemudian inisialisasi *language server* gagal total.
+Saat mengikuti panduan [menghubungkan AI Web (Gemini, ChatGPT, Claude) ke codebase lokal via Serena MCP](/id/blog/menghubungkan-gemini-web-ke-codebase-lokal-serena-mcp/) pada proyek yang memiliki kode **Astro** (baik proyek Astro mandiri maupun *monorepo* dengan sub-direktori *frontend* Astro), Anda mungkin menemui kondisi yang membingungkan: proses HTTP `uvicorn` berhasil menyala, tetapi beberapa detik kemudian inisialisasi *language server* gagal total.
 
 Masalah ini bukan berasal dari kesalahan konfigurasi *tunnel* maupun sistem operasi, melainkan *bug* pada cara internal Serena memindai file `.astro` ketika direktori *cache* `.astro/` sudah terbentuk di dalam proyek.
 
@@ -312,4 +312,4 @@ for astro_file in repo.rglob("*.astro"):
 ```
 ````
 
-Dengan *patch* `is_file()` ini, Serena MCP Server kembali dapat mengindeks komponen `.astro` maupun *companion* TypeScript server secara penuh, sehingga alur [menghubungkan Gemini Web ke codebase lokal via Serena MCP](/id/blog/menghubungkan-gemini-web-ke-codebase-lokal-serena-mcp/) maupun agen CLI seperti OpenCode berjalan lancar tanpa hambatan saat *startup*.
+Dengan *patch* `is_file()` ini, Serena MCP Server kembali dapat mengindeks komponen `.astro` maupun *companion* TypeScript server secara penuh, sehingga alur [menghubungkan AI Web ke codebase lokal via Serena MCP](/id/blog/menghubungkan-gemini-web-ke-codebase-lokal-serena-mcp/) maupun agen CLI seperti OpenCode berjalan lancar tanpa hambatan saat *startup*.

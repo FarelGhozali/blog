@@ -7,7 +7,7 @@ tags: ["mcp", "serena", "astro", "lsp", "typescript", "debugging", "python", "li
 draft: false
 ---
 
-When following the guide on [connecting Gemini Web to a local codebase via Serena MCP](/en/blog/menghubungkan-gemini-web-ke-codebase-lokal-serena-mcp/) in a repository containing **Astro** code (either a standalone Astro app or a monorepo with an Astro frontend subdirectory), you may encounter a deceptive startup failure: the `uvicorn` HTTP server reports `Application startup complete`, yet seconds later language server initialization crashes completely.
+When following the guide on [connecting Web AI clients (Gemini, ChatGPT, Claude) to a local codebase via Serena MCP](/en/blog/menghubungkan-gemini-web-ke-codebase-lokal-serena-mcp/) in a repository containing **Astro** code (either a standalone Astro app or a monorepo with an Astro frontend subdirectory), you may encounter a deceptive startup failure: the `uvicorn` HTTP server reports `Application startup complete`, yet seconds later language server initialization crashes completely.
 
 This failure is not caused by Cloudflare Tunnel or OS-level networking. Instead, it stems from a bug in how Serena discovers `.astro` source files once Astro's `.astro/` cache directory has been generated on disk.
 
@@ -310,4 +310,4 @@ for astro_file in repo.rglob("*.astro"):
 ```
 ````
 
-With the `is_file()` guard in place, Serena MCP Server reliably indexes `.astro` components alongside its companion TypeScript server, keeping the [Gemini Web to local codebase via Serena MCP](/en/blog/menghubungkan-gemini-web-ke-codebase-lokal-serena-mcp/) workflow and terminal coding agents like OpenCode running smoothly.
+With the `is_file()` guard in place, Serena MCP Server reliably indexes `.astro` components alongside its companion TypeScript server, keeping the [Web AI to local codebase via Serena MCP](/en/blog/menghubungkan-gemini-web-ke-codebase-lokal-serena-mcp/) workflow and terminal coding agents like OpenCode running smoothly.
