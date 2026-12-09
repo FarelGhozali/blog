@@ -21,6 +21,8 @@ export interface SiteFeatures {
   tags?: boolean;
   /** Share modal and trigger bar in blog posts */
   socialShare?: boolean;
+  /** QR code generator and download inside the article share modal */
+  qrCode?: boolean;
   /** Theme toggle dropdown (White, Cream, Slate, Midnight) */
   themeSwitcher?: boolean;
   /** Floating smooth-scroll back-to-top button */
@@ -91,6 +93,7 @@ export const siteConfig: SiteConfig = {
     audioPlayer: true,
     tags: true,
     socialShare: true,
+    qrCode: true,
     themeSwitcher: true,
     backToTop: true,
     imageZoom: true,
