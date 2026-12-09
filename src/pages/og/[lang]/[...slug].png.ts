@@ -3,9 +3,8 @@ import { getCollection, type CollectionEntry } from 'astro:content';
 import {
   LANGUAGES,
   formatPostDate,
-  parsePostEntry,
+  groupPostsByTranslationKey,
   type Lang,
-  type ParsedPost,
 } from '../../../utils/i18n';
 import { generateOgImagePng } from '../../../utils/og';
 
@@ -16,23 +15,16 @@ interface RouteProps {
 
 export const getStaticPaths: GetStaticPaths = async () => {
   const rawPosts = await getCollection('blog', ({ data }) => !data.draft);
-  const parsed = rawPosts.map(parsePostEntry);
-
-  const bySlug = new Map<string, Partial<Record<Lang, ParsedPost>>>();
-  for (const item of parsed) {
-    const group = bySlug.get(item.slug) ?? {};
-    group[item.lang] = item;
-    bySlug.set(item.slug, group);
-  }
+  const byKey = groupPostsByTranslationKey(rawPosts);
 
   const paths = [];
-  for (const [slug, group] of bySlug.entries()) {
+  for (const group of byKey.values()) {
     for (const lang of LANGUAGES) {
       const chosen = group[lang] ?? group.en ?? group.id;
       if (!chosen) continue;
 
       paths.push({
-        params: { lang, slug },
+        params: { lang, slug: chosen.slug },
         props: {
           post: chosen.entry,
           lang,

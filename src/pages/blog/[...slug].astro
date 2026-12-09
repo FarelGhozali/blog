@@ -1,21 +1,60 @@
 ---
 import { getCollection } from 'astro:content';
 import { siteConfig } from '../../config/site';
-import { DEFAULT_LANG, localizedPath, parsePostEntry } from '../../utils/i18n';
+import {
+  DEFAULT_LANG,
+  groupPostsByTranslationKey,
+  localizedPath,
+  type Lang,
+} from '../../utils/i18n';
+
+interface Props {
+  enHref: string;
+  idHref: string;
+  defaultHref: string;
+}
 
 export async function getStaticPaths() {
   const posts = await getCollection('blog', ({ data }) => !data.draft);
-  const slugs = Array.from(new Set(posts.map((p) => parsePostEntry(p).slug)));
-  return slugs.map((slug) => ({
+  const byKey = groupPostsByTranslationKey(posts);
+
+  const routes = new Map<string, Props>();
+
+  for (const [translationKey, group] of byKey.entries()) {
+    const enSlug = group.en?.slug ?? group.id?.slug;
+    const idSlug = group.id?.slug ?? group.en?.slug;
+    if (!enSlug || !idSlug) continue;
+
+    const enHref = localizedPath('en', `/blog/${enSlug}`);
+    const idHref = localizedPath('id', `/blog/${idSlug}`);
+
+    const register = (candidateSlug: string | undefined, preferredDefaultLang: Lang) => {
+      if (!candidateSlug || routes.has(candidateSlug)) return;
+      routes.set(candidateSlug, {
+        enHref,
+        idHref,
+        defaultHref: preferredDefaultLang === 'id' ? idHref : enHref,
+      });
+    };
+
+    // If a slug belongs exclusively to ID or EN, default to that slug's own language
+    // unless overridden by the visitor's saved `preferred_lang`.
+    if (group.id?.slug && group.id.slug !== group.en?.slug) {
+      register(group.id.slug, 'id');
+    }
+    if (group.en?.slug && group.en.slug !== group.id?.slug) {
+      register(group.en.slug, 'en');
+    }
+    register(translationKey, DEFAULT_LANG);
+  }
+
+  return Array.from(routes.entries()).map(([slug, props]) => ({
     params: { slug },
-    props: { slug },
+    props,
   }));
 }
 
-const { slug } = Astro.props as { slug: string };
-const enHref = localizedPath('en', `/blog/${slug}`);
-const idHref = localizedPath('id', `/blog/${slug}`);
-const defaultHref = localizedPath(DEFAULT_LANG, `/blog/${slug}`);
+const { enHref, idHref, defaultHref } = Astro.props;
 const siteOrigin = Astro.site || siteConfig.siteUrl;
 ---
 

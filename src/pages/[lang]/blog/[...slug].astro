@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../../layouts/BaseLayout.astro';
+import RedirectPage from '../../../components/RedirectPage.astro';
 import TOC from '../../../components/TOC.astro';
 import ShareBar from '../../../components/ShareBar.astro';
 import CopyCode from '../../../components/CopyCode.astro';
@@ -18,42 +19,99 @@ import {
   LANGUAGE_META,
   formatPostDate,
   getLocalizedPosts,
+  groupPostsByTranslationKey,
   localizedPath,
-  parsePostEntry,
   uiStrings,
   type Lang,
-  type ParsedPost,
 } from '../../../utils/i18n';
+
+interface AlternateLink {
+  lang: Lang;
+  href: string;
+}
+
+interface ArticlePageProps {
+  isRedirect: false;
+  post: CollectionEntry<'blog'>;
+  slug: string;
+  lang: Lang;
+  actualLang: Lang;
+  isFallback: boolean;
+  availableLangs: Lang[];
+  alternates: AlternateLink[];
+}
+
+interface RedirectPageProps {
+  isRedirect: true;
+  redirectTarget: string;
+  lang: Lang;
+}
+
+type Props = ArticlePageProps | RedirectPageProps;
 
 export async function getStaticPaths() {
   const rawPosts = await getCollection('blog', ({ data }) => !data.draft);
-  const parsed = rawPosts.map(parsePostEntry);
+  const byKey = groupPostsByTranslationKey(rawPosts);
 
-  const bySlug = new Map<string, Partial<Record<Lang, ParsedPost>>>();
-  for (const item of parsed) {
-    const group = bySlug.get(item.slug) ?? {};
-    group[item.lang] = item;
-    bySlug.set(item.slug, group);
-  }
+  const paths: Array<{ params: { lang: Lang; slug: string }; props: Props }> = [];
+  const claimedPaths = new Set<string>();
+  const pendingAliases: Array<{
+    lang: Lang;
+    canonicalSlug: string;
+    candidates: Array<string | undefined>;
+  }> = [];
 
-  const paths = [];
-  for (const [slug, group] of bySlug.entries()) {
+  for (const [translationKey, group] of byKey.entries()) {
     const availableLangs = LANGUAGES.filter((l) => Boolean(group[l]));
+    const alternates: AlternateLink[] = availableLangs.map((altLang) => ({
+      lang: altLang,
+      href: localizedPath(altLang, `/blog/${group[altLang]!.slug}`),
+    }));
+
     for (const lang of LANGUAGES) {
       const exact = group[lang];
       const fallback = group.en ?? group.id;
       const chosen = exact ?? fallback;
       if (!chosen) continue;
 
+      const canonicalSlug = chosen.slug;
+      claimedPaths.add(`${lang}:${canonicalSlug}`);
+
       paths.push({
-        params: { lang, slug },
+        params: { lang, slug: canonicalSlug },
         props: {
+          isRedirect: false,
           post: chosen.entry,
-          slug,
+          slug: canonicalSlug,
           lang,
           actualLang: chosen.lang,
           isFallback: !exact,
           availableLangs,
+          alternates,
+        },
+      });
+
+      pendingAliases.push({
+        lang,
+        canonicalSlug,
+        candidates: [translationKey, group.en?.slug, group.id?.slug],
+      });
+    }
+  }
+
+  for (const item of pendingAliases) {
+    for (const candidate of item.candidates) {
+      if (!candidate || candidate === item.canonicalSlug) continue;
+      const claimKey = `${item.lang}:${candidate}`;
+      if (claimedPaths.has(claimKey)) continue;
+      claimedPaths.add(claimKey);
+
+      paths.push({
+        params: { lang: item.lang, slug: candidate },
+        props: {
+          isRedirect: true,
+          redirectTarget: localizedPath(item.lang, `/blog/${item.canonicalSlug}`),
+          lang: item.lang,
         },
       });
     }
@@ -62,53 +120,50 @@ export async function getStaticPaths() {
   return paths;
 }
 
-interface Props {
-  post: CollectionEntry<'blog'>;
-  slug: string;
-  lang: Lang;
-  actualLang: Lang;
-  isFallback: boolean;
-  availableLangs: Lang[];
-}
-
-const { post, slug, lang, actualLang, isFallback, availableLangs } = Astro.props;
+const props = Astro.props;
+const articleProps = props.isRedirect ? null : props;
+const lang = props.lang;
 const t = uiStrings[lang];
-const { Content, headings } = await render(post);
 
-const formattedDate = formatPostDate(post.data.pubDate, lang, 'long');
-const formattedUpdatedDate = post.data.updatedDate
+const rendered = articleProps ? await render(articleProps.post) : null;
+const Content = rendered?.Content;
+const headings = rendered?.headings ?? [];
+
+const post = articleProps?.post;
+const slug = articleProps?.slug ?? '';
+const actualLang = articleProps?.actualLang ?? lang;
+const isFallback = articleProps?.isFallback ?? false;
+const availableLangs = articleProps?.availableLangs ?? [];
+const alternates = articleProps?.alternates ?? [];
+
+const formattedDate = post ? formatPostDate(post.data.pubDate, lang, 'long') : '';
+const formattedUpdatedDate = post?.data.updatedDate
   ? formatPostDate(post.data.updatedDate, lang, 'long')
   : null;
 
-// Reading time calculation
-const words = (post.body ?? '').split(/\s+/).filter(Boolean).length;
+const words = post ? (post.body ?? '').split(/\s+/).filter(Boolean).length : 0;
 const readingMin = Math.max(1, Math.ceil(words / 200));
 
-// Prev / Next posts in current language
-const rawPosts = await getCollection('blog', ({ data }) => !data.draft);
-const allLocalizedPosts = getLocalizedPosts(rawPosts, lang);
+const rawPosts = articleProps ? await getCollection('blog', ({ data }) => !data.draft) : [];
+const allLocalizedPosts = articleProps ? getLocalizedPosts(rawPosts, lang) : [];
 const currentIndex = allLocalizedPosts.findIndex((p) => p.slug === slug);
-const prevPost = currentIndex < allLocalizedPosts.length - 1 ? allLocalizedPosts[currentIndex + 1] : null;
+const prevPost = currentIndex >= 0 && currentIndex < allLocalizedPosts.length - 1 ? allLocalizedPosts[currentIndex + 1] : null;
 const nextPost = currentIndex > 0 ? allLocalizedPosts[currentIndex - 1] : null;
 
-const alternates = availableLangs.map((altLang) => ({
-  lang: altLang,
-  href: localizedPath(altLang, `/blog/${slug}`),
-}));
-
 const otherLangs = availableLangs.filter((l) => l !== lang);
-const currentUrl = new URL(localizedPath(lang, `/blog/${slug}`), siteConfig.siteUrl).href;
-const ogImage = post.data.image ?? `/og/${lang}/${slug}.png`;
+const currentUrl = post ? new URL(localizedPath(lang, `/blog/${slug}`), siteConfig.siteUrl).href : '';
+const ogImage = post ? (post.data.image ?? `/og/${lang}/${slug}.png`) : '';
 
-const breadcrumbs = [
-  { name: t.navHome, url: new URL(localizedPath(lang, '/'), siteConfig.siteUrl).href },
-  { name: t.navBlog, url: new URL(localizedPath(lang, '/blog'), siteConfig.siteUrl).href },
-  { name: post.data.title, url: currentUrl },
-];
+const breadcrumbs = post
+  ? [
+      { name: t.navHome, url: new URL(localizedPath(lang, '/'), siteConfig.siteUrl).href },
+      { name: t.navBlog, url: new URL(localizedPath(lang, '/blog'), siteConfig.siteUrl).href },
+      { name: post.data.title, url: currentUrl },
+    ]
+  : [];
 
-// Extract FAQ pairs from an optional "## ... (FAQ)" section for FAQPage JSON-LD
 const faqs: Array<{ question: string; answer: string }> = [];
-if (post.body) {
+if (post?.body) {
   const faqSectionMatch = post.body.match(/^##\s+[^\n]*\bFAQ\b[^\n]*\n([\s\S]*?)(?=\n##\s+|$)/im);
   if (faqSectionMatch) {
     const faqBlock = faqSectionMatch[1];
@@ -137,196 +192,206 @@ const showTags = features.tags !== false;
 const showAudio = features.audioPlayer !== false;
 const showShare = features.socialShare !== false;
 const showRelatedPosts = features.relatedPosts !== false;
-const showSeriesNav = features.seriesNav !== false && Boolean(post.data.series);
-const seriesPosts = showSeriesNav
+const showSeriesNav = features.seriesNav !== false && Boolean(post?.data.series);
+const seriesPosts = showSeriesNav && post
   ? allLocalizedPosts.filter((item) => item.entry.data.series === post.data.series)
   : [];
 const showToc = features.tableOfContents !== false && headings.length > 0;
 ---
 
-<BaseLayout
-  title={post.data.title}
-  description={post.data.description}
-  image={ogImage}
-  imageAlt={post.data.title}
-  wide={true}
-  lang={lang}
-  alternates={alternates}
-  ogType="article"
-  publishedTime={post.data.pubDate}
-  modifiedTime={post.data.updatedDate}
-  tags={post.data.tags}
->
-  <StructuredData
-    type="article"
+{props.isRedirect ? (
+  <RedirectPage lang={props.lang} target={props.redirectTarget} />
+) : post && Content && (
+  <BaseLayout
     title={post.data.title}
     description={post.data.description}
-    datePublished={post.data.pubDate}
-    dateModified={post.data.updatedDate}
-    tags={post.data.tags}
-    url={currentUrl}
     image={ogImage}
-    inLanguage={LANGUAGE_META[actualLang].locale}
-    wordCount={words}
-    breadcrumbs={breadcrumbs}
-    faqs={faqs}
-  />
+    imageAlt={post.data.title}
+    wide={true}
+    lang={lang}
+    alternates={alternates}
+    ogType="article"
+    publishedTime={post.data.pubDate}
+    modifiedTime={post.data.updatedDate}
+    tags={post.data.tags}
+  >
+    <StructuredData
+      type="article"
+      title={post.data.title}
+      description={post.data.description}
+      datePublished={post.data.pubDate}
+      dateModified={post.data.updatedDate}
+      tags={post.data.tags}
+      url={currentUrl}
+      image={ogImage}
+      inLanguage={LANGUAGE_META[actualLang].locale}
+      wordCount={words}
+      breadcrumbs={breadcrumbs}
+      faqs={faqs}
+    />
 
-  <div class:list={['post-page-container', { 'no-sidebar': !showToc }]}>
-    <!-- Main Content Column -->
-    <div class="post-main">
-      <article class="post-article">
-        <header class="post-header">
-          <div class="post-meta">
-            <time datetime={post.data.pubDate.toISOString()}>{formattedDate}</time>
-            {formattedUpdatedDate && post.data.updatedDate && (
-              <>
-                <span class="meta-dot">·</span>
-                <span class="updated-date">
-                  {t.updatedOn}{' '}
-                  <time datetime={post.data.updatedDate.toISOString()}>{formattedUpdatedDate}</time>
-                </span>
-              </>
+    <div class:list={['post-page-container', { 'no-sidebar': !showToc }]}>
+      <!-- Main Content Column -->
+      <div class="post-main">
+        <article class="post-article">
+          <header class="post-header">
+            <div class="post-meta">
+              <time datetime={post.data.pubDate.toISOString()}>{formattedDate}</time>
+              {formattedUpdatedDate && post.data.updatedDate && (
+                <>
+                  <span class="meta-dot">·</span>
+                  <span class="updated-date">
+                    {t.updatedOn}{' '}
+                    <time datetime={post.data.updatedDate.toISOString()}>{formattedUpdatedDate}</time>
+                  </span>
+                </>
+              )}
+              {showReadingTime && (
+                <>
+                  <span class="meta-dot">·</span>
+                  <span class="reading-time">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <circle cx="12" cy="12" r="10"></circle>
+                      <polyline points="12 6 12 12 16 14"></polyline>
+                    </svg>
+                    {readingMin} {t.minRead}
+                  </span>
+                </>
+              )}
+              {otherLangs.length > 0 && (
+                <>
+                  <span class="meta-dot">·</span>
+                  <span class="meta-translations">
+                    {otherLangs.map((altLang) => {
+                      const altHref = alternates.find((a) => a.lang === altLang)?.href ?? localizedPath(altLang, `/blog/${slug}`);
+                      return (
+                        <a
+                          href={altHref}
+                          class="translation-pill"
+                          hreflang={LANGUAGE_META[altLang].htmlLang}
+                        >
+                          🌐 {altLang === 'id' ? 'Baca dalam Bahasa Indonesia' : 'Read in English'}
+                        </a>
+                      );
+                    })}
+                  </span>
+                </>
+              )}
+              {showTags && post.data.tags && post.data.tags.length > 0 && (
+                <>
+                  <span class="meta-dot">·</span>
+                  <span class="meta-tags">
+                    {post.data.tags.map((tag: string) => (
+                      <a href={localizedPath(lang, `/tags/${tag}`)} class="tag">#{tag}</a>
+                    ))}
+                  </span>
+                </>
+              )}
+            </div>
+
+            <h1 class="post-title">{post.data.title}</h1>
+            <p class="post-description">{post.data.description}</p>
+
+            {isFallback && (
+              <div class="fallback-banner" role="note">
+                <span>ℹ️ {t.fallbackLanguageNotice}</span>
+                <a
+                  href={alternates.find((a) => a.lang === actualLang)?.href ?? localizedPath(actualLang, `/blog/${slug}`)}
+                  class="fallback-link"
+                >
+                  ({LANGUAGE_META[actualLang].label})
+                </a>
+              </div>
             )}
-            {showReadingTime && (
-              <>
-                <span class="meta-dot">·</span>
-                <span class="reading-time">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <circle cx="12" cy="12" r="10"></circle>
-                    <polyline points="12 6 12 12 16 14"></polyline>
-                  </svg>
-                  {readingMin} {t.minRead}
-                </span>
-              </>
-            )}
-            {otherLangs.length > 0 && (
-              <>
-                <span class="meta-dot">·</span>
-                <span class="meta-translations">
-                  {otherLangs.map((altLang) => (
-                    <a
-                      href={localizedPath(altLang, `/blog/${slug}`)}
-                      class="translation-pill"
-                      hreflang={LANGUAGE_META[altLang].htmlLang}
-                    >
-                      🌐 {altLang === 'id' ? 'Baca dalam Bahasa Indonesia' : 'Read in English'}
-                    </a>
-                  ))}
-                </span>
-              </>
-            )}
-            {showTags && post.data.tags && post.data.tags.length > 0 && (
-              <>
-                <span class="meta-dot">·</span>
-                <span class="meta-tags">
-                  {post.data.tags.map((tag: string) => (
-                    <a href={localizedPath(lang, `/tags/${tag}`)} class="tag">#{tag}</a>
-                  ))}
-                </span>
-              </>
-            )}
+          </header>
+
+          {showSeriesNav && post.data.series && seriesPosts.length >= 2 && (
+            <SeriesNav
+              series={post.data.series}
+              posts={seriesPosts}
+              currentSlug={slug}
+              lang={lang}
+            />
+          )}
+
+          <!-- Accessible Audio Player (Text-to-Speech) -->
+          {showAudio && post.data.audio !== false && (
+            <AudioPlayer
+              selector=".post-content"
+              title={post.data.title}
+              label={t.listenToArticle}
+              lang={actualLang}
+            />
+          )}
+
+          {post.data.image && (
+            <figure class="post-cover">
+              <img src={post.data.image} alt={post.data.title} class="cover-img" />
+            </figure>
+          )}
+
+          <div class="post-content" lang={LANGUAGE_META[actualLang].htmlLang}>
+            <Content />
           </div>
 
-          <h1 class="post-title">{post.data.title}</h1>
-          <p class="post-description">{post.data.description}</p>
+          {showShare && (
+            <ShareBar
+              title={post.data.title}
+              url={currentUrl}
+              description={post.data.description}
+              image={ogImage}
+              lang={lang}
+            />
+          )}
 
-          {isFallback && (
-            <div class="fallback-banner" role="note">
-              <span>ℹ️ {t.fallbackLanguageNotice}</span>
-              <a href={localizedPath(actualLang, `/blog/${slug}`)} class="fallback-link">
-                ({LANGUAGE_META[actualLang].label})
+          {showRelatedPosts && (
+            <RelatedPosts
+              currentSlug={slug}
+              currentTags={post.data.tags ?? []}
+              posts={allLocalizedPosts}
+              lang={lang}
+            />
+          )}
+
+          <!-- Prev / Next Navigation -->
+          <nav class="post-nav" aria-label="Post navigation">
+            {prevPost ? (
+              <a href={localizedPath(lang, `/blog/${prevPost.slug}`)} class="nav-card nav-prev">
+                <span class="nav-direction">{t.olderPost}</span>
+                <span class="nav-title">{prevPost.entry.data.title}</span>
               </a>
-            </div>
-          )}
-        </header>
+            ) : (
+              <div class="nav-spacer"></div>
+            )}
+            {nextPost ? (
+              <a href={localizedPath(lang, `/blog/${nextPost.slug}`)} class="nav-card nav-next">
+                <span class="nav-direction">{t.newerPost}</span>
+                <span class="nav-title">{nextPost.entry.data.title}</span>
+              </a>
+            ) : (
+              <div class="nav-spacer"></div>
+            )}
+          </nav>
 
-        {showSeriesNav && post.data.series && seriesPosts.length >= 2 && (
-          <SeriesNav
-            series={post.data.series}
-            posts={seriesPosts}
-            currentSlug={slug}
-            lang={lang}
-          />
-        )}
+          <!-- Modular Comments Area -->
+          <Comments title={post.data.title} />
+        </article>
+      </div>
 
-        <!-- Accessible Audio Player (Text-to-Speech) -->
-        {showAudio && post.data.audio !== false && (
-          <AudioPlayer
-            selector=".post-content"
-            title={post.data.title}
-            label={t.listenToArticle}
-            lang={actualLang}
-          />
-        )}
-
-        {post.data.image && (
-          <figure class="post-cover">
-            <img src={post.data.image} alt={post.data.title} class="cover-img" />
-          </figure>
-        )}
-
-        <div class="post-content" lang={LANGUAGE_META[actualLang].htmlLang}>
-          <Content />
-        </div>
-
-        {showShare && (
-          <ShareBar
-            title={post.data.title}
-            url={currentUrl}
-            description={post.data.description}
-            image={ogImage}
-            lang={lang}
-          />
-        )}
-
-        {showRelatedPosts && (
-          <RelatedPosts
-            currentSlug={slug}
-            currentTags={post.data.tags ?? []}
-            posts={allLocalizedPosts}
-            lang={lang}
-          />
-        )}
-
-        <!-- Prev / Next Navigation -->
-        <nav class="post-nav" aria-label="Post navigation">
-          {prevPost ? (
-            <a href={localizedPath(lang, `/blog/${prevPost.slug}`)} class="nav-card nav-prev">
-              <span class="nav-direction">{t.olderPost}</span>
-              <span class="nav-title">{prevPost.entry.data.title}</span>
-            </a>
-          ) : (
-            <div class="nav-spacer"></div>
-          )}
-          {nextPost ? (
-            <a href={localizedPath(lang, `/blog/${nextPost.slug}`)} class="nav-card nav-next">
-              <span class="nav-direction">{t.newerPost}</span>
-              <span class="nav-title">{nextPost.entry.data.title}</span>
-            </a>
-          ) : (
-            <div class="nav-spacer"></div>
-          )}
-        </nav>
-
-        <!-- Modular Comments Area -->
-        <Comments title={post.data.title} />
-      </article>
+      <!-- Sticky Sidebar Column (TOC) -->
+      {showToc && (
+        <aside class="post-sidebar" aria-label="Article Table of Contents">
+          <TOC headings={headings} title={t.onThisPage} />
+        </aside>
+      )}
     </div>
 
-    <!-- Sticky Sidebar Column (TOC) -->
-    {showToc && (
-      <aside class="post-sidebar" aria-label="Article Table of Contents">
-        <TOC headings={headings} title={t.onThisPage} />
-      </aside>
-    )}
-  </div>
-
-  {showReadingProgress && <ReadingProgress />}
-  {showHeadingAnchors && <HeadingAnchors lang={lang} />}
-  <CopyCode />
-  <Mermaid />
-</BaseLayout>
+    {showReadingProgress && <ReadingProgress />}
+    {showHeadingAnchors && <HeadingAnchors lang={lang} />}
+    <CopyCode />
+    <Mermaid />
+  </BaseLayout>
+)}
 
 <style>
   .post-page-container {
