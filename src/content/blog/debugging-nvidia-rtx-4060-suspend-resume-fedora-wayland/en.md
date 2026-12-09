@@ -1,6 +1,6 @@
 ---
-title: "Debugging NVIDIA RTX 4060 Suspend/Resume on Fedora Wayland: From 5 Custom Patches to a Clean s2idle Baseline"
-description: "Technical post-mortem and root-cause analysis of NVIDIA RTX 4060 suspend/resume on Fedora Wayland (drivers v580–v620 & Nouveau): dissecting systemd freeze deadlocks, Btrfs swapfiles, pcie_aspm=off, and a clean s2idle baseline."
+title: "Debugging RTX 4060 Suspend/Resume on Fedora Wayland"
+description: "Technical post-mortem of NVIDIA RTX 4060 suspend/resume on Fedora Wayland (v580–v620 & Nouveau): systemd freeze deadlocks, Btrfs swapfiles, and clean s2idle."
 pubDate: 2026-12-09
 lang: "en"
 tags: ["fedora", "linux", "nvidia", "wayland", "systemd", "kernel", "btrfs", "debugging"]
@@ -11,7 +11,7 @@ Suspend and resume failures on Linux desktops with discrete NVIDIA GPUs often lo
 
 This post documents a multi-month engineering post-mortem debugging NVIDIA GeForce RTX 4060 suspend/resume cycles on Fedora Linux (GNOME Wayland)—spanning five custom workarounds built for `deep` (S3) sleep, an experimental migration to the open-source `nouveau` driver, discovering a hardware-level `pcie_aspm=off` requirement, and finally stripping away all legacy patches to establish a **clean `s2idle` baseline**.
 
-### Test System & Environment Baseline
+## Test System & Environment Baseline
 
 All logs, kernel behaviors, and configurations recorded here were verified directly on the following hardware and software stack:
 
@@ -21,7 +21,10 @@ All logs, kernel behaviors, and configurations recorded here were verified direc
 | **Desktop & Compositor** | GNOME Shell on pure **Wayland** (Mutter, no X11 session) |
 | **Platform & GPU** | AMD Ryzen platform (AM5) + NVIDIA GeForce RTX 4060 (`AD107`, PCI ID `10de:2882`, 8 GB VRAM) |
 | **Memory & Filesystem** | 16 GB physical RAM + 8 GB zRAM (`priority 100`), **Btrfs** root filesystem |
-| **Driver Stacks Tested** | NVIDIA Open Kernel Module (`v580` $ightarrow$ `v595.80` $ightarrow$ `v615.78.08` $ightarrow$ `v620.70.06` via RPM Fusion `akmod-nvidia`) and `nouveau` + GSP Firmware |
+| **Driver Stacks Tested** | NVIDIA Open Kernel Module (`v580` $
+ight `v595.80` $
+ight `v615.78.08` $
+ight `v620.70.06` via RPM Fusion `akmod-nvidia`) and `nouveau` + GSP Firmware |
 
 ---
 
@@ -176,7 +179,8 @@ The persistence daemon keeps the driver's software state alive in RAM across dis
 > [!TIP] Quick Escape Hatch Without a Hard Reboot
 > If the cursor freezes on the lockscreen due to a Wayland atomic commit failure, press **`Ctrl + Alt + F3`** to switch to a text TTY, wait 1–2 seconds, and press **`Ctrl + Alt + F2`** (or `F1`) to return to the graphical session. This forces a display pipeline re-modeset and unfreezes the cursor without a forced power-off. (Note: pressing `Alt + F3` without `Ctrl` will be ignored by the graphical session).
 
-### 3. Driver Update Regression (`v580` $ightarrow$ `v595.80`) via `dnf`
+### 3. Driver Update Regression (`v580` $
+ight `v595.80`) via `dnf`
 
 Upgrading the driver from `v580` to `v595.80` reintroduced wake freezes. Log inspection revealed two behavioral shifts:
 
@@ -204,7 +208,7 @@ Initially, `pcie_aspm=off` was assumed to be proprietary-driver baggage that cou
   nouveau 0000:01:00.0: probe with driver nouveau failed with error -2
   ```
 
-On AMD motherboards paired with an NVIDIA RTX 4060, **`pcie_aspm=off` is a bus-level hardware requirement for both drivers**. Leaving PCIe Active State Power Management enabled prevents the GPU from initializing over the PCIe link.
+On AMD motherboards paired with an NVIDIA RTX 4060, **`pcie_aspm=off` is a bus-level hardware requirement for both drivers**—mirroring the same bus-level behavior seen in [[arsitektur-home-server-wifi-almalinux-tanpa-lan|PCIe ASPM and Linux power stabilization]]. Leaving PCIe Active State Power Management enabled prevents the GPU from initializing over the PCIe link.
 
 ### 2. GSP Firmware Dependency on Ada Lovelace (RTX 40 Series)
 
@@ -226,7 +230,7 @@ Suspend testing under `nouveau` exposed two further failure modes:
 
 ## Phase 5: A New Paradigm — Clean `s2idle` Baseline on NVIDIA Open Kernel
 
-Running local LLM inference with CUDA (Ollama / `llama.cpp`) required returning to the official NVIDIA driver. Rather than blindly reinstalling all five custom patches from the S3 era, every legacy workaround was stripped out to observe native driver behavior under `s2idle`.
+Running local LLM inference with CUDA (Ollama / `llama.cpp`—similar to [[instalasi-davinci-resolve-fedora-distrobox|configuring host NVIDIA drivers and CUDA on Fedora]]) required returning to the official NVIDIA driver. Rather than blindly reinstalling all five custom patches from the S3 era, every legacy workaround was stripped out to observe native driver behavior under `s2idle`.
 
 ### RPM Fusion Packaging Facts: `akmod-nvidia` vs. `akmod-nvidia-open`
 
@@ -292,3 +296,19 @@ cat /proc/cmdline
 # 4. Inspect previous sleep cycle logs (every 'suspend entry' must pair with 'suspend exit')
 journalctl -b -1 -k | grep -E "PM: suspend|PM: resume|NVRM"
 ```
+
+---
+
+## Frequently Asked Questions (FAQ)
+
+### Why does Fedora stall for exactly 60 seconds before suspending with an NVIDIA GPU on Wayland?
+The 60-second pause happens because `systemd` fails to freeze the `user.slice` cgroup when GNOME Shell or Wayland clients resist the freeze signal, causing `systemd` to wait out its hardcoded 60-second timeout. Disabling session freezing with `SYSTEMD_SLEEP_FREEZE_USER_SESSIONS=false` is destructive because Wayland continues rendering while the driver powers down the GPU, causing wake deadlocks.
+
+### How do I fix `NV_ERR_NO_MEMORY` during NVIDIA suspend on Fedora with Btrfs?
+With video memory preservation active, the driver copies up to 8 GB of VRAM into system RAM and swap before sleep. On Fedora systems formatted with Btrfs, create a dedicated disk swapfile with Copy-on-Write disabled (`sudo chattr +C /swapfile` prior to `fallocate`), mount it at a lower priority than zRAM (`pri=50`), and run memory compaction (`compact_memory`) before suspend if physical RAM becomes fragmented.
+
+### Why does the mouse cursor freeze on the lockscreen after the monitor turns off (DPMS)?
+Without the persistence daemon running, the NVIDIA driver tears down the GPU software state in RAM during DPMS display blanking. When the monitor wakes up, GNOME Wayland attempts to commit the cursor plane using stale DRM state via `drmModeAtomicCommit`, which fails with `Invalid argument`. Enabling `sudo systemctl enable --now nvidia-persistenced.service` resolves this without blocking idle GPU power states.
+
+### Should I remove `pcie_aspm=off` when switching to the open-source Nouveau driver on an RTX 4060?
+No. On AMD motherboards paired with an NVIDIA RTX 4060 (`AD107`), `pcie_aspm=off` is a PCIe bus-level hardware requirement for both the proprietary NVIDIA module and `nouveau`. Removing it causes GSP firmware initialization to fail (`gsp ctor failed: -2`) and drops display output to VESA `800x600`.
