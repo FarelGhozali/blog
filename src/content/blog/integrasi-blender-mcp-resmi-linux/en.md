@@ -3,6 +3,7 @@ title: "Official Blender Lab MCP on Linux: OpenCode & Gemini Web"
 description: "Complete guide to integrating Blender Lab's official MCP server on Linux with OpenCode CLI (stdio) and Gemini Web via Streamable HTTP and Cloudflare Tunnel."
 pubDate: 2026-12-05
 lang: "en"
+slug: "official-blender-lab-mcp-linux-opencode-gemini"
 tags: ["mcp", "blender", "3d", "ai-agents", "gemini", "opencode", "cloudflare-tunnel", "linux"]
 series: "Blender MCP on Linux"
 seriesOrder: 1
@@ -14,7 +15,7 @@ Connecting 3D creation tools like Blender to AI agents via the **Model Context P
 This first part of our **Blender MCP on Linux** series focuses exclusively on **Blender Lab's official `blender_mcp`** and works across any Linux distribution (Ubuntu/Debian, Fedora, Arch, openSUSE, and Linux Mint). Compared to raw script execution approaches, the official `blender_mcp` targets **Blender 5.1 and newer** with three architectural advantages:
 
 1. **23 Structured, Purpose-Built Tools:** Instead of exposing arbitrary Python execution, the official server provides 23 well-defined tools for inspecting and manipulating scenes, objects, materials, lighting, and performance diagnostics.
-2. **Built-In Native Streamable HTTP:** The `blender-mcp` server ships with native `--transport http` support out of the box, connecting directly to **Gemini Web (Custom Connectors)** over Cloudflare Tunnel without requiring an external `mcp-proxy` bridge (a similar tunnel pattern can also [connect Gemini Web to a local codebase via Serena MCP](/en/blog/menghubungkan-gemini-web-ke-codebase-lokal-serena-mcp/)).
+2. **Built-In Native Streamable HTTP:** The `blender-mcp` server ships with native `--transport http` support out of the box, connecting directly to **Gemini Web (Custom Connectors)** over Cloudflare Tunnel without requiring an external `mcp-proxy` bridge (a similar tunnel pattern can also [connect Gemini Web to a local codebase via Serena MCP](/en/blog/connect-web-ai-local-codebase-serena-mcp/)).
 3. **Dual-Client Flexibility (Local & Remote):** A single Blender add-on installation supports both low-latency daily terminal workflows (**OpenCode CLI** over `stdio`) and remote browser sessions (**Gemini Web** over HTTPS).
 
 ---

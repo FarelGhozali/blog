@@ -3,6 +3,7 @@ title: "Fixing Astro LSP Startup Failure in Serena MCP Server"
 description: "Root-cause analysis of IsADirectoryError in Serena MCP's Astro Language Server (rglob *.astro) with a minimal patch, re-apply script, and workarounds."
 pubDate: 2026-12-06
 lang: "en"
+slug: "fixing-astro-lsp-startup-failure-serena-mcp"
 tags: ["mcp", "serena", "astro", "lsp", "typescript", "debugging", "python", "linux"]
 draft: false
 ---

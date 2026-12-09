@@ -3,6 +3,7 @@ title: "Automating Nouveau ↔ NVIDIA Driver Switching on Fedora with Bash & Dra
 description: "Hardened Bash script for switching between Nouveau and NVIDIA drivers on Fedora: syncing GRUB grubby, modprobe masks, dracut initramfs, and systemd."
 pubDate: 2026-12-09
 lang: "en"
+slug: "automating-nouveau-nvidia-driver-switching-fedora-bash-dracut"
 tags: ["fedora", "linux", "nvidia", "nouveau", "bash", "dracut", "grub", "systemd"]
 series: "NVIDIA Driver & Power Management on Fedora"
 seriesOrder: 2

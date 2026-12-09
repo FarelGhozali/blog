@@ -3,6 +3,7 @@ title: "Debugging Suspend/Resume RTX 4060 di Fedora Wayland"
 description: "Post-mortem suspend/resume NVIDIA RTX 4060 di Fedora Wayland (v580–v620 & Nouveau): bedah systemd freeze deadlock, Btrfs swapfile, dan clean s2idle baseline."
 pubDate: 2026-12-09
 lang: "id"
+slug: "debugging-suspend-resume-rtx-4060-fedora-wayland"
 tags: ["fedora", "linux", "nvidia", "wayland", "systemd", "kernel", "btrfs", "debugging"]
 draft: false
 ---

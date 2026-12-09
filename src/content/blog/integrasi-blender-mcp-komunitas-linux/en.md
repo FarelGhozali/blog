@@ -3,6 +3,7 @@ title: "Community Blender MCP (mcp-for-blender) on Linux Setup Guide"
 description: "Step-by-step guide to connecting Blender 3.x–5.3+ to OpenCode CLI and Gemini Web using the community mcp-for-blender server, mcp-proxy, and Cloudflare Tunnel."
 pubDate: 2026-12-05
 lang: "en"
+slug: "community-blender-mcp-linux-opencode-gemini"
 tags: ["mcp", "blender", "3d", "ai-agents", "gemini", "opencode", "cloudflare-tunnel", "linux"]
 series: "Blender MCP on Linux"
 seriesOrder: 2
@@ -11,7 +12,7 @@ draft: false
 
 Alongside the official experimental server from the Blender Lab team (covered in Part 1 of this series: our [official Blender Lab MCP integration guide on Linux](/en/blog/integrasi-blender-mcp-resmi-linux/)), the Blender ecosystem features a widely adopted community **Model Context Protocol (MCP)** implementation: **[`mcp-for-blender`](https://github.com/ahujasid/mcp-for-blender)** (`ahujasid/mcp-for-blender` v2.0).
 
-This second part of our **Blender MCP on Linux** series walks through installing and configuring the **community `mcp-for-blender` stack** across any Linux distribution (Ubuntu/Debian, Fedora, Arch, openSUSE, and Linux Mint) for two workflows: low-latency local sessions via **OpenCode CLI** and remote browser access via **Gemini Web (Custom Connectors)** (a similar tunnel architecture can also [connect Gemini Web to your local codebase via Serena MCP](/en/blog/menghubungkan-gemini-web-ke-codebase-lokal-serena-mcp/)).
+This second part of our **Blender MCP on Linux** series walks through installing and configuring the **community `mcp-for-blender` stack** across any Linux distribution (Ubuntu/Debian, Fedora, Arch, openSUSE, and Linux Mint) for two workflows: low-latency local sessions via **OpenCode CLI** and remote browser access via **Gemini Web (Custom Connectors)** (a similar tunnel architecture can also [connect Gemini Web to your local codebase via Serena MCP](/en/blog/connect-web-ai-local-codebase-serena-mcp/)).
 
 Whereas the official Blender Lab server targets Blender 5.1+ with 23 structured tools, the community `mcp-for-blender` server takes a different architectural approach:
 

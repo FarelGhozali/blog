@@ -3,6 +3,7 @@ title: "Wi-Fi Home Server on AlmaLinux: Latency and Stability"
 description: "First-principles analysis of Wi-Fi vs. Ethernet for home servers, DNS sinkhole latency math, and a production runbook to stabilize PCIe ASPM on AlmaLinux."
 pubDate: 2026-12-07
 lang: "en"
+slug: "wifi-home-server-almalinux-latency-stability"
 tags: ["homelab", "almalinux", "networking", "wifi", "dns", "linux", "systemd", "architecture"]
 draft: false
 ---

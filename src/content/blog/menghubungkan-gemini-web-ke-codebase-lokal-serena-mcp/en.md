@@ -4,6 +4,7 @@ description: "Connect web-based AI clients (Gemini Web, ChatGPT Web, Claude Web)
 pubDate: 2026-12-03
 updatedDate: 2026-12-09
 lang: "en"
+slug: "connect-web-ai-local-codebase-serena-mcp"
 tags: ["mcp", "gemini", "chatgpt", "claude", "serena", "lsp", "cloudflare-tunnel", "fedora"]
 draft: false
 ---

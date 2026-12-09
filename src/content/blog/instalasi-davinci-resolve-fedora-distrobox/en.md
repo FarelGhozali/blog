@@ -3,6 +3,7 @@ title: "DaVinci Resolve on Fedora via Declarative Distrobox"
 description: "Declarative technical guide to running DaVinci Resolve on Fedora in an AlmaLinux 8 Distrobox container, with NVIDIA passthrough and launcher fix."
 pubDate: 2026-12-07
 lang: "en"
+slug: "davinci-resolve-fedora-declarative-distrobox"
 tags: ["fedora", "linux", "distrobox", "podman", "almalinux", "nvidia", "davinci-resolve", "containers"]
 draft: false
 ---
