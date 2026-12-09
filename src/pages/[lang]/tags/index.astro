@@ -41,6 +41,7 @@ const sortedTags = Object.entries(tagCounts).sort((a, b) => b[1] - a[1]);
   title={`${t.tagBreadcrumb} | ${siteConfig.title}`}
   description={t.tagsHeaderSubtitle}
   lang={lang}
+  wide={true}
 >
   <header class="tags-header">
     <h1 class="tags-h1">{t.tagsHeaderTitle}</h1>

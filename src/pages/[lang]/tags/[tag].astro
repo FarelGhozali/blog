@@ -51,6 +51,7 @@ const unitLabel = totalCount === 1 ? t.articleSingular : t.articlePlural;
   title={`#${tag} | ${siteConfig.title}`}
   description={`${t.taggedWith} #${tag}`}
   lang={lang}
+  wide={true}
 >
   <header class="tag-header">
     <div class="tag-breadcrumb">
@@ -71,6 +72,7 @@ const unitLabel = totalCount === 1 ? t.articleSingular : t.articlePlural;
             slug={item.slug}
             lang={lang}
             isFallback={item.isFallback}
+            variant="card"
           />
         ))}
       </div>
@@ -116,8 +118,16 @@ const unitLabel = totalCount === 1 ? t.articleSingular : t.articlePlural;
   }
 
   .posts-list {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.25rem;
+  }
+
+  @media (min-width: 769px) {
+    .posts-list {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1.5rem;
+    }
   }
 
   .tag-section {
