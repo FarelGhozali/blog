@@ -53,35 +53,61 @@ export function localizedPath(lang: Lang, path: string = '/'): string {
 export interface ParsedPost {
   entry: CollectionEntry<'blog'>;
   lang: Lang;
+  /** Shared folder/key linking translations of the same article across languages */
+  translationKey: string;
+  /** Localized public URL slug (falls back to translationKey if frontmatter `slug` is omitted) */
   slug: string;
 }
 
 /**
- * Extracts normalized article slug and language from a blog collection entry.
+ * Extracts normalized article translationKey, localized URL slug, and language from a blog entry.
  * Supports folder-based translations:
- *   src/content/blog/<slug>/id.md -> { slug: '<slug>', lang: 'id' }
- *   src/content/blog/<slug>/en.md -> { slug: '<slug>', lang: 'en' }
- * Also supports legacy single-file index.md with optional frontmatter `lang`.
+ *   src/content/blog/<folder>/id.md -> { translationKey: '<folder>', slug: data.slug ?? '<folder>', lang: 'id' }
+ *   src/content/blog/<folder>/en.md -> { translationKey: '<folder>', slug: data.slug ?? '<folder>', lang: 'en' }
+ * Also supports legacy single-file index.md with optional frontmatter `lang` and `slug`.
  */
 export function parsePostEntry(entry: CollectionEntry<'blog'>): ParsedPost {
-  const rawId = entry.id.replace(/\.(md|mdx)$/i, '');
-  const segments = rawId.split('/');
+  const sourcePath = (entry.filePath ?? entry.id)
+    .replace(/\\/g, '/')
+    .replace(/^\/?src\/content\/blog\//, '')
+    .replace(/\.(md|mdx)$/i, '');
+  const segments = sourcePath.split('/');
   const lastSegment = segments[segments.length - 1];
 
   let inferredLang: Lang | null = null;
-  let slugSegments = [...segments];
+  let keySegments = [...segments];
 
   if (isValidLang(lastSegment) && segments.length > 1) {
     inferredLang = lastSegment;
-    slugSegments = segments.slice(0, -1);
+    keySegments = segments.slice(0, -1);
   } else if (lastSegment === 'index' && segments.length > 1) {
-    slugSegments = segments.slice(0, -1);
+    keySegments = segments.slice(0, -1);
   }
 
   const lang: Lang = entry.data.lang ?? inferredLang ?? 'id';
-  const slug = slugSegments.join('/');
+  const translationKey = keySegments.join('/');
+  const customSlug = entry.data.slug?.replace(/^\/+|\/+$/g, '').trim();
+  const slug = customSlug || translationKey;
 
-  return { entry, lang, slug };
+  return { entry, lang, translationKey, slug };
+}
+
+/**
+ * Groups parsed blog posts by their shared folder/translation key.
+ */
+export function groupPostsByTranslationKey(
+  allEntries: CollectionEntry<'blog'>[]
+): Map<string, Partial<Record<Lang, ParsedPost>>> {
+  const parsed = allEntries.map(parsePostEntry);
+  const byKey = new Map<string, Partial<Record<Lang, ParsedPost>>>();
+
+  for (const item of parsed) {
+    const group = byKey.get(item.translationKey) ?? {};
+    group[item.lang] = item;
+    byKey.set(item.translationKey, group);
+  }
+
+  return byKey;
 }
 
 /**
@@ -93,17 +119,10 @@ export function getLocalizedPosts(
   allEntries: CollectionEntry<'blog'>[],
   targetLang: Lang
 ): Array<ParsedPost & { isFallback: boolean }> {
-  const parsed = allEntries.map(parsePostEntry);
-  const bySlug = new Map<string, Partial<Record<Lang, ParsedPost>>>();
-
-  for (const item of parsed) {
-    const group = bySlug.get(item.slug) ?? {};
-    group[item.lang] = item;
-    bySlug.set(item.slug, group);
-  }
+  const byKey = groupPostsByTranslationKey(allEntries);
 
   const result: Array<ParsedPost & { isFallback: boolean }> = [];
-  for (const group of bySlug.values()) {
+  for (const group of byKey.values()) {
     const exact = group[targetLang];
     if (exact) {
       result.push({ ...exact, isFallback: false });

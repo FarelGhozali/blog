@@ -18,6 +18,14 @@ const blog = defineCollection({
     pubDate: z.coerce.date(),
     updatedDate: z.coerce.date().optional(),
     lang: z.enum(['id', 'en']).optional(),
+    slug: z
+      .string()
+      .trim()
+      .min(1)
+      .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, {
+        message: 'Slug must be lowercase kebab-case (a-z, 0-9, hyphens)',
+      })
+      .optional(),
     tags: z.array(safeTagSchema).default([]).transform((tags) => [...new Set(tags)]),
     draft: z.boolean().default(false),
     image: z.string().optional(),
