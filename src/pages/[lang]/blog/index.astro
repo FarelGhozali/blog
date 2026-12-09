@@ -32,7 +32,7 @@ const allTags = Array.from(new Set(allPosts.flatMap((p) => p.entry.data.tags || 
 const showTags = siteConfig.features?.tags !== false;
 ---
 
-<BaseLayout title={t.blogPageTitle} description={t.blogPageDesc} lang={lang}>
+<BaseLayout title={t.blogPageTitle} description={t.blogPageDesc} lang={lang} wide={true}>
   <div class="blog-page">
     <header class="blog-header">
       <h1 class="page-title">{t.blogPageTitle}</h1>
@@ -88,6 +88,7 @@ const showTags = siteConfig.features?.tags !== false;
               slug={item.slug}
               lang={lang}
               isFallback={item.isFallback}
+              variant="card"
             />
           </div>
         ))}
@@ -327,9 +328,16 @@ const showTags = siteConfig.features?.tags !== false;
   }
 
   .posts-list {
-    display: flex;
-    flex-direction: column;
-    gap: 1.5rem;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.25rem;
+  }
+
+  @media (min-width: 769px) {
+    .posts-list {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1.5rem;
+    }
   }
 
   .no-results {
