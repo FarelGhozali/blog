@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { defineConfig } from 'astro/config';
 import { loadEnv } from 'vite';
 import sitemap from '@astrojs/sitemap';
@@ -15,12 +17,51 @@ if (env.SITE_URL) {
   process.env.SITE_URL = env.SITE_URL;
 }
 
+/** Collect legacy alias redirect paths (e.g. folder slugs superseded by localized frontmatter slugs) so sitemap only lists canonical URLs. */
+function getLegacyRedirectPaths() {
+  const redirects = new Set();
+  const blogDir = path.resolve('src/content/blog');
+  if (!fs.existsSync(blogDir)) return redirects;
+
+  for (const folder of fs.readdirSync(blogDir)) {
+    const folderPath = path.join(blogDir, folder);
+    if (!fs.statSync(folderPath).isDirectory()) continue;
+
+    const slugsByLang = {};
+    for (const lang of ['id', 'en']) {
+      for (const ext of ['md', 'mdx']) {
+        const filePath = path.join(folderPath, `${lang}.${ext}`);
+        if (!fs.existsSync(filePath)) continue;
+        const raw = fs.readFileSync(filePath, 'utf8');
+        const fmMatch = raw.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+        const slugMatch = fmMatch?.[1].match(/^slug:\s*["']?([^"'\r\n]+)["']?\s*$/m);
+        slugsByLang[lang] = (slugMatch?.[1]?.trim() || folder).replace(/^\/+|\/+$/g, '');
+      }
+    }
+
+    for (const lang of ['id', 'en']) {
+      const canonical = slugsByLang[lang] ?? slugsByLang.en ?? slugsByLang.id;
+      if (!canonical) continue;
+      for (const candidate of [folder, slugsByLang.en, slugsByLang.id]) {
+        if (candidate && candidate !== canonical) {
+          redirects.add(`/${lang}/blog/${candidate}/`);
+        }
+      }
+    }
+  }
+
+  return redirects;
+}
+
+const legacyRedirectPaths = getLegacyRedirectPaths();
+
 export default defineConfig({
   site: env.SITE_URL || 'https://blog.farelghozali.dev',
   integrations: [
     sitemap({
       filter: (page) => {
         const { pathname } = new URL(page);
+        if (legacyRedirectPaths.has(pathname)) return false;
         return pathname === '/en/' || pathname === '/id/' || pathname.startsWith('/en/') || pathname.startsWith('/id/');
       },
     }),

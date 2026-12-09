@@ -101,6 +101,7 @@ const t = uiStrings[lang];
 
   interface SearchItem {
     id: string;
+    translationKey?: string;
     slug: string;
     lang: 'id' | 'en';
     type: 'post' | 'project';
@@ -401,7 +402,7 @@ const t = uiStrings[lang];
           ? extractBodySnippet(post.body, cleanQuery, queryTokens)
           : null;
 
-      const key = post.slug || post.id;
+      const key = post.translationKey || post.slug || post.id;
       const existing = scoredBySlug.get(key);
       if (
         !existing ||

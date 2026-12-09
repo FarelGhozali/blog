@@ -37,6 +37,7 @@ export async function GET() {
       const parsed = parsePostEntry(p);
       return {
         id: p.id,
+        translationKey: parsed.translationKey,
         slug: parsed.slug,
         lang: parsed.lang,
         type: 'post' as const,
