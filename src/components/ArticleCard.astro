@@ -16,6 +16,7 @@ interface Props {
   slug?: string;
   lang?: Lang;
   isFallback?: boolean;
+  variant?: 'list' | 'card';
 }
 
 const {
@@ -23,6 +24,7 @@ const {
   slug,
   lang = getLangFromPath(Astro.url.pathname) ?? DEFAULT_LANG,
   isFallback = false,
+  variant = 'list',
 } = Astro.props;
 
 const parsed = parsePostEntry(post);
@@ -31,7 +33,7 @@ const formattedDate = formatPostDate(post.data.pubDate, lang, 'short');
 const showTags = siteConfig.features?.tags !== false;
 ---
 
-<article class="article-card">
+<article class:list={['article-card', `variant-${variant}`]}>
   <div class="card-meta">
     <time datetime={post.data.pubDate.toISOString()}>{formattedDate}</time>
     {isFallback && (
@@ -62,13 +64,30 @@ const showTags = siteConfig.features?.tags !== false;
 </article>
 
 <style>
-  .article-card {
+  .article-card.variant-list {
     padding: 1.5rem 0;
     border-bottom: 1px solid var(--border);
   }
 
-  .article-card:last-child {
+  .article-card.variant-list:last-child {
     border-bottom: none;
+  }
+
+  .article-card.variant-card {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding: 1.25rem 1.4rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background-color: var(--bg-surface);
+    transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.15s ease;
+  }
+
+  .article-card.variant-card:hover {
+    border-color: var(--accent);
+    background-color: var(--bg-subtle);
+    transform: translateY(-2px);
   }
 
   .card-meta {
@@ -145,5 +164,9 @@ const showTags = siteConfig.features?.tags !== false;
     color: var(--text-muted);
     font-size: 0.95rem;
     line-height: 1.6;
+  }
+
+  .article-card.variant-list .card-desc {
+    max-width: 75ch;
   }
 </style>
