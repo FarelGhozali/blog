@@ -27,7 +27,7 @@ const t = uiStrings[lang];
 
 const rawPosts = await getCollection('blog', ({ data }) => !data.draft);
 const allPosts = getLocalizedPosts(rawPosts, lang);
-const recentPosts = allPosts.slice(0, 3);
+const recentPosts = allPosts.slice(0, 4);
 
 // Aggregate tags with counts
 const tagsMap = new Map<string, number>();
@@ -66,6 +66,7 @@ const topTags = [...tagsMap.entries()].sort((a, b) => b[1] - a[1]);
           slug={item.slug}
           lang={lang}
           isFallback={item.isFallback}
+          variant="card"
         />
       ))}
     </div>
@@ -151,13 +152,14 @@ const topTags = [...tagsMap.entries()].sort((a, b) => b[1] - a[1]);
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 1.25rem;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+    flex-wrap: wrap;
   }
 
   .section-title {
     margin: 0;
-    font-size: 1.45rem;
-    letter-spacing: -0.015em;
+    font-size: 1.35rem;
   }
 
   .all-link {
@@ -173,9 +175,16 @@ const topTags = [...tagsMap.entries()].sort((a, b) => b[1] - a[1]);
   }
 
   .posts-list {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: 1fr;
     gap: 1.25rem;
+  }
+
+  @media (min-width: 769px) {
+    .posts-list {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1.5rem;
+    }
   }
 
   .tags-cloud {
