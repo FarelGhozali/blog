@@ -39,7 +39,7 @@ for (const item of allPosts) {
 const topTags = [...tagsMap.entries()].sort((a, b) => b[1] - a[1]);
 ---
 
-<BaseLayout lang={lang} description={t.heroSubtitle}>
+<BaseLayout lang={lang} description={t.heroSubtitle} wide={true}>
   <section class="hero">
     <h1 class="hero-title">
       {t.heroTitle}
