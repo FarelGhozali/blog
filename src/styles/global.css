@@ -376,12 +376,20 @@ hr {
   --callout-bg: rgba(245, 158, 11, 0.08);
 }
 
-/* Callout Variants: Caution & Danger (Red) */
+/* Callout Variants: Caution & Danger (Deep Crimson) */
 .callout-caution,
 .callout-danger {
-  --callout-border: #ef4444;
-  --callout-color: #dc2626;
-  --callout-bg: rgba(239, 68, 68, 0.08);
+  --callout-border: #dc2626;
+  --callout-color: #b91c1c;
+  --callout-bg: rgba(220, 38, 38, 0.055);
+}
+
+/* Warm Paper Callout Refinement */
+[data-theme="cream"] .callout-caution,
+[data-theme="cream"] .callout-danger {
+  --callout-border: #b91c1c;
+  --callout-color: #991b1b;
+  --callout-bg: rgba(185, 28, 28, 0.055);
 }
 
 /* Callout Variants: Note & Info (Theme Accent) */
@@ -416,8 +424,9 @@ hr {
 [data-theme="midnight"] .callout-caution,
 [data-theme="slate"] .callout-danger,
 [data-theme="midnight"] .callout-danger {
-  --callout-color: #f87171;
-  --callout-bg: rgba(239, 68, 68, 0.12);
+  --callout-border: #ef4444;
+  --callout-color: #fca5a5;
+  --callout-bg: rgba(239, 68, 68, 0.11);
 }
 
 /* ─── KaTeX Math Rendering ─── */
