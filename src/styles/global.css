@@ -355,11 +355,18 @@ hr {
   --callout-bg: rgba(16, 185, 129, 0.07);
 }
 
-/* Callout Variants: Important (Purple) */
+/* Callout Variants: Important (Editorial Plum) */
 .callout-important {
-  --callout-border: #8b5cf6;
-  --callout-color: #7c3aed;
-  --callout-bg: rgba(139, 92, 246, 0.07);
+  --callout-border: #7e22ce;
+  --callout-color: #6b21a8;
+  --callout-bg: rgba(126, 34, 206, 0.055);
+}
+
+/* Warm Paper Callout Refinement */
+[data-theme="cream"] .callout-important {
+  --callout-border: #762a83;
+  --callout-color: #642270;
+  --callout-bg: rgba(118, 42, 131, 0.055);
 }
 
 /* Callout Variants: Warning (Amber) */
@@ -394,8 +401,9 @@ hr {
 
 [data-theme="slate"] .callout-important,
 [data-theme="midnight"] .callout-important {
-  --callout-color: #a78bfa;
-  --callout-bg: rgba(139, 92, 246, 0.12);
+  --callout-border: #a855f7;
+  --callout-color: #d8b4fe;
+  --callout-bg: rgba(168, 85, 247, 0.11);
 }
 
 [data-theme="slate"] .callout-warning,
