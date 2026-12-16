@@ -418,7 +418,7 @@ const socialLinks = [
       'click',
       () => {
         if (!qrPanel) return;
-        const willExpand = qrPanel.hidden;
+        const willExpand = Boolean(qrPanel.hidden);
         setQrExpanded(willExpand);
         if (willExpand) {
           qrPanel.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
