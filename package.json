@@ -45,15 +45,15 @@
     "@astrojs/rss": "^4.0.20",
     "@resvg/resvg-js": "^2.6.2",
     "katex": "^0.19.1",
-    "astro": "^7.4.14",
     "@astrojs/sitemap": "^3.7.8",
+    "astro": "^7.5.1",
     "mermaid": "^12.4.1",
     "photoswipe": "^5.4.4",
     "satori": "^0.64.3"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "typescript": "^5.7.3"
   },
   "allowScripts": {
