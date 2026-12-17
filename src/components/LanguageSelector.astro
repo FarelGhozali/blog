@@ -1,0 +1,391 @@
+---
+import {
+  DEFAULT_LANG,
+  LANGUAGE_META,
+  getLangFromPath,
+  localizedPath,
+  uiStrings,
+  type Lang,
+} from '../utils/i18n';
+
+interface AlternateLink {
+  lang: Lang;
+  href: string;
+}
+
+interface Props {
+  lang?: Lang;
+  alternates?: AlternateLink[];
+}
+
+const {
+  lang = getLangFromPath(Astro.url.pathname) ?? DEFAULT_LANG,
+  alternates,
+} = Astro.props;
+
+const t = uiStrings[lang];
+const currentMeta = LANGUAGE_META[lang];
+
+const enHref =
+  alternates?.find((a) => a.lang === 'en')?.href ??
+  localizedPath('en', Astro.url.pathname);
+const idHref =
+  alternates?.find((a) => a.lang === 'id')?.href ??
+  localizedPath('id', Astro.url.pathname);
+---
+
+<div class="lang-selector" id="lang-selector" data-current-lang={lang}>
+  <button
+    id="lang-btn"
+    class="lang-btn-inner"
+    aria-label={t.langDropdownHeader}
+    aria-haspopup="true"
+    aria-expanded="false"
+    title={`${currentMeta.label} (${currentMeta.shortLabel})`}
+  >
+    <span class="lang-code-badge">{currentMeta.shortLabel}</span>
+    <svg class="lang-chevron" width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <polyline points="6 9 12 15 18 9"></polyline>
+    </svg>
+  </button>
+
+  <div id="lang-dropdown" class="lang-dropdown" role="menu" aria-label={t.langDropdownHeader}>
+    <div class="lang-dropdown-header">{t.langDropdownHeader}</div>
+
+    <!-- English -->
+    <a
+      href={enHref}
+      class:list={['lang-option', { active: lang === 'en' }]}
+      data-lang="en"
+      role="menuitem"
+      aria-current={lang === 'en' ? 'true' : undefined}
+    >
+      <span class="flag-wrapper">
+        <svg class="flag-icon" width="20" height="14" viewBox="0 0 20 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <clipPath id="flag-us-clip"><rect width="20" height="14" rx="2"/></clipPath>
+          <g clip-path="url(#flag-us-clip)">
+            <rect width="20" height="14" fill="#bf0a30"/>
+            <rect y="2" width="20" height="2" fill="#ffffff"/>
+            <rect y="6" width="20" height="2" fill="#ffffff"/>
+            <rect y="10" width="20" height="2" fill="#ffffff"/>
+            <rect width="9" height="8" rx="1" fill="#002868"/>
+            <circle cx="2.5" cy="2.5" r="0.6" fill="#ffffff"/>
+            <circle cx="6.5" cy="2.5" r="0.6" fill="#ffffff"/>
+            <circle cx="4.5" cy="4" r="0.6" fill="#ffffff"/>
+            <circle cx="2.5" cy="5.5" r="0.6" fill="#ffffff"/>
+            <circle cx="6.5" cy="5.5" r="0.6" fill="#ffffff"/>
+          </g>
+        </svg>
+      </span>
+      <span class="lang-name">English</span>
+      {lang === 'en' && (
+        <svg class="lang-check" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="20 6 9 17 4 12"></polyline>
+        </svg>
+      )}
+    </a>
+
+    <!-- Bahasa Indonesia -->
+    <a
+      href={idHref}
+      class:list={['lang-option', { active: lang === 'id' }]}
+      data-lang="id"
+      role="menuitem"
+      aria-current={lang === 'id' ? 'true' : undefined}
+    >
+      <span class="flag-wrapper">
+        <svg class="flag-icon" width="20" height="14" viewBox="0 0 20 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <clipPath id="flag-id-clip"><rect width="20" height="14" rx="2"/></clipPath>
+          <g clip-path="url(#flag-id-clip)">
+            <rect width="20" height="7" fill="#ce1126"/>
+            <rect y="7" width="20" height="7" fill="#ffffff"/>
+          </g>
+        </svg>
+      </span>
+      <span class="lang-name">Bahasa Indonesia</span>
+      {lang === 'id' && (
+        <svg class="lang-check" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="20 6 9 17 4 12"></polyline>
+        </svg>
+      )}
+    </a>
+  </div>
+</div>
+
+<style>
+  .lang-selector {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .lang-btn-inner {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    width: auto;
+    height: var(--header-control-button-width);
+    border-radius: 999px;
+    border: 1px solid var(--line-strong);
+    background: transparent;
+    color: var(--ink);
+    cursor: pointer;
+    transition: color var(--dur-1) var(--ease-out), background-color var(--dur-1) var(--ease-out), border-color var(--dur-1) var(--ease-out), transform var(--dur-1) var(--ease-out);
+    padding: 0 0.65rem;
+  }
+
+  .lang-btn-inner:hover {
+    color: var(--ink);
+    background-color: var(--bg-raised);
+    border-color: var(--ink);
+  }
+
+  .lang-btn-inner:active {
+    transform: scale(0.94);
+  }
+
+  .lang-code-badge {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    line-height: 1;
+  }
+
+  .lang-chevron {
+    opacity: 0.6;
+    margin-left: -1px;
+    transition: transform 0.15s ease;
+    flex-shrink: 0;
+  }
+
+  .lang-btn-inner[aria-expanded="true"] .lang-chevron {
+    transform: rotate(180deg);
+  }
+
+  .lang-dropdown {
+    display: none;
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    background-color: var(--bg-surface);
+    border: 1px solid var(--line-strong);
+    border-radius: 4px;
+    padding: 0.35rem;
+    min-width: 185px;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.16);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    z-index: 1000;
+    animation: langDropdownFade 0.15s ease;
+  }
+
+  .lang-dropdown.open {
+    display: block;
+  }
+
+  @keyframes langDropdownFade {
+    from {
+      opacity: 0;
+      margin-top: -4px;
+    }
+    to {
+      opacity: 1;
+      margin-top: 0;
+    }
+  }
+
+  @media (max-width: 768px) {
+    .lang-dropdown {
+      left: 50%;
+      right: auto;
+      transform: translateX(-50%);
+      max-width: calc(100vw - 24px);
+    }
+  }
+
+  .lang-dropdown-header {
+    font-size: 0.68rem;
+    font-weight: 700;
+    font-family: var(--font-mono);
+    color: var(--text-muted);
+    padding: 0.25rem 0.65rem 0.35rem;
+    letter-spacing: 0.06em;
+    opacity: 0.8;
+  }
+
+  .lang-option {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    width: 100%;
+    text-align: left;
+    padding: 0.45rem 0.65rem;
+    font-size: 0.85rem;
+    font-family: var(--font-sans);
+    color: var(--text);
+    background: transparent;
+    border: none;
+    border-radius: 5px;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color 0.12s ease, color 0.12s ease;
+  }
+
+  .lang-option.active {
+    background-color: var(--bg-raised);
+    color: var(--accent-text);
+    font-weight: 600;
+  }
+
+  .flag-wrapper {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+    flex-shrink: 0;
+  }
+
+  .flag-icon {
+    display: block;
+    width: 20px;
+    height: 14px;
+    border-radius: 2px;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.18);
+  }
+
+  .lang-name {
+    font-weight: 500;
+    flex: 1;
+  }
+
+  .lang-check {
+    color: var(--accent-text);
+    flex-shrink: 0;
+  }
+
+  .lang-option:hover {
+    background-color: var(--bg-raised);
+    color: var(--accent-text);
+  }
+</style>
+
+<script>
+  let langSelectorController: AbortController | null = null;
+
+  function setupLanguageSelector() {
+    langSelectorController?.abort();
+    langSelectorController = new AbortController();
+    const { signal } = langSelectorController;
+
+    const btn = document.getElementById('lang-btn');
+    const dropdown = document.getElementById('lang-dropdown');
+    const selector = document.getElementById('lang-selector');
+
+    const currentLang = selector?.dataset.currentLang;
+    if (currentLang === 'id' || currentLang === 'en') {
+      try {
+        localStorage.setItem('preferred_lang', currentLang);
+      } catch {
+        // ignore storage restrictions
+      }
+    }
+
+    function positionDropdown() {
+      if (!dropdown) return;
+      if (window.innerWidth <= 768) {
+        dropdown.style.left = '50%';
+        dropdown.style.right = 'auto';
+        dropdown.style.transform = 'translateX(-50%)';
+
+        const rect = dropdown.getBoundingClientRect();
+        const pad = 12;
+        if (rect.left < pad) {
+          const offset = pad - rect.left;
+          dropdown.style.transform = `translateX(calc(-50% + ${offset}px))`;
+        } else if (rect.right > window.innerWidth - pad) {
+          const offset = rect.right - (window.innerWidth - pad);
+          dropdown.style.transform = `translateX(calc(-50% - ${offset}px))`;
+        }
+      } else {
+        dropdown.style.left = '';
+        dropdown.style.right = '';
+        dropdown.style.transform = '';
+      }
+    }
+
+    btn?.addEventListener(
+      'click',
+      (e) => {
+        e.stopPropagation();
+        document.querySelectorAll('.theme-dropdown.open, .social-dropdown-menu.open').forEach((d) => d.classList.remove('open'));
+        document.querySelectorAll('#theme-selector-btn, #social-menu-btn').forEach((b) => b.setAttribute('aria-expanded', 'false'));
+
+        const open = dropdown?.classList.toggle('open');
+        btn.setAttribute('aria-expanded', String(!!open));
+
+        if (open) {
+          positionDropdown();
+        }
+      },
+      { signal }
+    );
+
+    window.addEventListener(
+      'resize',
+      () => {
+        if (dropdown?.classList.contains('open')) {
+          positionDropdown();
+        }
+      },
+      { signal }
+    );
+
+    document.addEventListener(
+      'click',
+      (e) => {
+        if (!selector?.contains(e.target as Node)) {
+          dropdown?.classList.remove('open');
+          btn?.setAttribute('aria-expanded', 'false');
+        }
+      },
+      { signal }
+    );
+
+    document.addEventListener(
+      'keydown',
+      (e) => {
+        if (e.key === 'Escape' && dropdown?.classList.contains('open')) {
+          dropdown.classList.remove('open');
+          btn?.setAttribute('aria-expanded', 'false');
+          btn?.focus();
+        }
+      },
+      { signal }
+    );
+
+    document.querySelectorAll<HTMLAnchorElement>('.lang-option').forEach((opt) => {
+      opt.addEventListener(
+        'click',
+        () => {
+          const targetLang = opt.dataset.lang;
+          if (targetLang === 'id' || targetLang === 'en') {
+            try {
+              localStorage.setItem('preferred_lang', targetLang);
+            } catch {
+              // ignore storage restrictions
+            }
+          }
+          dropdown?.classList.remove('open');
+          btn?.setAttribute('aria-expanded', 'false');
+        },
+        { signal }
+      );
+    });
+  }
+
+  setupLanguageSelector();
+  document.addEventListener('astro:page-load', setupLanguageSelector);
+  document.addEventListener('astro:after-swap', setupLanguageSelector);
+</script>

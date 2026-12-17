@@ -1,0 +1,126 @@
+---
+import { siteConfig } from '../config/site';
+
+export interface BreadcrumbItem {
+  name: string;
+  url: string;
+}
+
+export interface FaqItem {
+  question: string;
+  answer: string;
+}
+
+interface Props {
+  type?: 'website' | 'article';
+  title?: string;
+  description?: string;
+  datePublished?: Date;
+  dateModified?: Date;
+  tags?: string[];
+  url?: string;
+  image?: string;
+  inLanguage?: string;
+  wordCount?: number;
+  breadcrumbs?: BreadcrumbItem[];
+  faqs?: FaqItem[];
+}
+
+const {
+  type = 'website',
+  title = siteConfig.title,
+  description = siteConfig.description,
+  datePublished,
+  dateModified,
+  tags = [],
+  url = siteConfig.siteUrl,
+  image,
+  inLanguage,
+  wordCount,
+  breadcrumbs = [],
+  faqs = [],
+} = Astro.props;
+
+const resolvedImageUrl = image ? new URL(image, siteConfig.siteUrl).href : undefined;
+
+const primarySchema =
+  type === 'article'
+    ? {
+        '@context': 'https://schema.org',
+        '@type': 'BlogPosting',
+        mainEntityOfPage: {
+          '@type': 'WebPage',
+          '@id': url,
+        },
+        headline: title,
+        description: description,
+        url: url,
+        ...(resolvedImageUrl ? { image: [resolvedImageUrl] } : {}),
+        ...(inLanguage ? { inLanguage } : {}),
+        ...(wordCount ? { wordCount } : {}),
+        datePublished: datePublished?.toISOString(),
+        dateModified: (dateModified || datePublished)?.toISOString(),
+        author: {
+          '@type': 'Person',
+          name: siteConfig.author,
+          url: siteConfig.siteUrl,
+        },
+        publisher: {
+          '@type': 'Organization',
+          name: siteConfig.title,
+          url: siteConfig.siteUrl,
+        },
+        keywords: tags.join(', '),
+      }
+    : {
+        '@context': 'https://schema.org',
+        '@type': 'WebSite',
+        name: siteConfig.title,
+        description: siteConfig.description,
+        url: siteConfig.siteUrl,
+        author: {
+          '@type': 'Person',
+          name: siteConfig.author,
+        },
+      };
+
+const breadcrumbSchema =
+  breadcrumbs.length > 0
+    ? {
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        itemListElement: breadcrumbs.map((item, idx) => ({
+          '@type': 'ListItem',
+          position: idx + 1,
+          name: item.name,
+          item: item.url,
+        })),
+      }
+    : null;
+
+const faqSchema =
+  faqs.length > 0
+    ? {
+        '@context': 'https://schema.org',
+        '@type': 'FAQPage',
+        mainEntity: faqs.map((faq) => ({
+          '@type': 'Question',
+          name: faq.question,
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: faq.answer,
+          },
+        })),
+      }
+    : null;
+
+const safeJsonLd = (data: unknown) => JSON.stringify(data).replace(/</g, '\u003c');
+---
+
+<script is:inline type="application/ld+json" set:html={safeJsonLd(primarySchema)} />
+{breadcrumbSchema && (
+  <script is:inline type="application/ld+json" set:html={safeJsonLd(breadcrumbSchema)} />
+)}
+{faqSchema && (
+  <script is:inline type="application/ld+json" set:html={safeJsonLd(faqSchema)} />
+)}

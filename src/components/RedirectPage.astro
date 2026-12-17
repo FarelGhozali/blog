@@ -1,0 +1,35 @@
+---
+import { siteConfig } from '../config/site';
+import { LANGUAGE_META, type Lang } from '../utils/i18n';
+
+interface Props {
+  lang: Lang;
+  target: string;
+}
+
+const { lang, target } = Astro.props;
+const siteOrigin = Astro.site || siteConfig.siteUrl;
+---
+
+<!DOCTYPE html>
+<html lang={LANGUAGE_META[lang].htmlLang}>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <title>Redirecting... | {siteConfig.title}</title>
+    <link rel="canonical" href={new URL(target, siteOrigin)} />
+    <meta http-equiv="refresh" content={`0;url=${target}`} />
+    <script is:inline define:vars={{ target }}>
+      window.location.replace(target);
+    </script>
+  </head>
+  <body>
+    <main>
+      <h1>Redirecting...</h1>
+      <p>
+        Redirecting to <a href={target}>{target}</a>...
+      </p>
+    </main>
+  </body>
+</html>
