@@ -185,8 +185,8 @@ const cleanText = (text: string) => text.replace(/\s*#$/, '').trim();
   /* Mobile Collapsible Drawer */
   .toc-mobile {
     margin: 1.5rem 0;
-    border: 1px solid var(--line-strong);
-    background: var(--bg-surface);
+    border: 1px solid var(--line);
+    background: var(--bg);
   }
 
   .toc-mobile__summary {
@@ -196,6 +196,11 @@ const cleanText = (text: string) => text.replace(/\s*#$/, '').trim();
     padding: 0.75rem 1rem;
     cursor: pointer;
     list-style: none;
+    transition: background-color var(--dur-1) var(--ease-out);
+  }
+
+  .toc-mobile__summary:hover {
+    background: var(--bg-raised);
   }
 
   .toc-mobile__summary::-webkit-details-marker {

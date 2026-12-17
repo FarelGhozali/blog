@@ -496,7 +496,7 @@ const showToc = features.tableOfContents !== false && headings.length > 0;
     font-size: 0.74rem;
     font-weight: 500;
     color: var(--accent-text);
-    background-color: var(--bg-surface);
+    background-color: var(--bg);
     border: 1px solid var(--line-strong);
     padding: 0.14rem 0.6rem;
     border-radius: 999px;
@@ -512,9 +512,9 @@ const showToc = features.tableOfContents !== false && headings.length > 0;
   .fallback-banner {
     margin-top: 1.15rem;
     padding: 0.7rem 0.95rem;
-    border-radius: 4px;
-    background-color: var(--bg-surface);
-    border: 1px solid var(--line-strong);
+    border-radius: 0;
+    background-color: var(--bg-raised);
+    border: 1px solid var(--line);
     border-left: 3px solid var(--accent);
     font-size: 0.86rem;
     color: var(--muted);
@@ -552,8 +552,8 @@ const showToc = features.tableOfContents !== false && headings.length > 0;
     font-size: 0.74rem;
     text-decoration: none;
     padding: 0.12rem 0.45rem;
-    border-radius: 3px;
-    background-color: var(--bg-surface);
+    border-radius: 0;
+    background-color: var(--bg);
     border: 1px solid var(--line);
     transition: border-color var(--dur-1) var(--ease-out), background-color var(--dur-1) var(--ease-out), color var(--dur-1) var(--ease-out);
   }
@@ -588,9 +588,9 @@ const showToc = features.tableOfContents !== false && headings.length > 0;
 
   .cover-img {
     width: 100%;
-    border-radius: 4px;
+    border-radius: 0;
     border: 1px solid var(--line);
-    background: var(--bg-surface);
+    background: var(--bg-raised);
     display: block;
   }
 
@@ -613,9 +613,9 @@ const showToc = features.tableOfContents !== false && headings.length > 0;
     flex-direction: column;
     gap: 0.35rem;
     padding: 1rem;
-    border: 1px solid var(--line-strong);
-    border-radius: 4px;
-    background-color: var(--bg-surface);
+    border: 1px solid var(--line);
+    border-radius: 0;
+    background-color: var(--bg);
     text-decoration: none;
     transition: border-color var(--dur-1) var(--ease-out), background-color var(--dur-1) var(--ease-out);
   }
