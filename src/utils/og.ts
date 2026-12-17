@@ -186,22 +186,44 @@ export async function generateOgImagePng(input: OgImageInput): Promise<Buffer> {
                         },
                         children: [
                           {
-                            type: 'div',
+                            type: 'svg',
                             props: {
-                              style: {
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                width: '36px',
-                                height: '36px',
-                                borderRadius: '4px',
-                                backgroundColor: '#0e0e0d',
-                                color: '#f4f4f0',
-                                fontSize: '23px',
-                                fontWeight: 700,
-                                fontFamily: 'ContourMono',
-                              },
-                              children: ';',
+                              width: '54',
+                              height: '32',
+                              viewBox: '0 0 68 40',
+                              children: [
+                                {
+                                  type: 'path',
+                                  props: {
+                                    d: 'M4 37V3h20M4 20h15',
+                                    fill: 'none',
+                                    stroke: '#0e0e0d',
+                                    strokeWidth: '4.6',
+                                    strokeLinecap: 'square',
+                                    strokeLinejoin: 'miter',
+                                  },
+                                },
+                                {
+                                  type: 'path',
+                                  props: {
+                                    d: 'M56 9V3H34v34h22V20H45',
+                                    fill: 'none',
+                                    stroke: '#0e0e0d',
+                                    strokeWidth: '4.6',
+                                    strokeLinecap: 'square',
+                                    strokeLinejoin: 'miter',
+                                  },
+                                },
+                                {
+                                  type: 'circle',
+                                  props: {
+                                    cx: '64',
+                                    cy: '36',
+                                    r: '2.8',
+                                    fill: '#2f5bff',
+                                  },
+                                },
+                              ],
                             },
                           },
                           {
@@ -222,10 +244,9 @@ export async function generateOgImagePng(input: OgImageInput): Promise<Buffer> {
                             props: {
                               style: {
                                 display: 'flex',
-                                width: '8px',
-                                height: '8px',
-                                borderRadius: '9999px',
-                                backgroundColor: '#2f5bff',
+                                width: '1px',
+                                height: '18px',
+                                backgroundColor: '#b8b8b0',
                               },
                             },
                           },

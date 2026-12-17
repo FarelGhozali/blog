@@ -57,8 +57,12 @@ const rssHref = withBase(`/${lang}/rss.xml`);
   <div class="site-header__inner wrap">
     <!-- Brand Mark -->
     <a href={localizedPath(lang, '/')} class="brand" aria-label={siteConfig.title}>
-      <span class="brand__mark" aria-hidden="true">;</span>
-      <span class="brand__name">{siteConfig.title}<span class="brand__dot" aria-hidden="true">.</span></span>
+      <svg class="monogram brand__mark" viewBox="0 0 68 40" aria-hidden="true">
+        <path d="M4 37V3h20M4 20h15" />
+        <path class="monogram__g" d="M56 9V3H34v34h22V20H45" />
+        <circle class="monogram__dot" cx="64" cy="36" r="2.6" />
+      </svg>
+      <span class="brand__name">{siteConfig.title}</span>
     </a>
 
     <!-- Primary Numbered Nav -->
@@ -301,34 +305,37 @@ const rssHref = withBase(`/${lang}/rss.xml`);
     white-space: nowrap;
   }
 
-  .brand__mark {
-    display: inline-grid;
-    place-items: center;
-    width: 1.65rem;
-    height: 1.65rem;
-    border-radius: 4px;
-    background: var(--ink);
-    color: var(--bg);
-    font-family: var(--font-mono);
-    font-size: 1rem;
-    font-weight: 700;
-    line-height: 1;
-    transition: background-color var(--dur-1) var(--ease-out);
+  .monogram {
+    display: block;
+    width: auto;
+    height: 1.35rem;
+    color: var(--ink);
+    overflow: visible;
+    flex-shrink: 0;
   }
 
-  .brand:hover .brand__mark {
-    background: var(--accent);
-    color: var(--accent-ink);
+  .monogram path {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 4.2px;
+    stroke-linecap: square;
+    stroke-linejoin: miter;
+    transition: stroke var(--dur-1) var(--ease-out);
+  }
+
+  .monogram__dot {
+    fill: var(--accent);
+    transform-origin: 64px 36px;
+    transition: fill var(--dur-1) var(--ease-out), transform var(--dur-1) var(--ease-out);
+  }
+
+  .brand:hover .monogram__dot {
+    transform: scale(1.22);
   }
 
   .brand__name {
     font-size: 0.96rem;
     color: var(--ink);
-  }
-
-  .brand__dot {
-    color: var(--accent-text);
-    font-weight: 700;
   }
 
   .site-nav {
