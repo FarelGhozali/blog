@@ -85,6 +85,18 @@ const rssHref = withBase(`/${lang}/rss.xml`);
             </li>
           );
         })}
+        <li class="nav__item--external">
+          <a
+            href={portfolioHref}
+            class="nav__link nav__link--external"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={isId ? 'Portfolio (buka di tab baru)' : 'Portfolio (opens in a new tab)'}
+          >
+            <span class="nav__label" data-label="Portfolio">Portfolio</span>
+            <span class="nav__arrow" aria-hidden="true">↗</span>
+          </a>
+        </li>
       </ul>
     </nav>
 
@@ -345,10 +357,32 @@ const rssHref = withBase(`/${lang}/rss.xml`);
   .site-nav ul {
     display: flex;
     align-items: center;
-    gap: clamp(1.1rem, 2.5vw, 2.4rem);
+    gap: clamp(0.9rem, 2vw, 2.1rem);
     list-style: none;
     margin: 0;
     padding: 0;
+  }
+
+  .nav__item--external {
+    border-left: 1px solid var(--line);
+    padding-left: clamp(0.9rem, 2vw, 2.1rem);
+  }
+
+  .nav__link--external {
+    gap: 0.28rem;
+    white-space: nowrap;
+  }
+
+  .nav__arrow {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    line-height: 1;
+    color: var(--accent-text);
+    transition: transform var(--dur-1) var(--ease-out);
+  }
+
+  .nav__link--external:hover .nav__arrow {
+    transform: translate(2px, -2px);
   }
 
   .nav__link {
@@ -530,7 +564,7 @@ const rssHref = withBase(`/${lang}/rss.xml`);
     gap: 1rem;
   }
 
-  @media (max-width: 820px) {
+  @media (max-width: 900px) {
     .site-header__inner {
       grid-template-columns: 1fr auto;
     }
