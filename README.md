@@ -1,86 +1,72 @@
-# Contour — free Astro template with a working contact form
+# Farel's Notes
 
-A one-page portfolio for a freelance developer or a small studio that builds websites and AI features for agencies. Blueprint look: warm off-white paper, ink type, one cobalt accent, mono labels and a layout grid you can switch on. Motion runs on GSAP with ScrollTrigger and SplitText plus Lenis smooth scrolling, all bundled.
-
-![Contour screenshot](./screenshot.png)
-
-**Live demo:** https://contour.formgong.com · **Template page:** https://formgong.com/en/website-templates/contour/?utm_source=github&utm_medium=template&utm_campaign=contour-astro
-
-[![Deploy to Netlify](https://www.netlify.com/img/deploy/button.svg)](https://app.netlify.com/start/deploy?repository=https://github.com/formgong-hq/contour-astro)
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/formgong-hq/contour-astro)
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/formgong-hq/contour-astro)
+Bilingual (`en` / `id`) technical blog by Muhammad Farel Al Ghozali — covering systems architecture, Linux workflows, and local AI engineering. Built on **Astro 7** with the **Contour** visual system (warm off-white paper, hairline grid, Geist typography, Light/Dark modes, and Blue/Orange/Lime accents), synchronized with the `FG.` monogram branding from [farelghozali.dev](https://farelghozali.dev).
 
 ## Features
 
-- One-page, responsive, fonts bundled (no Google Fonts requests)
-- Contact form that works without a server, powered by [Formgong](https://formgong.com/?utm_source=github&utm_medium=template&utm_campaign=contour-astro&utm_content=features), a free form backend
-- Spam protection (honeypot), success/error states from the real server answer
-- Privacy page included · MIT licensed
+- **Bilingual routing (`en` / `id`)**: folder-based page bundles (`src/content/blog/<slug>/{en,id}.md`) with localized UI strings, hreflang alternates, and per-language RSS feeds
+- **Contour design system**: bundled Geist & Geist Mono WOFF2 fonts (zero Google Fonts requests), Light/Dark toggle, Blue/Orange/Lime accent switcher, and blueprint ruler reading progress
+- **Technical authoring**: KaTeX math, client-side Mermaid diagrams, GitHub/Obsidian callouts, wikilinks, responsive tables, and heading anchor links
+- **Reader tooling**: `⌘K` search modal, Table of Contents, Web Speech audio reader, QR code & share bar, PhotoSwipe image zoom, series navigation, and related posts
+- **SEO & social**: dynamic Satori + Resvg OG image generation with the `FG.` monogram, sitemap, `robots.txt`, `llms.txt`, and `llms-full.txt`
+- **Built-in QA**: automated WCAG, security headers/source, and Google Search indexability audits
 
-## Quick start
+## Quick Start
+
+Requires **Node.js `>=22.12.0`**.
 
 ```sh
 npm install
-npm run dev     # http://localhost:4321
-npm run build   # static site in dist/
+npm run dev       # http://localhost:4321
+npm run check     # astro sync + TypeScript check
+npm run build     # static site in dist/
+npm run preview   # preview dist/ locally
+npm run qa        # check + build + WCAG, security, and Google Search audits
 ```
 
-## Contact form via Formgong
+## Project Structure
 
-The form posts straight to `https://formgong.com/submit`; no backend, no PHP, no serverless function.
-
-
-1. Create a form at https://formgong.com/new and copy its access key.
-2. Open `src/content.json` and replace `fk_your_access_key` (under `form.access_key`) with that key. Every text of the page lives in the same file.
-3. The form sends `access_key`, `subject`, `botcheck`, `name`, `email`, `company`, `budget`, `message`. The page shows thanks only when Formgong answers `success: true`.
-
-Submissions arrive by email (and optionally Telegram, Slack or Discord). Formgong has a free plan: [create a free form](https://formgong.com/?utm_source=github&utm_medium=template&utm_campaign=contour-astro&utm_content=form-setup).
-
-## Deploy
-
-Build command: `npm run build` · Output directory: `dist`. Works on Netlify, Vercel, Cloudflare and any static host.
-
-## Files
-
-
-```
+```text
 public/
-  fonts/
-    geist-latin.woff2
-    geist-mono-latin.woff2
-    OFL-Geist.txt
-  img/  (7 files)
-  privacy/
-    index.html
-  site.css
-  site.js
+  fonts/          # Bundled Geist & Geist Mono WOFF2 + OFL license
+  favicon.svg     # FG. monogram favicon (synchronized with portfolio)
+  favicon.ico     # Multi-size favicon (16/32/48)
+  favicon-*.png   # PNG favicons (48, 96)
+  apple-touch-icon.png
+  web-app-manifest-*.png
+  site.webmanifest
+  _headers        # Cloudflare Pages caching & security headers
+  robots.txt
+  scatterleaf.js
+scripts/
+  audit-wcag.mjs
+  audit-security.mjs
+  audit-google-search.mjs
+  parse-lighthouse.mjs
+  sign-native-bindings.js
 src/
-  components/  (9 files)
-  layouts/
-    Base.astro
-  pages/
-    index.astro
-  content.json
-.gitignore
-astro.config.mjs
-LICENSE
-package.json
+  components/     # Header, Footer, TOC, SearchModal, Mermaid, AudioPlayer, etc.
+  config/site.ts  # Site metadata, URLs, theme defaults, and feature flags
+  content/blog/   # Folder-based bilingual Markdown articles
+  layouts/        # BaseLayout.astro
+  pages/          # Localized routes, tag archives, RSS, llms.txt, OG PNG routes
+  plugins/        # Rehype plugins (callouts, KaTeX, Mermaid, wikilinks, tables)
+  styles/         # global.css (Contour visual DNA tokens & reading typography)
+  utils/          # i18n, og, markdown, qrcode, speechReader, techIcons, url
 ```
 
-## Images
+## Branding & Configuration
 
-The project photos were generated for this template (FLUX image generation). The projects, clients and people are fictional. Replace them with your own before launch.
+- Primary site configuration lives in `src/config/site.ts` (`siteUrl`, `portfolioUrl`, feature flags, default theme/accent).
+- Brand mark (`FG.` SVG monogram with cobalt accent dot) is shared across `src/components/Header.astro`, `public/favicon.svg` (plus generated PNG/ICO assets), and `src/utils/og.ts`.
+- Web app manifest colors match the Contour palette: `theme_color: "#0e0e0d"`, `background_color: "#f4f4f0"`.
 
-## Fonts
+## Deployment
 
-Geist, Geist Mono: bundled as WOFF2 files (Latin and Latin Extended), no requests to Google Fonts. SIL Open Font License 1.1, the licence texts are next to the font files.
-
-MIT license.
-
-## Privacy page
-
-The form and the footer link to `/privacy/`, which is `public/privacy/index.html`. It is a neutral sample: put in who runs the site, a contact address and how long you keep messages before launch.
+- Build command: `npm run build`
+- Output directory: `dist`
+- Works on Cloudflare Workers/Pages (`wrangler.jsonc`), Netlify, Vercel, or any static host.
 
 ## License
 
-MIT © Formgong. Demo names, texts and photos are fictional sample content. Questions: support@formgong.com
+MIT © Muhammad Farel Al Ghozali. Visual DNA adapted from Contour (MIT © Formgong). Bundled fonts Geist & Geist Mono are licensed under SIL Open Font License 1.1 (`public/fonts/OFL-Geist.txt`).
