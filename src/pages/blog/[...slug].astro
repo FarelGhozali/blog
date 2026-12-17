@@ -1,0 +1,90 @@
+---
+import { getCollection } from 'astro:content';
+import { siteConfig } from '../../config/site';
+import {
+  DEFAULT_LANG,
+  groupPostsByTranslationKey,
+  localizedPath,
+  type Lang,
+} from '../../utils/i18n';
+
+interface Props {
+  enHref: string;
+  idHref: string;
+  defaultHref: string;
+}
+
+export async function getStaticPaths() {
+  const posts = await getCollection('blog', ({ data }) => !data.draft);
+  const byKey = groupPostsByTranslationKey(posts);
+
+  const routes = new Map<string, Props>();
+
+  for (const [translationKey, group] of byKey.entries()) {
+    const enSlug = group.en?.slug ?? group.id?.slug;
+    const idSlug = group.id?.slug ?? group.en?.slug;
+    if (!enSlug || !idSlug) continue;
+
+    const enHref = localizedPath('en', `/blog/${enSlug}`);
+    const idHref = localizedPath('id', `/blog/${idSlug}`);
+
+    const register = (candidateSlug: string | undefined, preferredDefaultLang: Lang) => {
+      if (!candidateSlug || routes.has(candidateSlug)) return;
+      routes.set(candidateSlug, {
+        enHref,
+        idHref,
+        defaultHref: preferredDefaultLang === 'id' ? idHref : enHref,
+      });
+    };
+
+    // If a slug belongs exclusively to ID or EN, default to that slug's own language
+    // unless overridden by the visitor's saved `preferred_lang`.
+    if (group.id?.slug && group.id.slug !== group.en?.slug) {
+      register(group.id.slug, 'id');
+    }
+    if (group.en?.slug && group.en.slug !== group.id?.slug) {
+      register(group.en.slug, 'en');
+    }
+    register(translationKey, DEFAULT_LANG);
+  }
+
+  return Array.from(routes.entries()).map(([slug, props]) => ({
+    params: { slug },
+    props,
+  }));
+}
+
+const { enHref, idHref, defaultHref } = Astro.props;
+const siteOrigin = Astro.site || siteConfig.siteUrl;
+---
+
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <title>Redirecting... | {siteConfig.title}</title>
+    <link rel="canonical" href={new URL(defaultHref, siteOrigin)} />
+    <meta http-equiv="refresh" content={`0;url=${defaultHref}`} />
+    <script is:inline define:vars={{ enHref, idHref, defaultHref }}>
+      (function () {
+        var target = defaultHref;
+        try {
+          var saved = localStorage.getItem('preferred_lang');
+          if (saved === 'id') target = idHref;
+          else if (saved === 'en') target = enHref;
+        } catch (e) {}
+        window.location.replace(target);
+      })();
+    </script>
+  </head>
+  <body>
+    <main>
+      <h1>Redirecting to Article</h1>
+      <p>
+        Redirecting to <a href={enHref}>English</a> / <a href={idHref}>Bahasa Indonesia</a>...
+      </p>
+    </main>
+  </body>
+</html>

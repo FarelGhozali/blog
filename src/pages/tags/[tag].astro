@@ -1,0 +1,51 @@
+---
+import { getCollection } from 'astro:content';
+import { siteConfig } from '../../config/site';
+import { DEFAULT_LANG, localizedPath } from '../../utils/i18n';
+
+export async function getStaticPaths() {
+  const posts = await getCollection('blog', ({ data }) => !data.draft);
+  const tags = Array.from(new Set(posts.flatMap((p) => p.data.tags || [])));
+  return tags.map((tag) => ({
+    params: { tag },
+    props: { tag },
+  }));
+}
+
+const { tag } = Astro.props as { tag: string };
+const enHref = localizedPath('en', `/tags/${tag}`);
+const idHref = localizedPath('id', `/tags/${tag}`);
+const defaultHref = localizedPath(DEFAULT_LANG, `/tags/${tag}`);
+const siteOrigin = Astro.site || siteConfig.siteUrl;
+---
+
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <title>Redirecting... | {siteConfig.title}</title>
+    <link rel="canonical" href={new URL(defaultHref, siteOrigin)} />
+    <meta http-equiv="refresh" content={`0;url=${defaultHref}`} />
+    <script is:inline define:vars={{ enHref, idHref, defaultHref }}>
+      (function () {
+        var target = defaultHref;
+        try {
+          var saved = localStorage.getItem('preferred_lang');
+          if (saved === 'id') target = idHref;
+          else if (saved === 'en') target = enHref;
+        } catch (e) {}
+        window.location.replace(target);
+      })();
+    </script>
+  </head>
+  <body>
+    <main>
+      <h1>Redirecting to #{tag}</h1>
+      <p>
+        Redirecting to <a href={enHref}>English</a> / <a href={idHref}>Bahasa Indonesia</a>...
+      </p>
+    </main>
+  </body>
+</html>

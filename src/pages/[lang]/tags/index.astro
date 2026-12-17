@@ -1,0 +1,100 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import { siteConfig } from '../../../config/site';
+import { getCollection } from 'astro:content';
+import {
+  LANGUAGES,
+  getLocalizedPosts,
+  localizedPath,
+  uiStrings,
+  type Lang,
+} from '../../../utils/i18n';
+
+export function getStaticPaths() {
+  return LANGUAGES.map((lang) => ({
+    params: { lang },
+    props: { lang },
+  }));
+}
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = uiStrings[lang];
+
+const rawPosts = await getCollection('blog', ({ data }) => !data.draft);
+const localizedPosts = getLocalizedPosts(rawPosts, lang);
+
+const tagCounts: Record<string, number> = {};
+localizedPosts.forEach((item) => {
+  item.entry.data.tags?.forEach((tag) => {
+    tagCounts[tag] = (tagCounts[tag] || 0) + 1;
+  });
+});
+
+const sortedTags = Object.entries(tagCounts).sort((a, b) => b[1] - a[1]);
+---
+
+<BaseLayout
+  title={`${t.tagBreadcrumb} | ${siteConfig.title}`}
+  description={t.tagsHeaderSubtitle}
+  lang={lang}
+  wide={true}
+>
+  <header class="tags-header">
+    <p class="note note--accent tags-eyebrow">{t.navTags} · {sortedTags.length}</p>
+    <h1 class="page-heading">{t.tagsHeaderTitle}</h1>
+    <p class="tags-subtitle">{t.tagsHeaderSubtitle}</p>
+  </header>
+
+  <section class="tags-section">
+    <div class="section-head">
+      <h2>{t.exploreByTopics}</h2>
+      <span class="note">{sortedTags.length}</span>
+    </div>
+
+    <div class="tags-cloud">
+      {sortedTags.map(([tag, count]) => (
+        <a href={localizedPath(lang, `/tags/${tag}`)} class="tag-pill">
+          <span>#{tag}</span>
+          <span class="tag-count">{count}</span>
+        </a>
+      ))}
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .tags-header {
+    margin-bottom: clamp(2rem, 4vw, 3rem);
+  }
+
+  .tags-eyebrow {
+    margin: 0 0 0.75rem;
+  }
+
+  .tags-subtitle {
+    margin: 0.85rem 0 0;
+    max-width: 60ch;
+    font-size: clamp(0.98rem, 0.95rem + 0.15vw, 1.08rem);
+    line-height: 1.6;
+    color: var(--muted);
+  }
+
+  .tags-section {
+    margin-top: 1.5rem;
+  }
+
+  .tags-cloud {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
+
+  .tag-count {
+    opacity: 0.7;
+    font-variant-numeric: tabular-nums;
+  }
+</style>

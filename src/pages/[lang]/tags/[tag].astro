@@ -1,0 +1,123 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import { siteConfig } from '../../../config/site';
+import ArticleCard from '../../../components/ArticleCard.astro';
+import { getCollection } from 'astro:content';
+import {
+  LANGUAGES,
+  getLocalizedPosts,
+  localizedPath,
+  uiStrings,
+  type Lang,
+} from '../../../utils/i18n';
+
+export async function getStaticPaths() {
+  const rawPosts = await getCollection('blog', ({ data }) => !data.draft);
+
+  const paths = [];
+  for (const lang of LANGUAGES) {
+    const localizedPosts = getLocalizedPosts(rawPosts, lang);
+    const uniqueTags = [
+      ...new Set(localizedPosts.flatMap((item) => item.entry.data.tags || [])),
+    ];
+
+    for (const tag of uniqueTags) {
+      const filteredPosts = localizedPosts.filter((item) =>
+        item.entry.data.tags?.includes(tag)
+      );
+
+      paths.push({
+        params: { lang, tag },
+        props: { posts: filteredPosts, tag, lang },
+      });
+    }
+  }
+
+  return paths;
+}
+
+const { posts, tag, lang } = Astro.props as {
+  posts: ReturnType<typeof getLocalizedPosts>;
+  tag: string;
+  lang: Lang;
+};
+
+const t = uiStrings[lang];
+const totalCount = posts.length;
+const unitLabel = totalCount === 1 ? t.articleSingular : t.articlePlural;
+const getReadingTime = (body?: string) =>
+  Math.max(1, Math.ceil((body ?? '').split(/\s+/).filter(Boolean).length / 200));
+---
+
+<BaseLayout
+  title={`#${tag} | ${siteConfig.title}`}
+  description={`${t.taggedWith} #${tag}`}
+  lang={lang}
+  wide={true}
+>
+  <header class="tag-header">
+    <nav class="note tag-breadcrumb" aria-label={t.tagBreadcrumb}>
+      <a href={localizedPath(lang, '/tags')} class="link">{t.tagBreadcrumb}</a>
+      <span aria-hidden="true">/</span>
+      <span class="note--accent">#{tag}</span>
+    </nav>
+    <h1 class="page-heading">{t.taggedWith} <span class="highlight">#{tag}</span></h1>
+    <p class="note tag-count">{totalCount} {unitLabel} {t.found}</p>
+  </header>
+
+  {posts.length > 0 && (
+    <section class="tag-section">
+      <div class="section-head">
+        <h2>{t.allArticles}</h2>
+        <span class="note">{totalCount}</span>
+      </div>
+
+      <ul class="ledger-list">
+        {posts.map((item) => (
+          <li>
+            <ArticleCard
+              title={item.entry.data.title}
+              description={item.entry.data.description}
+              pubDate={item.entry.data.pubDate}
+              slug={item.slug}
+              tags={item.entry.data.tags}
+              readingTime={getReadingTime(item.entry.body)}
+              lang={lang}
+              isFallback={item.isFallback}
+              series={item.entry.data.series}
+            />
+          </li>
+        ))}
+      </ul>
+    </section>
+  )}
+</BaseLayout>
+
+<style>
+  .tag-header {
+    margin-bottom: clamp(2rem, 4vw, 3rem);
+  }
+
+  .tag-breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin-bottom: 0.9rem;
+  }
+
+  .tag-breadcrumb a {
+    color: var(--accent-text);
+  }
+
+  .highlight {
+    color: var(--accent-text);
+  }
+
+  .tag-count {
+    margin: 0.85rem 0 0;
+  }
+
+  .tag-section {
+    margin-bottom: 2.5rem;
+  }
+</style>

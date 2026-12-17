@@ -1,25 +1,46 @@
 ---
-import Base from "../layouts/Base.astro";
-import SectionHeader from "../components/SectionHeader.astro";
-import SectionTop from "../components/SectionTop.astro";
-import SectionApproach from "../components/SectionApproach.astro";
-import SectionWork from "../components/SectionWork.astro";
-import SectionServices from "../components/SectionServices.astro";
-import SectionProcess from "../components/SectionProcess.astro";
-import SectionNotes from "../components/SectionNotes.astro";
-import SectionContact from "../components/SectionContact.astro";
-import SectionFooter from "../components/SectionFooter.astro";
+import { siteConfig } from '../config/site';
+import { DEFAULT_LANG, localizedPath } from '../utils/i18n';
+
+const enHref = localizedPath('en', '/');
+const idHref = localizedPath('id', '/');
+const defaultHref = localizedPath(DEFAULT_LANG, '/');
+const siteOrigin = Astro.site || siteConfig.siteUrl;
 ---
-<Base>
-<SectionHeader />
-<main id="main" tabindex="-1">
-<SectionTop />
-<SectionApproach />
-<SectionWork />
-<SectionServices />
-<SectionProcess />
-<SectionNotes />
-<SectionContact />
-</main>
-<SectionFooter />
-</Base>
+
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{siteConfig.title}</title>
+    <link rel="canonical" href={new URL(defaultHref, siteOrigin)} />
+    <link rel="alternate" hreflang="en" href={new URL(enHref, siteOrigin)} />
+    <link rel="alternate" hreflang="id" href={new URL(idHref, siteOrigin)} />
+    <link rel="alternate" hreflang="x-default" href={new URL(defaultHref, siteOrigin)} />
+    <meta name="robots" content="noindex" />
+    <meta http-equiv="refresh" content={`0;url=${defaultHref}`} />
+    <script is:inline define:vars={{ enHref, idHref, defaultHref }}>
+      (function () {
+        var target = defaultHref;
+        try {
+          var saved = localStorage.getItem('preferred_lang');
+          if (saved === 'id') target = idHref;
+          else if (saved === 'en') target = enHref;
+          else if (navigator.language && navigator.language.toLowerCase().startsWith('id')) {
+            target = idHref;
+          }
+        } catch (e) {}
+        window.location.replace(target);
+      })();
+    </script>
+  </head>
+  <body>
+    <main>
+      <h1>{siteConfig.title}</h1>
+      <p>
+        Redirecting to <a href={enHref}>English</a> / <a href={idHref}>Bahasa Indonesia</a>...
+      </p>
+    </main>
+  </body>
+</html>

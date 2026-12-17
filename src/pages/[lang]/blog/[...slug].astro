@@ -1,0 +1,647 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import RedirectPage from '../../../components/RedirectPage.astro';
+import TOC from '../../../components/TOC.astro';
+import ShareBar from '../../../components/ShareBar.astro';
+import CopyCode from '../../../components/CopyCode.astro';
+import Mermaid from '../../../components/Mermaid.astro';
+import AudioPlayer from '../../../components/AudioPlayer.astro';
+import StructuredData from '../../../components/StructuredData.astro';
+import Comments from '../../../components/Comments.astro';
+import ReadingProgress from '../../../components/ReadingProgress.astro';
+import HeadingAnchors from '../../../components/HeadingAnchors.astro';
+import RelatedPosts from '../../../components/RelatedPosts.astro';
+import SeriesNav from '../../../components/SeriesNav.astro';
+import { getCollection, render, type CollectionEntry } from 'astro:content';
+import { siteConfig } from '../../../config/site';
+import {
+  LANGUAGES,
+  LANGUAGE_META,
+  formatPostDate,
+  getLocalizedPosts,
+  groupPostsByTranslationKey,
+  localizedPath,
+  uiStrings,
+  type Lang,
+} from '../../../utils/i18n';
+
+interface AlternateLink {
+  lang: Lang;
+  href: string;
+}
+
+interface ArticlePageProps {
+  isRedirect: false;
+  post: CollectionEntry<'blog'>;
+  slug: string;
+  lang: Lang;
+  actualLang: Lang;
+  isFallback: boolean;
+  availableLangs: Lang[];
+  alternates: AlternateLink[];
+}
+
+interface RedirectPageProps {
+  isRedirect: true;
+  redirectTarget: string;
+  lang: Lang;
+}
+
+type Props = ArticlePageProps | RedirectPageProps;
+
+export async function getStaticPaths() {
+  const rawPosts = await getCollection('blog', ({ data }) => !data.draft);
+  const byKey = groupPostsByTranslationKey(rawPosts);
+
+  const paths: Array<{ params: { lang: Lang; slug: string }; props: Props }> = [];
+  const claimedPaths = new Set<string>();
+  const pendingAliases: Array<{
+    lang: Lang;
+    canonicalSlug: string;
+    candidates: Array<string | undefined>;
+  }> = [];
+
+  for (const [translationKey, group] of byKey.entries()) {
+    const availableLangs = LANGUAGES.filter((l) => Boolean(group[l]));
+    const alternates: AlternateLink[] = availableLangs.map((altLang) => ({
+      lang: altLang,
+      href: localizedPath(altLang, `/blog/${group[altLang]!.slug}`),
+    }));
+
+    for (const lang of LANGUAGES) {
+      const exact = group[lang];
+      const fallback = group.en ?? group.id;
+      const chosen = exact ?? fallback;
+      if (!chosen) continue;
+
+      const canonicalSlug = chosen.slug;
+      claimedPaths.add(`${lang}:${canonicalSlug}`);
+
+      paths.push({
+        params: { lang, slug: canonicalSlug },
+        props: {
+          isRedirect: false,
+          post: chosen.entry,
+          slug: canonicalSlug,
+          lang,
+          actualLang: chosen.lang,
+          isFallback: !exact,
+          availableLangs,
+          alternates,
+        },
+      });
+
+      pendingAliases.push({
+        lang,
+        canonicalSlug,
+        candidates: [translationKey, group.en?.slug, group.id?.slug],
+      });
+    }
+  }
+
+  for (const item of pendingAliases) {
+    for (const candidate of item.candidates) {
+      if (!candidate || candidate === item.canonicalSlug) continue;
+      const claimKey = `${item.lang}:${candidate}`;
+      if (claimedPaths.has(claimKey)) continue;
+      claimedPaths.add(claimKey);
+
+      paths.push({
+        params: { lang: item.lang, slug: candidate },
+        props: {
+          isRedirect: true,
+          redirectTarget: localizedPath(item.lang, `/blog/${item.canonicalSlug}`),
+          lang: item.lang,
+        },
+      });
+    }
+  }
+
+  return paths;
+}
+
+const props = Astro.props;
+const articleProps = props.isRedirect ? null : props;
+const lang = props.lang;
+const t = uiStrings[lang];
+
+const rendered = articleProps ? await render(articleProps.post) : null;
+const Content = rendered?.Content;
+const headings = rendered?.headings ?? [];
+
+const post = articleProps?.post;
+const slug = articleProps?.slug ?? '';
+const actualLang = articleProps?.actualLang ?? lang;
+const isFallback = articleProps?.isFallback ?? false;
+const availableLangs = articleProps?.availableLangs ?? [];
+const alternates = articleProps?.alternates ?? [];
+
+const formattedDate = post ? formatPostDate(post.data.pubDate, lang, 'long') : '';
+const formattedUpdatedDate = post?.data.updatedDate
+  ? formatPostDate(post.data.updatedDate, lang, 'long')
+  : null;
+
+const words = post ? (post.body ?? '').split(/\s+/).filter(Boolean).length : 0;
+const readingMin = Math.max(1, Math.ceil(words / 200));
+
+const rawPosts = articleProps ? await getCollection('blog', ({ data }) => !data.draft) : [];
+const allLocalizedPosts = articleProps ? getLocalizedPosts(rawPosts, lang) : [];
+const currentIndex = allLocalizedPosts.findIndex((p) => p.slug === slug);
+const prevPost = currentIndex >= 0 && currentIndex < allLocalizedPosts.length - 1 ? allLocalizedPosts[currentIndex + 1] : null;
+const nextPost = currentIndex > 0 ? allLocalizedPosts[currentIndex - 1] : null;
+
+const otherLangs = availableLangs.filter((l) => l !== lang);
+const currentUrl = post ? new URL(localizedPath(lang, `/blog/${slug}`), siteConfig.siteUrl).href : '';
+const ogImage = post ? (post.data.image ?? `/og/${lang}/${slug}.png`) : '';
+
+const breadcrumbs = post
+  ? [
+      { name: t.navHome, url: new URL(localizedPath(lang, '/'), siteConfig.siteUrl).href },
+      { name: t.navBlog, url: new URL(localizedPath(lang, '/blog'), siteConfig.siteUrl).href },
+      { name: post.data.title, url: currentUrl },
+    ]
+  : [];
+
+const faqs: Array<{ question: string; answer: string }> = [];
+if (post?.body) {
+  const faqSectionMatch = post.body.match(/^##\s+[^\n]*\bFAQ\b[^\n]*\n([\s\S]*?)(?=\n##\s+|$)/im);
+  if (faqSectionMatch) {
+    const faqBlock = faqSectionMatch[1];
+    const qaRegex = /^###\s+(.+?)\n([\s\S]*?)(?=\n###\s+|$)/gm;
+    let match: RegExpExecArray | null;
+    while ((match = qaRegex.exec(faqBlock)) !== null) {
+      const question = match[1].replace(/[`*_]/g, '').trim();
+      const answer = match[2]
+        .replace(/```[\s\S]*?```/g, '')
+        .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+        .replace(/[`*_>#-]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      if (question && answer) {
+        faqs.push({ question, answer });
+      }
+    }
+  }
+}
+
+const features = siteConfig.features ?? {};
+const showReadingProgress = features.readingProgress !== false;
+const showHeadingAnchors = features.headingAnchors !== false;
+const showReadingTime = features.readingTime !== false;
+const showTags = features.tags !== false;
+const showAudio = features.audioPlayer !== false;
+const showShare = features.socialShare !== false;
+const showRelatedPosts = features.relatedPosts !== false;
+const showSeriesNav = features.seriesNav !== false && Boolean(post?.data.series);
+const seriesPosts = showSeriesNav && post
+  ? allLocalizedPosts.filter((item) => item.entry.data.series === post.data.series)
+  : [];
+const showToc = features.tableOfContents !== false && headings.length > 0;
+---
+
+{props.isRedirect ? (
+  <RedirectPage lang={props.lang} target={props.redirectTarget} />
+) : post && Content && (
+  <BaseLayout
+    title={post.data.title}
+    description={post.data.description}
+    image={ogImage}
+    imageAlt={post.data.title}
+    wide={true}
+    lang={lang}
+    alternates={alternates}
+    ogType="article"
+    publishedTime={post.data.pubDate}
+    modifiedTime={post.data.updatedDate}
+    tags={post.data.tags}
+  >
+    <StructuredData
+      type="article"
+      title={post.data.title}
+      description={post.data.description}
+      datePublished={post.data.pubDate}
+      dateModified={post.data.updatedDate}
+      tags={post.data.tags}
+      url={currentUrl}
+      image={ogImage}
+      inLanguage={LANGUAGE_META[actualLang].locale}
+      wordCount={words}
+      breadcrumbs={breadcrumbs}
+      faqs={faqs}
+    />
+
+    <div class:list={['post-page-container', { 'no-sidebar': !showToc }]}>
+      <!-- Main Content Column -->
+      <div class="post-main">
+        <article class="post-article">
+          <header class="post-header">
+            <div class="post-meta">
+              <time datetime={post.data.pubDate.toISOString()}>{formattedDate}</time>
+              {formattedUpdatedDate && post.data.updatedDate && (
+                <>
+                  <span class="meta-dot">·</span>
+                  <span class="updated-date">
+                    {t.updatedOn}{' '}
+                    <time datetime={post.data.updatedDate.toISOString()}>{formattedUpdatedDate}</time>
+                  </span>
+                </>
+              )}
+              {showReadingTime && (
+                <>
+                  <span class="meta-dot">·</span>
+                  <span class="reading-time">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <circle cx="12" cy="12" r="10"></circle>
+                      <polyline points="12 6 12 12 16 14"></polyline>
+                    </svg>
+                    {readingMin} {t.minRead}
+                  </span>
+                </>
+              )}
+              {otherLangs.length > 0 && (
+                <>
+                  <span class="meta-dot">·</span>
+                  <span class="meta-translations">
+                    {otherLangs.map((altLang) => {
+                      const altHref = alternates.find((a) => a.lang === altLang)?.href ?? localizedPath(altLang, `/blog/${slug}`);
+                      return (
+                        <a
+                          href={altHref}
+                          class="translation-pill"
+                          hreflang={LANGUAGE_META[altLang].htmlLang}
+                        >
+                          🌐 {altLang === 'id' ? 'Baca dalam Bahasa Indonesia' : 'Read in English'}
+                        </a>
+                      );
+                    })}
+                  </span>
+                </>
+              )}
+              {showTags && post.data.tags && post.data.tags.length > 0 && (
+                <>
+                  <span class="meta-dot">·</span>
+                  <span class="meta-tags">
+                    {post.data.tags.map((tag: string) => (
+                      <a href={localizedPath(lang, `/tags/${tag}`)} class="tag">#{tag}</a>
+                    ))}
+                  </span>
+                </>
+              )}
+            </div>
+
+            <h1 class="post-title">{post.data.title}</h1>
+            <p class="post-description">{post.data.description}</p>
+
+            {isFallback && (
+              <div class="fallback-banner" role="note">
+                <span>ℹ️ {t.fallbackLanguageNotice}</span>
+                <a
+                  href={alternates.find((a) => a.lang === actualLang)?.href ?? localizedPath(actualLang, `/blog/${slug}`)}
+                  class="fallback-link"
+                >
+                  ({LANGUAGE_META[actualLang].label})
+                </a>
+              </div>
+            )}
+          </header>
+
+          {showSeriesNav && post.data.series && seriesPosts.length >= 2 && (
+            <SeriesNav
+              series={post.data.series}
+              posts={seriesPosts}
+              currentSlug={slug}
+              lang={lang}
+            />
+          )}
+
+          <!-- Accessible Audio Player (Text-to-Speech) -->
+          {showAudio && post.data.audio !== false && (
+            <AudioPlayer
+              selector=".post-content"
+              title={post.data.title}
+              label={t.listenToArticle}
+              lang={actualLang}
+            />
+          )}
+
+          {post.data.image && (
+            <figure class="post-cover">
+              <img src={post.data.image} alt={post.data.title} class="cover-img" />
+            </figure>
+          )}
+
+          {showToc && (
+            <div class="post-toc-mobile">
+              <TOC headings={headings} title={t.onThisPage} mode="mobile" />
+            </div>
+          )}
+
+          <div class="post-content" lang={LANGUAGE_META[actualLang].htmlLang}>
+            <Content />
+          </div>
+
+          {showShare && (
+            <ShareBar
+              title={post.data.title}
+              url={currentUrl}
+              description={post.data.description}
+              image={ogImage}
+              lang={lang}
+            />
+          )}
+
+          {showRelatedPosts && (
+            <RelatedPosts
+              currentSlug={slug}
+              currentTags={post.data.tags ?? []}
+              posts={allLocalizedPosts}
+              lang={lang}
+            />
+          )}
+
+          <!-- Prev / Next Navigation -->
+          <nav class="post-nav" aria-label="Post navigation">
+            {prevPost ? (
+              <a href={localizedPath(lang, `/blog/${prevPost.slug}`)} class="nav-card nav-prev">
+                <span class="nav-direction">{t.olderPost}</span>
+                <span class="nav-title">{prevPost.entry.data.title}</span>
+              </a>
+            ) : (
+              <div class="nav-spacer"></div>
+            )}
+            {nextPost ? (
+              <a href={localizedPath(lang, `/blog/${nextPost.slug}`)} class="nav-card nav-next">
+                <span class="nav-direction">{t.newerPost}</span>
+                <span class="nav-title">{nextPost.entry.data.title}</span>
+              </a>
+            ) : (
+              <div class="nav-spacer"></div>
+            )}
+          </nav>
+
+          <!-- Modular Comments Area -->
+          <Comments title={post.data.title} />
+        </article>
+      </div>
+
+      <!-- Sticky Sidebar Column (TOC) -->
+      {showToc && (
+        <aside class="post-sidebar" aria-label="Article Table of Contents">
+          <TOC headings={headings} title={t.onThisPage} />
+        </aside>
+      )}
+    </div>
+
+    {showReadingProgress && <ReadingProgress />}
+    {showHeadingAnchors && <HeadingAnchors lang={lang} />}
+    <CopyCode />
+    <Mermaid />
+  </BaseLayout>
+)}
+
+<style>
+  .post-page-container {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 240px;
+    gap: clamp(2rem, 4vw, 3.5rem);
+    align-items: start;
+    padding-top: 0.5rem;
+  }
+
+  .post-page-container.no-sidebar {
+    grid-template-columns: 1fr;
+    max-width: 78ch;
+    margin: 0 auto;
+  }
+
+  .post-toc-mobile {
+    display: none;
+  }
+
+  @media (max-width: 900px) {
+    .post-page-container {
+      grid-template-columns: 1fr;
+      gap: 2rem;
+    }
+    .post-sidebar {
+      display: none;
+    }
+    .post-toc-mobile {
+      display: block;
+    }
+  }
+
+  .post-main,
+  .post-article {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .post-sidebar {
+    position: relative;
+    height: 100%;
+  }
+
+  .post-header {
+    margin-bottom: 2rem;
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid var(--line-strong);
+  }
+
+  .post-meta {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem 0.65rem;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--muted);
+    margin-bottom: 0.9rem;
+    flex-wrap: wrap;
+  }
+
+  .meta-dot {
+    color: var(--muted);
+    opacity: 0.5;
+  }
+
+  .updated-date,
+  .reading-time {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+
+  .meta-translations {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+
+  .translation-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    font-weight: 500;
+    color: var(--accent-text);
+    background-color: var(--bg-surface);
+    border: 1px solid var(--line-strong);
+    padding: 0.14rem 0.6rem;
+    border-radius: 999px;
+    text-decoration: none;
+    transition: border-color var(--dur-1) var(--ease-out), background-color var(--dur-1) var(--ease-out);
+  }
+
+  .translation-pill:hover {
+    border-color: var(--accent-text);
+    background-color: var(--bg-raised);
+  }
+
+  .fallback-banner {
+    margin-top: 1.15rem;
+    padding: 0.7rem 0.95rem;
+    border-radius: 4px;
+    background-color: var(--bg-surface);
+    border: 1px solid var(--line-strong);
+    border-left: 3px solid var(--accent);
+    font-size: 0.86rem;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    flex-wrap: wrap;
+  }
+
+  .fallback-link {
+    color: var(--accent-text);
+    font-weight: 500;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  .meta-tags {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    flex-wrap: wrap;
+  }
+
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    color: var(--accent-text);
+    font-family: var(--font-mono);
+    font-weight: 500;
+    font-size: 0.74rem;
+    text-decoration: none;
+    padding: 0.12rem 0.45rem;
+    border-radius: 3px;
+    background-color: var(--bg-surface);
+    border: 1px solid var(--line);
+    transition: border-color var(--dur-1) var(--ease-out), background-color var(--dur-1) var(--ease-out), color var(--dur-1) var(--ease-out);
+  }
+
+  .tag:hover {
+    color: var(--ink);
+    background-color: var(--bg-raised);
+    border-color: var(--accent-text);
+  }
+
+  .post-title {
+    margin: 0 0 0.85rem;
+    font-size: var(--step-3);
+    font-weight: 500;
+    line-height: 1.12;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+    color: var(--ink);
+  }
+
+  .post-description {
+    font-size: clamp(1rem, 0.96rem + 0.2vw, 1.12rem);
+    color: var(--muted);
+    margin: 0;
+    max-width: 68ch;
+    line-height: 1.62;
+  }
+
+  .post-cover {
+    margin: 1.75rem 0;
+  }
+
+  .cover-img {
+    width: 100%;
+    border-radius: 4px;
+    border: 1px solid var(--line);
+    background: var(--bg-surface);
+    display: block;
+  }
+
+  .post-content {
+    min-width: 0;
+    max-width: var(--measure);
+  }
+
+  .post-nav {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.85rem;
+    margin-top: 2.75rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--line-strong);
+  }
+
+  .nav-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    padding: 1rem;
+    border: 1px solid var(--line-strong);
+    border-radius: 4px;
+    background-color: var(--bg-surface);
+    text-decoration: none;
+    transition: border-color var(--dur-1) var(--ease-out), background-color var(--dur-1) var(--ease-out);
+  }
+
+  .nav-card:hover {
+    border-color: var(--accent);
+    background-color: var(--bg-raised);
+  }
+
+  .nav-next {
+    text-align: right;
+    align-items: flex-end;
+  }
+
+  .nav-direction {
+    font-size: 0.72rem;
+    font-family: var(--font-mono);
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .nav-title {
+    font-size: 0.94rem;
+    color: var(--ink);
+    font-weight: 500;
+    line-height: 1.4;
+    transition: color var(--dur-1) var(--ease-out);
+  }
+
+  .nav-card:hover .nav-title {
+    color: var(--accent-text);
+  }
+
+  .nav-spacer {
+    display: block;
+  }
+
+  @media (max-width: 600px) {
+    .post-nav {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

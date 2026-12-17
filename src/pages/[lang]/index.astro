@@ -1,0 +1,158 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ArticleCard from '../../components/ArticleCard.astro';
+import { getCollection } from 'astro:content';
+import { siteConfig } from '../../config/site';
+import {
+  LANGUAGES,
+  getLocalizedPosts,
+  localizedPath,
+  uiStrings,
+  type Lang,
+} from '../../utils/i18n';
+
+export function getStaticPaths() {
+  return LANGUAGES.map((lang) => ({
+    params: { lang },
+    props: { lang },
+  }));
+}
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = uiStrings[lang];
+
+const rawPosts = await getCollection('blog', ({ data }) => !data.draft);
+const allPosts = getLocalizedPosts(rawPosts, lang);
+const recentPosts = allPosts.slice(0, 4);
+
+const getReadingTime = (body?: string) =>
+  Math.max(1, Math.ceil((body ?? '').split(/\s+/).filter(Boolean).length / 200));
+
+// Aggregate tags with counts
+const tagsMap = new Map<string, number>();
+for (const item of allPosts) {
+  for (const tag of item.entry.data.tags || []) {
+    tagsMap.set(tag, (tagsMap.get(tag) ?? 0) + 1);
+  }
+}
+const topTags = [...tagsMap.entries()].sort((a, b) => b[1] - a[1]);
+---
+
+<BaseLayout lang={lang} description={t.heroSubtitle} wide={true}>
+  <section class="hero">
+    <p class="note note--accent hero__eyebrow">
+      {siteConfig.title} · {lang.toUpperCase()}
+    </p>
+    <h1 class="display-title hero__title">
+      {t.heroTitle}
+    </h1>
+    <p class="hero__subtitle">
+      {t.heroSubtitle}
+    </p>
+    <div class="hero__actions">
+      <a href={localizedPath(lang, '/blog')} class="btn">{t.readArticles}</a>
+      {siteConfig.features?.tags !== false && topTags.length > 0 && (
+        <a href={localizedPath(lang, '/tags')} class="btn btn--ghost">{t.allTags}</a>
+      )}
+    </div>
+  </section>
+
+  <!-- Latest Notes -->
+  <section class="home-section">
+    <div class="section-head">
+      <h2>{t.latestArticles}</h2>
+      <a href={localizedPath(lang, '/blog')} class="note link">
+        {t.viewAll} ({allPosts.length}) →
+      </a>
+    </div>
+
+    <ul class="ledger-list">
+      {recentPosts.map((item) => (
+        <li>
+          <ArticleCard
+            title={item.entry.data.title}
+            description={item.entry.data.description}
+            pubDate={item.entry.data.pubDate}
+            slug={item.slug}
+            tags={item.entry.data.tags}
+            readingTime={getReadingTime(item.entry.body)}
+            lang={lang}
+            isFallback={item.isFallback}
+            series={item.entry.data.series}
+          />
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <!-- Explore by Topics / Tags Cloud -->
+  {siteConfig.features?.tags !== false && topTags.length > 0 && (
+    <section class="home-section">
+      <div class="section-head">
+        <h2>{t.exploreByTopics}</h2>
+        <a href={localizedPath(lang, '/tags')} class="note link">
+          {t.allTags} ({topTags.length}) →
+        </a>
+      </div>
+
+      <div class="tags-cloud">
+        {topTags.map(([tag, count]) => (
+          <a href={localizedPath(lang, `/tags/${tag}`)} class="tag-pill">
+            <span>#{tag}</span>
+            <span class="tag-count">{count}</span>
+          </a>
+        ))}
+      </div>
+    </section>
+  )}
+</BaseLayout>
+
+<style>
+  .hero {
+    padding: clamp(2rem, 5vw, 4rem) 0 clamp(2.25rem, 4.5vw, 3.5rem);
+    margin-bottom: clamp(2rem, 4vw, 3rem);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .hero__eyebrow {
+    margin: 0 0 1rem;
+  }
+
+  .hero__title {
+    max-width: 18ch;
+    margin-bottom: 1.1rem;
+  }
+
+  .hero__subtitle {
+    margin: 0 0 2rem;
+    max-width: 60ch;
+    font-size: clamp(1rem, 0.96rem + 0.25vw, 1.16rem);
+    line-height: 1.62;
+    color: var(--muted);
+  }
+
+  .hero__actions {
+    display: flex;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+  }
+
+  .home-section {
+    margin-top: clamp(2.5rem, 5vw, 3.75rem);
+  }
+
+  .tags-cloud {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+  }
+
+  .tag-count {
+    opacity: 0.7;
+    font-variant-numeric: tabular-nums;
+  }
+</style>
