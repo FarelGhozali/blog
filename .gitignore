@@ -8,3 +8,4 @@ out/
 .svelte-kit/
 .astro/
 _site/
+.serena/
