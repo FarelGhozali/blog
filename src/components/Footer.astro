@@ -1,0 +1,253 @@
+---
+import { siteConfig } from '../config/site';
+import { withBase } from '../utils/url';
+import { getCollection } from 'astro:content';
+import {
+  DEFAULT_LANG,
+  getLangFromPath,
+  getLocalizedPosts,
+  localizedPath,
+  uiStrings,
+  type Lang,
+} from '../utils/i18n';
+
+interface Props {
+  lang?: Lang;
+}
+
+const { lang = getLangFromPath(Astro.url.pathname) ?? DEFAULT_LANG } = Astro.props;
+const t = uiStrings[lang];
+const isId = lang === 'id';
+const currentYear = new Date().getFullYear();
+
+const rawPosts = await getCollection('blog', ({ data }) => !data.draft);
+const postCount = getLocalizedPosts(rawPosts, lang).length;
+
+const rssLangHref = withBase(`/${lang}/rss.xml`);
+const rssRootHref = withBase('/rss.xml');
+const llmsHref = withBase('/llms.txt');
+const llmsFullHref = withBase('/llms-full.txt');
+---
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-top grid-12">
+      <div class="footer-claim-col">
+        <p class="footer-claim">
+          {isId
+            ? 'Catatan teknis tentang sistem, Linux, dan rekayasa perangkat lunak.'
+            : 'Technical field notes on systems, Linux, and software engineering.'}
+        </p>
+        <p class="note footer-copy">
+          © {currentYear} {siteConfig.author}
+        </p>
+      </div>
+
+      <div class="footer-col">
+        <p class="note note--ink">{isId ? 'INDEKS' : 'INDEX'}</p>
+        <ul>
+          <li><a class="link" href={localizedPath(lang, '/')}>{t.navHome}</a></li>
+          <li><a class="link" href={localizedPath(lang, '/blog')}>{t.navBlog}</a></li>
+          <li><a class="link" href={localizedPath(lang, '/tags')}>{t.navTags}</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <p class="note note--ink">{isId ? 'FEED & AI' : 'FEEDS & AI'}</p>
+        <ul>
+          <li><a class="link" href={rssLangHref}>RSS ({lang.toUpperCase()})</a></li>
+          <li><a class="link" href={rssRootHref}>RSS (Root)</a></li>
+          <li><a class="link" href={llmsHref}>llms.txt</a></li>
+          <li><a class="link" href={llmsFullHref}>llms-full.txt</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <p class="note note--ink">{isId ? 'TERHUBUNG' : 'CONNECT'}</p>
+        <ul>
+          <li>
+            <a class="link" href={siteConfig.portfolioUrl} target="_blank" rel="noopener noreferrer">
+              Portfolio ↗
+            </a>
+          </li>
+          {siteConfig.socialLinks.github && (
+            <li>
+              <a class="link" href={siteConfig.socialLinks.github} target="_blank" rel="noopener noreferrer">
+                GitHub ↗
+              </a>
+            </li>
+          )}
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer-sign">
+      <span class="footer-mark" aria-hidden="true">{siteConfig.title}<span class="footer-mark__dot">.</span></span>
+
+      <!-- Contour Title Block Metadata -->
+      <dl class="title-block">
+        <div class="title-block__cell">
+          <dt class="note">{isId ? 'ARTIKEL' : 'NOTES'}</dt>
+          <dd class="title-block__val">{String(postCount).padStart(2, '0')}</dd>
+        </div>
+        <div class="title-block__cell">
+          <dt class="note">{isId ? 'BAHASA' : 'LANG'}</dt>
+          <dd class="title-block__val">{lang.toUpperCase()}</dd>
+        </div>
+        <div class="title-block__cell">
+          <dt class="note">SPEC</dt>
+          <dd class="title-block__val">SSG</dd>
+        </div>
+      </dl>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    margin-top: auto;
+    padding-top: clamp(3.5rem, 7vw, 6rem);
+    padding-bottom: 1.75rem;
+    border-top: 1px solid var(--line-strong);
+    background: var(--bg);
+  }
+
+  .footer-top {
+    row-gap: 2rem;
+    padding-bottom: clamp(2.5rem, 5vw, 4rem);
+  }
+
+  .footer-claim-col {
+    grid-column: 1 / span 6;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 1.25rem;
+  }
+
+  .footer-claim {
+    margin: 0;
+    max-width: 28ch;
+    font-size: var(--step-1);
+    font-weight: 500;
+    line-height: 1.3;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+  }
+
+  .footer-copy {
+    margin: 0;
+  }
+
+  .footer-col {
+    grid-column: span 2;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .footer-col p {
+    margin: 0;
+  }
+
+  .footer-col ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    font-size: 0.9rem;
+    color: var(--muted);
+  }
+
+  .footer-sign {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 1.5rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--line);
+  }
+
+  .footer-mark {
+    font-size: clamp(2.3rem, 6.2vw, 5.2rem);
+    font-weight: 500;
+    line-height: 0.92;
+    letter-spacing: -0.055em;
+    color: var(--ink);
+  }
+
+  .footer-mark__dot {
+    color: var(--accent-text);
+  }
+
+  .title-block {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+    margin: 0;
+    border: 1px solid var(--line-strong);
+    background: var(--bg-surface);
+  }
+
+  .title-block::before,
+  .title-block::after {
+    content: "";
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    border: solid var(--accent);
+    pointer-events: none;
+  }
+
+  .title-block::before {
+    border-width: 1px 0 0 1px;
+    top: -4px;
+    left: -4px;
+  }
+
+  .title-block::after {
+    border-width: 0 1px 1px 0;
+    bottom: -4px;
+    right: -4px;
+  }
+
+  .title-block__cell {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 0.55rem 0.9rem 0.65rem;
+  }
+
+  .title-block__cell + .title-block__cell {
+    border-left: 1px solid var(--line-strong);
+  }
+
+  .title-block__val {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 1.25rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.1;
+    color: var(--ink);
+  }
+
+  @media (max-width: 860px) {
+    .footer-claim-col {
+      grid-column: 1 / -1;
+    }
+    .footer-col {
+      grid-column: span 4;
+    }
+  }
+
+  @media (max-width: 560px) {
+    .footer-col {
+      grid-column: span 6;
+    }
+  }
+</style>

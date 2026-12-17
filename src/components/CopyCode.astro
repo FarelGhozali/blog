@@ -1,0 +1,155 @@
+---
+// Wraps <pre> blocks in a Contour hairline frame with monospace language header & Copy button
+---
+
+<script>
+  const COPY_ICON = `<svg class="copy-svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg>`;
+  const CHECK_ICON = `<svg class="copy-svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+
+  function detectLanguage(pre: HTMLPreElement): string {
+    const dataLang = pre.getAttribute('data-language') || pre.dataset.language;
+    if (dataLang) return dataLang.toLowerCase();
+    const code = pre.querySelector('code');
+    const langClass = Array.from(code?.classList ?? []).find((c) => c.startsWith('language-'));
+    return langClass ? langClass.replace('language-', '').toLowerCase() : 'text';
+  }
+
+  function setupCodeCopyButtons() {
+    const isId = document.documentElement.lang?.toLowerCase().startsWith('id');
+    const copyText = isId ? 'Salin' : 'Copy';
+    const copiedText = isId ? 'Tersalin!' : 'Copied!';
+    const copyAria = isId ? 'Salin kode ke papan klip' : 'Copy code to clipboard';
+
+    document.querySelectorAll<HTMLPreElement>('pre').forEach((pre) => {
+      if (pre.closest('.code-block-wrapper') || pre.closest('.mermaid-wrapper')) return;
+      const parent = pre.parentNode;
+      if (!parent) return;
+
+      const wrapper = document.createElement('div');
+      wrapper.className = 'code-block-wrapper';
+
+      const header = document.createElement('div');
+      header.className = 'code-block-header';
+
+      const langBadge = document.createElement('span');
+      langBadge.className = 'code-block-lang';
+      langBadge.textContent = detectLanguage(pre);
+
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'code-copy-btn';
+      button.setAttribute('aria-label', copyAria);
+      button.innerHTML = `${COPY_ICON}<span class="copy-label">${copyText}</span>`;
+
+      let resetTimer: number | undefined;
+
+      button.addEventListener('click', async () => {
+        const code = pre.querySelector('code');
+        const textToCopy = (code ? code.innerText : pre.innerText).replace(/\n$/, '');
+        try {
+          if (navigator.clipboard?.writeText) {
+            await navigator.clipboard.writeText(textToCopy);
+          } else {
+            const ta = document.createElement('textarea');
+            ta.value = textToCopy;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+          }
+          button.classList.add('copied');
+          button.setAttribute('aria-label', copiedText);
+          button.innerHTML = `${CHECK_ICON}<span class="copy-label">${copiedText}</span>`;
+          window.clearTimeout(resetTimer);
+          resetTimer = window.setTimeout(() => {
+            button.classList.remove('copied');
+            button.setAttribute('aria-label', copyAria);
+            button.innerHTML = `${COPY_ICON}<span class="copy-label">${copyText}</span>`;
+          }, 2000);
+        } catch {
+          // ignore clipboard failures
+        }
+      });
+
+      header.appendChild(langBadge);
+      header.appendChild(button);
+      parent.insertBefore(wrapper, pre);
+      wrapper.appendChild(header);
+      wrapper.appendChild(pre);
+    });
+  }
+
+  setupCodeCopyButtons();
+  document.addEventListener('astro:after-swap', setupCodeCopyButtons);
+</script>
+
+<style is:global>
+  .code-block-wrapper {
+    margin: 1.65rem 0;
+    border: 1px solid var(--code-border);
+    border-radius: 4px;
+    background-color: var(--code-bg);
+    overflow: hidden;
+  }
+
+  .code-block-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.42rem 0.65rem 0.42rem 1rem;
+    background-color: var(--code-header-bg);
+    border-bottom: 1px solid var(--code-border);
+  }
+
+  .code-block-lang {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+    user-select: none;
+  }
+
+  .code-block-wrapper pre {
+    margin: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    padding: 0.95rem 1.15rem !important;
+    background-color: var(--code-bg) !important;
+  }
+
+  .code-copy-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 26px;
+    padding: 0.2rem 0.58rem;
+    border-radius: 3px;
+    border: 1px solid var(--line-strong);
+    background-color: transparent;
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    line-height: 1;
+    transition: background-color var(--dur-1) var(--ease-out), border-color var(--dur-1) var(--ease-out), color var(--dur-1) var(--ease-out);
+    user-select: none;
+  }
+
+  .code-copy-btn:hover {
+    background-color: var(--ink);
+    border-color: var(--ink);
+    color: var(--bg);
+  }
+
+  .code-copy-btn.copied {
+    background-color: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-ink);
+  }
+</style>

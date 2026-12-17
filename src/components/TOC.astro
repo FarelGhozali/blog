@@ -1,0 +1,238 @@
+---
+export interface Props {
+  headings: { depth: number; slug: string; text: string }[];
+  title?: string;
+  mode?: 'desktop' | 'mobile';
+}
+
+const { headings, title = 'On This Page', mode = 'desktop' } = Astro.props;
+const filtered = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
+const cleanText = (text: string) => text.replace(/\s*#$/, '').trim();
+---
+
+{filtered.length > 0 && mode === 'mobile' && (
+  <details class="toc-mobile">
+    <summary class="toc-mobile__summary">
+      <span class="note note--ink">{title}</span>
+      <span class="note toc-mobile__count">({filtered.length})</span>
+    </summary>
+    <nav class="toc-mobile__nav" aria-label={title}>
+      <ol class="toc-list">
+        {filtered.map((h) => (
+          <li class={`toc-item depth-${h.depth}`}>
+            <a href={`#${h.slug}`} class="toc-link">
+              <span>{cleanText(h.text)}</span>
+            </a>
+          </li>
+        ))}
+      </ol>
+    </nav>
+  </details>
+)}
+
+{filtered.length > 0 && mode === 'desktop' && (
+  <nav class="toc toc-desktop" aria-label={title} data-toc-spy>
+    <div class="toc-title note note--ink">{title}</div>
+    <ol class="toc-list">
+      {filtered.map((h) => (
+        <li class={`toc-item depth-${h.depth}`}>
+          <a href={`#${h.slug}`} class="toc-link" data-toc-link={h.slug}>
+            <span>{cleanText(h.text)}</span>
+          </a>
+        </li>
+      ))}
+    </ol>
+  </nav>
+)}
+
+<script>
+  function setupTocScrollSpy() {
+    const tocNav = document.querySelector<HTMLElement>('[data-toc-spy]');
+    if (!tocNav) return;
+
+    const links = Array.from(tocNav.querySelectorAll<HTMLAnchorElement>('[data-toc-link]'));
+    if (links.length === 0) return;
+
+    const headingMap = new Map<string, HTMLAnchorElement>();
+    const targets: HTMLElement[] = [];
+
+    links.forEach((link) => {
+      const slug = link.dataset.tocLink;
+      if (!slug) return;
+      const heading = document.getElementById(slug);
+      if (heading) {
+        headingMap.set(slug, link);
+        targets.push(heading);
+      }
+    });
+
+    if (targets.length === 0) return;
+
+    const setActive = (id: string) => {
+      links.forEach((link) => {
+        const active = link.dataset.tocLink === id;
+        link.classList.toggle('is-active', active);
+        if (active) {
+          link.setAttribute('aria-current', 'location');
+        } else {
+          link.removeAttribute('aria-current');
+        }
+      });
+    };
+
+    setActive(targets[0].id);
+
+    const visibleIds = new Set<string>();
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            visibleIds.add(entry.target.id);
+          } else {
+            visibleIds.delete(entry.target.id);
+          }
+        });
+
+        const firstVisible = targets.find((t) => visibleIds.has(t.id));
+        if (firstVisible) {
+          setActive(firstVisible.id);
+          return;
+        }
+
+        // Fallback: highlight last heading scrolled above viewport threshold
+        let fallback = targets[0];
+        for (const t of targets) {
+          if (t.getBoundingClientRect().top <= 140) {
+            fallback = t;
+          } else {
+            break;
+          }
+        }
+        setActive(fallback.id);
+      },
+      { rootMargin: '-88px 0px -65% 0px', threshold: [0, 1] }
+    );
+
+    targets.forEach((el) => observer.observe(el));
+
+    // Close mobile TOC after jumping
+    document.querySelectorAll<HTMLAnchorElement>('.toc-mobile a').forEach((a) => {
+      a.addEventListener('click', () => {
+        const details = a.closest('details');
+        if (details) details.open = false;
+      });
+    });
+  }
+
+  setupTocScrollSpy();
+  document.addEventListener('astro:after-swap', setupTocScrollSpy);
+</script>
+
+<style>
+  .toc-desktop {
+    position: sticky;
+    top: calc(var(--header-h) + 2rem);
+    max-height: calc(100vh - var(--header-h) - 3.5rem);
+    overflow-y: auto;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--line-strong);
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-strong) transparent;
+  }
+
+  .toc-title {
+    margin-bottom: 0.75rem;
+    padding-left: 0.75rem;
+  }
+
+  .toc-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-left: 1px solid var(--line);
+  }
+
+  .toc-item {
+    margin: 0;
+  }
+
+  .toc-link {
+    display: block;
+    margin-left: -1px;
+    padding: 0.32rem 0 0.32rem 0.75rem;
+    border-left: 2px solid transparent;
+    font-size: 0.82rem;
+    line-height: 1.42;
+    color: var(--muted);
+    transition: color var(--dur-1) var(--ease-out), border-color var(--dur-1) var(--ease-out);
+  }
+
+  .toc-item.depth-3 .toc-link {
+    padding-left: 1.4rem;
+    font-size: 0.78rem;
+  }
+
+  .toc-link:hover {
+    color: var(--ink);
+  }
+
+  .toc-link.is-active {
+    color: var(--accent-text);
+    border-left-color: var(--accent-text);
+    font-weight: 500;
+  }
+
+  /* Mobile Collapsible Drawer */
+  .toc-mobile {
+    margin: 1.5rem 0;
+    border: 1px solid var(--line-strong);
+    background: var(--bg-surface);
+  }
+
+  .toc-mobile__summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.75rem 1rem;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .toc-mobile__summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .toc-mobile__summary::after {
+    content: "+";
+    font-family: var(--font-mono);
+    font-size: 1rem;
+    color: var(--accent-text);
+    margin-left: 0.5rem;
+  }
+
+  .toc-mobile[open] .toc-mobile__summary::after {
+    content: "−";
+  }
+
+  .toc-mobile__count {
+    margin-left: auto;
+  }
+
+  .toc-mobile__nav {
+    border-top: 1px solid var(--line);
+    padding: 0.65rem 1rem 0.85rem;
+  }
+
+  .toc-mobile .toc-list {
+    border-left: 0;
+  }
+
+  .toc-mobile .toc-link {
+    border-left: 0;
+    padding-left: 0;
+  }
+
+  .toc-mobile .toc-item.depth-3 .toc-link {
+    padding-left: 1rem;
+  }
+</style>

@@ -1,0 +1,1061 @@
+---
+import { siteConfig } from '../config/site';
+import { withBase } from '../utils/url';
+import { DEFAULT_LANG, getLangFromPath, uiStrings, type Lang } from '../utils/i18n';
+import { renderQrSvg } from '../utils/qrcode';
+
+interface Props {
+  title?: string;
+  url?: string;
+  description?: string;
+  image?: string;
+  lang?: Lang;
+}
+
+const {
+  title = 'Article',
+  url = '',
+  description = '',
+  image = '/og-image.png',
+  lang = getLangFromPath(Astro.url.pathname) ?? DEFAULT_LANG,
+} = Astro.props;
+
+const t = uiStrings[lang];
+const resolvedPreviewImage = withBase(image);
+const discordCopiedLabel = lang === 'id' ? 'Tersalin untuk Discord!' : 'Copied for Discord!';
+const showQrCode = siteConfig.features?.qrCode !== false;
+
+const qrAriaLabel = `${t.qrCodeAlt}: ${title}`;
+const initialQrSvg =
+  showQrCode && url ? renderQrSvg(url, { sizePx: 176, ariaLabel: qrAriaLabel }) : '';
+const urlSlug =
+  url
+    .replace(/\/+$/, '')
+    .split('/')
+    .filter(Boolean)
+    .pop() || 'article';
+const qrFilenameBase = `qr-${urlSlug.replace(/[^a-z0-9-_]/gi, '-').toLowerCase()}`;
+
+const shareTitle = encodeURIComponent(title);
+const shareUrl = encodeURIComponent(url);
+
+const socialLinks = [
+  {
+    name: 'LinkedIn',
+    href: `https://www.linkedin.com/sharing/share-offsite/?url=${shareUrl}`,
+    title: 'Share on LinkedIn',
+    icon: 'linkedin'
+  },
+  {
+    name: 'X (Twitter)',
+    href: `https://twitter.com/intent/tweet?url=${shareUrl}&text=${shareTitle}`,
+    title: 'Share on X',
+    icon: 'x'
+  },
+  {
+    name: 'WhatsApp',
+    href: `https://api.whatsapp.com/send?text=${shareTitle}%20${shareUrl}`,
+    title: 'Share on WhatsApp',
+    icon: 'whatsapp'
+  },
+  {
+    name: 'Telegram',
+    href: `https://t.me/share/url?url=${shareUrl}&text=${shareTitle}`,
+    title: 'Share on Telegram',
+    icon: 'telegram'
+  },
+  {
+    name: 'Facebook',
+    href: `https://www.facebook.com/sharer/sharer.php?u=${shareUrl}`,
+    title: 'Share on Facebook',
+    icon: 'facebook'
+  },
+  {
+    name: 'Email',
+    href: `mailto:?subject=${shareTitle}&body=${shareTitle}%0A%0A${shareUrl}`,
+    title: 'Share via Email',
+    icon: 'email'
+  }
+];
+---
+
+<div class="share-bar" aria-label={t.shareArticle}>
+  <div class="share-buttons">
+    <!-- Interactive Share Button -->
+    <button
+      type="button"
+      class="share-btn share-trigger-btn"
+      id="open-share-modal"
+      title={t.shareArticle}
+      aria-label={t.shareArticle}
+      aria-haspopup="dialog"
+      data-url={url}
+      data-title={title}
+      data-desc={description}
+    >
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path>
+        <polyline points="16 6 12 2 8 6"></polyline>
+        <line x1="12" y1="2" x2="12" y2="15"></line>
+      </svg>
+      <span class="share-trigger-text">{t.shareButton}</span>
+    </button>
+  </div>
+</div>
+
+<!-- Share Modal Overlay -->
+<dialog id="share-modal-backdrop" class="share-backdrop" closedby="any" aria-labelledby="share-modal-title">
+  <div class="share-dialog" id="share-modal-dialog">
+    <!-- Header -->
+    <div class="share-dialog-header">
+      <div class="share-header-left">
+        <svg class="share-header-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path>
+          <polyline points="16 6 12 2 8 6"></polyline>
+          <line x1="12" y1="2" x2="12" y2="15"></line>
+        </svg>
+        <h3 id="share-modal-title" class="share-dialog-title">{t.shareArticle}</h3>
+      </div>
+      <button id="share-modal-close" class="share-close-btn" type="button" aria-label="Close share dialog (Esc)" title="Close (Esc)">
+        <kbd class="kbd-esc">ESC</kbd>
+      </button>
+    </div>
+
+    <!-- Body -->
+    <div class="share-dialog-body">
+      <!-- Compact Social Embed Preview Card -->
+      <div class="share-preview-card">
+        <div class="preview-og-frame">
+          <img
+            src={resolvedPreviewImage}
+            alt={title}
+            class="preview-og-img"
+            width="1200"
+            height="630"
+            loading="lazy"
+          />
+        </div>
+        <div class="preview-card-footer">
+          <div class="preview-site-brand">
+            <span class="preview-brand-badge" aria-hidden="true">;</span>
+            <span class="preview-brand-name">{siteConfig.title}</span>
+          </div>
+          <span class="preview-pill">OG Embed</span>
+        </div>
+      </div>
+
+      <!-- Canonical URL Field with Copy Button -->
+      <div class="share-url-field">
+        <div class="share-url-input-wrap">
+          <svg class="url-input-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="2" y1="12" x2="22" y2="12"></line>
+            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+          </svg>
+          <input
+            type="text"
+            id="share-url-input"
+            class="share-url-input"
+            value={url}
+            readonly
+            aria-label="Article canonical link"
+            spellcheck="false"
+          />
+        </div>
+        <button
+          type="button"
+          id="share-copy-btn"
+          class="share-copy-btn"
+          data-copy-label={t.copyUrl}
+          data-copied-label={t.copied}
+          aria-label={t.copyUrl}
+        >
+          <svg class="copy-state-icon link-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+          </svg>
+          <svg class="copy-state-icon check-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;" aria-hidden="true">
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+          <span class="share-copy-text">{t.copyUrl}</span>
+        </button>
+      </div>
+
+      {showQrCode && (
+        <div class="share-qr-section">
+          <button
+            type="button"
+            id="share-qr-toggle"
+            class="share-qr-toggle-btn"
+            aria-expanded="false"
+            aria-controls="share-qr-panel"
+          >
+            <span class="share-qr-toggle-left">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect width="5" height="5" x="3" y="3" rx="1"></rect>
+                <rect width="5" height="5" x="16" y="3" rx="1"></rect>
+                <rect width="5" height="5" x="3" y="16" rx="1"></rect>
+                <path d="M21 16h-3a2 2 0 0 0-2 2v3"></path>
+                <path d="M21 21v.01"></path>
+                <path d="M12 7v3a2 2 0 0 1-2 2H7"></path>
+                <path d="M3 12h.01"></path>
+                <path d="M12 3h.01"></path>
+                <path d="M12 16v.01"></path>
+                <path d="M16 12h1"></path>
+                <path d="M21 12v.01"></path>
+                <path d="M12 21v-1"></path>
+              </svg>
+              <span>{t.qrCodeTitle}</span>
+            </span>
+            <svg class="qr-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </button>
+
+          <div
+            id="share-qr-panel"
+            class="share-qr-panel"
+            hidden
+            data-initial-url={url}
+            data-qr-alt={qrAriaLabel}
+            data-filename={qrFilenameBase}
+          >
+            <div class="qr-code-frame" id="share-qr-svg-wrap" set:html={initialQrSvg} />
+            <p class="qr-code-hint">{t.qrCodeHint}</p>
+            <div class="qr-download-actions">
+              <button
+                type="button"
+                id="share-download-qr-png"
+                class="qr-download-btn"
+                aria-label={t.downloadQrPng}
+                title={t.downloadQrPng}
+              >
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="7 10 12 15 17 10"></polyline>
+                  <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+                <span>{t.downloadQrPng}</span>
+              </button>
+              <button
+                type="button"
+                id="share-download-qr-svg"
+                class="qr-download-btn"
+                aria-label={t.downloadQrSvg}
+                title={t.downloadQrSvg}
+              >
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="7 10 12 15 17 10"></polyline>
+                  <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+                <span>{t.downloadQrSvg}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <!-- Social Share Grid -->
+      <div class="share-social-wrapper">
+        <div class="share-social-header">{t.shareDirectlyTo}</div>
+        <div class="share-social-grid">
+          <button
+            type="button"
+            id="share-discord-btn"
+            class="social-share-btn btn-discord"
+            title={discordCopiedLabel}
+            aria-label="Copy link for Discord"
+            data-discord-copied={discordCopiedLabel}
+          >
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/>
+            </svg>
+          </button>
+          {socialLinks.map((item) => (
+            <a
+              href={item.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              class={`social-share-btn btn-${item.icon}`}
+              title={item.title}
+              aria-label={item.title}
+              data-social={item.icon}
+            >
+              {item.icon === 'linkedin' && (
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.46 10.9v8.37H9.2V10.9H6.46M7.83 6.45a1.6 1.6 0 0 0-1.6 1.6 1.6 1.6 0 0 0 1.6 1.6 1.6 1.6 0 0 0 1.6-1.6 1.6 1.6 0 0 0-1.6-1.6Z"/>
+                </svg>
+              )}
+              {item.icon === 'x' && (
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+                </svg>
+              )}
+              {item.icon === 'whatsapp' && (
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0 0 12.04 2m.01 1.67c2.2 0 4.26.86 5.82 2.42a8.225 8.225 0 0 1 2.41 5.83c0 4.54-3.7 8.24-8.24 8.24-1.48 0-2.93-.4-4.2-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.196 8.196 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.24-8.24m4.52 11.66c-.25-.13-1.47-.72-1.7-.81-.23-.08-.39-.13-.56.13-.17.25-.64.81-.79.97-.14.17-.29.19-.54.06-.25-.13-1.06-.39-2.03-1.24-.75-.67-1.26-1.5-1.41-1.75-.15-.25-.02-.39.11-.51.11-.11.25-.29.37-.44.13-.14.17-.25.25-.42.08-.17.04-.31-.02-.44-.06-.13-.56-1.35-.77-1.85-.2-.49-.41-.42-.56-.43h-.48c-.17 0-.44.06-.67.31-.23.25-.88.86-.88 2.1 0 1.24.9 2.45 1.03 2.62.13.17 1.77 2.7 4.29 3.79.6.26 1.07.41 1.44.53.6.19 1.15.16 1.58.1.48-.07 1.47-.6 1.68-1.18.21-.58.21-1.07.15-1.18-.07-.12-.23-.19-.48-.31"/>
+                </svg>
+              )}
+              {item.icon === 'telegram' && (
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="m20.665 3.717-17.73 6.837c-1.21.486-1.2 1.166-.222 1.467l4.552 1.42 10.532-6.645c.498-.303.953-.14.579.192l-8.533 7.701h-.002l-.313 4.693c.46 0 .663-.211.921-.46l2.211-2.15 4.599 3.397c.848.467 1.457.227 1.668-.785l3.019-14.228c.309-1.239-.473-1.8-1.282-1.44z"/>
+                </svg>
+              )}
+              {item.icon === 'facebook' && (
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M22 12c0-5.523-4.477-10-10-10S2 6.477 2 12c0 4.991 3.657 9.128 8.438 9.878v-6.987h-2.54V12h2.54V9.797c0-2.506 1.492-3.89 3.777-3.89 1.094 0 2.238.195 2.238.195v2.46h-1.26c-1.243 0-1.63.771-1.63 1.562V12h2.773l-.443 2.89h-2.33v6.988C18.343 21.128 22 16.991 22 12z"/>
+                </svg>
+              )}
+              {item.icon === 'email' && (
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect width="20" height="16" x="2" y="4" rx="2"/>
+                  <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
+                </svg>
+              )}
+            </a>
+          ))}
+        </div>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<script>
+  import { generateQrMatrix, renderQrSvg } from '../utils/qrcode';
+
+  let shareController: AbortController | null = null;
+
+  function setupShareModal() {
+    const triggerBtn = document.getElementById('open-share-modal');
+    const backdrop = document.getElementById('share-modal-backdrop') as HTMLDialogElement | null;
+    const closeBtn = document.getElementById('share-modal-close');
+    const copyBtn = document.getElementById('share-copy-btn');
+    const discordBtn = document.getElementById('share-discord-btn');
+    const urlInput = document.getElementById('share-url-input') as HTMLInputElement | null;
+    const qrToggleBtn = document.getElementById('share-qr-toggle');
+    const qrPanel = document.getElementById('share-qr-panel');
+    const qrSvgWrap = document.getElementById('share-qr-svg-wrap');
+    const downloadPngBtn = document.getElementById('share-download-qr-png');
+    const downloadSvgBtn = document.getElementById('share-download-qr-svg');
+
+    if (!triggerBtn || !backdrop) return;
+
+    shareController?.abort();
+    shareController = new AbortController();
+    const { signal } = shareController;
+
+    if (urlInput && (!urlInput.value || urlInput.value.startsWith('/'))) {
+      urlInput.value = window.location.href;
+    }
+
+    const activeUrl = (urlInput && urlInput.value) || window.location.href;
+    const activeTitle = triggerBtn.getAttribute('data-title') || document.title;
+    const socialLinks = backdrop.querySelectorAll<HTMLAnchorElement>('.social-share-btn[data-social]');
+
+    socialLinks.forEach((link) => {
+      const type = link.getAttribute('data-social');
+      const u = encodeURIComponent(activeUrl);
+      const t = encodeURIComponent(activeTitle);
+      if (type === 'linkedin') link.href = `https://www.linkedin.com/sharing/share-offsite/?url=${u}`;
+      if (type === 'x') link.href = `https://twitter.com/intent/tweet?url=${u}&text=${t}`;
+      if (type === 'whatsapp') link.href = `https://api.whatsapp.com/send?text=${t}%20${u}`;
+      if (type === 'telegram') link.href = `https://t.me/share/url?url=${u}&text=${t}`;
+      if (type === 'facebook') link.href = `https://www.facebook.com/sharer/sharer.php?u=${u}`;
+      if (type === 'email') link.href = `mailto:?subject=${t}&body=${t}%0A%0A${u}`;
+    });
+
+    // Keep QR SVG synchronized if runtime URL differs from build-time canonical URL
+    if (qrPanel && qrSvgWrap && activeUrl) {
+      const initialUrl = qrPanel.dataset.initialUrl || '';
+      const qrAlt = qrPanel.dataset.qrAlt || 'QR Code';
+      if (!qrSvgWrap.innerHTML.trim() || initialUrl !== activeUrl) {
+        qrSvgWrap.innerHTML = renderQrSvg(activeUrl, { sizePx: 176, ariaLabel: qrAlt });
+        qrPanel.dataset.initialUrl = activeUrl;
+      }
+    }
+
+    const setQrExpanded = (expanded: boolean) => {
+      if (!qrToggleBtn || !qrPanel) return;
+      qrToggleBtn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+      qrPanel.hidden = !expanded;
+    };
+
+    const openModal = () => {
+      setQrExpanded(false);
+      if (backdrop.open) return;
+      backdrop.showModal();
+      triggerBtn.setAttribute('aria-expanded', 'true');
+      if (urlInput) {
+        setTimeout(() => {
+          urlInput.focus();
+          urlInput.select();
+        }, 50);
+      }
+    };
+
+    const closeModal = () => {
+      if (backdrop.open) {
+        backdrop.close();
+      }
+    };
+
+    backdrop.addEventListener(
+      'close',
+      () => {
+        triggerBtn.setAttribute('aria-expanded', 'false');
+        if (triggerBtn.isConnected) {
+          triggerBtn.focus();
+        }
+      },
+      { signal }
+    );
+
+    triggerBtn.addEventListener('click', openModal, { signal });
+    closeBtn?.addEventListener('click', closeModal, { signal });
+
+    qrToggleBtn?.addEventListener(
+      'click',
+      () => {
+        if (!qrPanel) return;
+        const willExpand = Boolean(qrPanel.hidden);
+        setQrExpanded(willExpand);
+        if (willExpand) {
+          qrPanel.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        }
+      },
+      { signal }
+    );
+
+    downloadPngBtn?.addEventListener(
+      'click',
+      () => {
+        const currentUrl = (urlInput && urlInput.value) || window.location.href;
+        const { size, modules } = generateQrMatrix(currentUrl);
+        const quietZone = 4;
+        const fullModules = size + quietZone * 2;
+        const scale = Math.max(4, Math.floor(512 / fullModules));
+        const canvasSize = fullModules * scale;
+
+        const canvas = document.createElement('canvas');
+        canvas.width = canvasSize;
+        canvas.height = canvasSize;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvasSize, canvasSize);
+        ctx.fillStyle = '#0f172a';
+
+        for (let r = 0; r < size; r++) {
+          for (let c = 0; c < size; c++) {
+            if (modules[r][c] === 1) {
+              ctx.fillRect((c + quietZone) * scale, (r + quietZone) * scale, scale, scale);
+            }
+          }
+        }
+
+        const filename = `${qrPanel?.dataset.filename || 'qr-article'}.png`;
+        canvas.toBlob((blob) => {
+          if (!blob) return;
+          const objectUrl = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.href = objectUrl;
+          link.download = filename;
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+        }, 'image/png');
+      },
+      { signal }
+    );
+
+    downloadSvgBtn?.addEventListener(
+      'click',
+      () => {
+        const currentUrl = (urlInput && urlInput.value) || window.location.href;
+        const ariaLabel = qrPanel?.dataset.qrAlt || 'QR Code';
+        const svgMarkup = renderQrSvg(currentUrl, { sizePx: 512, ariaLabel });
+        const blob = new Blob([svgMarkup], { type: 'image/svg+xml;charset=utf-8' });
+        const objectUrl = URL.createObjectURL(blob);
+        const filename = `${qrPanel?.dataset.filename || 'qr-article'}.svg`;
+        const link = document.createElement('a');
+        link.href = objectUrl;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+      },
+      { signal }
+    );
+
+    if (!('closedBy' in HTMLDialogElement.prototype)) {
+      let pointerStartedOutside = false;
+      backdrop.addEventListener(
+        'pointerdown',
+        (e) => {
+          pointerStartedOutside = e.target === backdrop;
+        },
+        { signal }
+      );
+      backdrop.addEventListener(
+        'pointerup',
+        (e) => {
+          if (pointerStartedOutside && e.target === backdrop) {
+            closeModal();
+          }
+          pointerStartedOutside = false;
+        },
+        { signal }
+      );
+    }
+
+    const triggerCopyFeedback = async (customLabel?: string, sourceBtn?: HTMLElement | null) => {
+      if (!copyBtn || !urlInput) return;
+      const defaultCopyLabel = copyBtn.dataset.copyLabel || 'Copy URL';
+      const copiedLabel = customLabel || copyBtn.dataset.copiedLabel || 'Copied!';
+      const textToCopy = urlInput.value || window.location.href;
+      const textSpan = copyBtn.querySelector('.share-copy-text');
+      const linkIcon = copyBtn.querySelector<HTMLElement>('.link-icon');
+      const checkIcon = copyBtn.querySelector<HTMLElement>('.check-icon');
+
+      try {
+        await navigator.clipboard.writeText(textToCopy);
+      } catch {
+        urlInput.select();
+        try {
+          navigator.clipboard?.writeText(textToCopy);
+        } catch {
+          // fallback
+        }
+      }
+
+      copyBtn.classList.add('copied');
+      sourceBtn?.classList.add('copied');
+      if (textSpan) textSpan.textContent = copiedLabel;
+      if (linkIcon) linkIcon.style.display = 'none';
+      if (checkIcon) checkIcon.style.display = 'inline-block';
+
+      setTimeout(() => {
+        copyBtn.classList.remove('copied');
+        sourceBtn?.classList.remove('copied');
+        if (textSpan) textSpan.textContent = defaultCopyLabel;
+        if (linkIcon) linkIcon.style.display = 'inline-block';
+        if (checkIcon) checkIcon.style.display = 'none';
+      }, 2200);
+    };
+
+    if (copyBtn && urlInput) {
+      copyBtn.addEventListener('click', () => triggerCopyFeedback(), { signal });
+    }
+
+    if (discordBtn && urlInput) {
+      const discordLabel = discordBtn.dataset.discordCopied || 'Copied for Discord!';
+      discordBtn.addEventListener(
+        'click',
+        () => triggerCopyFeedback(discordLabel, discordBtn),
+        { signal }
+      );
+    }
+  }
+
+  setupShareModal();
+  document.addEventListener('astro:page-load', setupShareModal);
+  document.addEventListener('astro:after-swap', setupShareModal);
+
+  document.addEventListener('astro:before-swap', () => {
+    const backdrop = document.getElementById('share-modal-backdrop') as HTMLDialogElement | null;
+    if (backdrop?.open) backdrop.close();
+    shareController?.abort();
+    shareController = null;
+  });
+</script>
+
+<style>
+  .share-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 1rem 0;
+    margin-top: 2rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .share-buttons {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .share-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.4rem 0.85rem;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    background-color: transparent;
+    color: var(--ink);
+    font-size: 0.82rem;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background-color var(--dur-1) var(--ease-out), border-color var(--dur-1) var(--ease-out), color var(--dur-1) var(--ease-out);
+  }
+
+  .share-btn:hover {
+    background-color: var(--bg-raised);
+    border-color: var(--accent);
+    color: var(--accent-text);
+  }
+
+  .share-trigger-btn {
+    font-weight: 500;
+  }
+
+  .share-trigger-btn:hover {
+    transform: translateY(-1px);
+  }
+
+  .share-backdrop {
+    margin: auto;
+    padding: 0;
+    border: none;
+    background: transparent;
+    width: min(440px, calc(100% - 2rem));
+    max-width: 440px;
+    max-height: calc(100dvh - 2rem);
+    overflow: visible;
+    color: var(--text);
+  }
+
+  .share-backdrop[open] {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .share-backdrop::backdrop {
+    background: color-mix(in oklab, var(--bg) 65%, transparent);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+
+  :global(html:has(.share-backdrop:modal)) {
+    overflow: hidden;
+  }
+
+  .share-dialog {
+    width: 100%;
+    max-width: 440px;
+    max-height: calc(100dvh - 2rem);
+    background: var(--bg-surface);
+    border: 1px solid var(--line-strong);
+    border-radius: 4px;
+    box-shadow: 0 24px 48px -12px rgba(0, 0, 0, 0.28);
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    transform: scale(0.96) translateY(-8px);
+    transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .share-backdrop[open] .share-dialog {
+    transform: scale(1) translateY(0);
+  }
+
+  .share-dialog-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-surface);
+    flex-shrink: 0;
+  }
+
+  .share-header-left {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .share-header-icon {
+    color: var(--accent-text);
+  }
+
+  .share-dialog-title {
+    margin: 0;
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .share-close-btn {
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    padding: 0;
+    display: flex;
+    align-items: center;
+  }
+
+  .kbd-esc {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 0.15rem 0.4rem;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+    transition: color 0.15s, border-color 0.15s;
+  }
+
+  .share-close-btn:hover .kbd-esc {
+    color: var(--text);
+    border-color: var(--accent);
+  }
+
+  .share-dialog-body {
+    padding: 0.95rem 1rem 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+  }
+
+  .share-preview-card {
+    background: var(--bg);
+    border: 1px solid var(--line-strong);
+    border-radius: 4px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .preview-og-frame {
+    width: 100%;
+    aspect-ratio: 1200 / 630;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    overflow: hidden;
+  }
+
+  .preview-og-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .preview-card-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.45rem 0.75rem;
+    background: var(--bg-surface);
+  }
+
+  .preview-site-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+  }
+
+  .preview-brand-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    border-radius: 4px;
+    background: var(--text);
+    color: var(--bg);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .preview-brand-name {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--text);
+    letter-spacing: -0.01em;
+  }
+
+  .preview-pill {
+    font-family: var(--font-mono);
+    font-size: 0.64rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--accent-text);
+    background: var(--bg-raised);
+    padding: 0.1rem 0.42rem;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+
+  .share-url-field {
+    display: flex;
+    align-items: stretch;
+    gap: 0.5rem;
+  }
+
+  .share-url-input-wrap {
+    flex: 1;
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-width: 0;
+  }
+
+  .url-input-icon {
+    position: absolute;
+    left: 0.7rem;
+    color: var(--text-muted);
+    pointer-events: none;
+  }
+
+  .share-url-input {
+    width: 100%;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 0.45rem 0.7rem 0.45rem 2rem;
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    color: var(--text-muted);
+    outline: none;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    overflow: hidden;
+    transition: border-color 0.15s ease, color 0.15s ease;
+  }
+
+  .share-url-input:focus {
+    border-color: var(--accent);
+    color: var(--text);
+  }
+
+  .share-copy-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.38rem;
+    padding: 0.45rem 0.95rem;
+    border: 1px solid var(--accent);
+    border-radius: 999px;
+    background-color: var(--accent);
+    color: var(--accent-ink);
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: background-color var(--dur-1) var(--ease-out), border-color var(--dur-1) var(--ease-out), color var(--dur-1) var(--ease-out);
+  }
+
+  .share-copy-btn:hover {
+    background-color: var(--ink);
+    border-color: var(--ink);
+    color: var(--bg);
+  }
+
+  .share-copy-btn:active {
+    transform: scale(0.98);
+  }
+
+  .share-copy-btn.copied {
+    background-color: #15803d;
+    border-color: #15803d;
+    color: #ffffff;
+  }
+
+  /* QR Code Collapsible Section */
+  .share-qr-section {
+    border: 1px solid var(--line-strong);
+    border-radius: 4px;
+    background: var(--bg-surface);
+    overflow: hidden;
+  }
+
+  .share-qr-toggle-btn {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.55rem 0.8rem;
+    background: transparent;
+    border: none;
+    color: var(--text);
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+
+  .share-qr-toggle-btn:hover {
+    background: var(--bg-raised);
+    color: var(--accent-text);
+  }
+
+  .share-qr-toggle-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+  }
+
+  .share-qr-toggle-left svg {
+    color: var(--accent-text);
+  }
+
+  .qr-chevron {
+    color: var(--text-muted);
+    transition: transform 0.2s ease;
+  }
+
+  .share-qr-toggle-btn[aria-expanded="true"] .qr-chevron {
+    transform: rotate(180deg);
+  }
+
+  .share-qr-panel {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.85rem 1rem 1rem;
+    border-top: 1px solid var(--border);
+    background: var(--bg);
+  }
+
+  .share-qr-panel[hidden] {
+    display: none;
+  }
+
+  .qr-code-frame {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .qr-code-frame :global(svg) {
+    display: block;
+    width: 176px;
+    height: 176px;
+  }
+
+  .qr-code-hint {
+    margin: 0;
+    font-size: 0.76rem;
+    color: var(--text-muted);
+    text-align: center;
+    line-height: 1.4;
+  }
+
+  .qr-download-actions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    width: 100%;
+  }
+
+  .qr-download-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    padding: 0.38rem 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg-surface);
+    color: var(--text);
+    font-size: 0.76rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
+  }
+
+  .qr-download-btn:hover {
+    border-color: var(--accent);
+    background: var(--bg-raised);
+    color: var(--accent-text);
+  }
+
+  .qr-download-btn:active {
+    transform: translateY(0);
+  }
+
+  .share-social-wrapper {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .share-social-header {
+    font-size: 0.7rem;
+    font-weight: 600;
+    font-family: var(--font-mono);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+  }
+
+  .share-social-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 0.42rem;
+  }
+
+  .social-share-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 38px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background-color: var(--bg-surface);
+    color: var(--text);
+    cursor: pointer;
+    text-decoration: none;
+    transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .social-share-btn:hover {
+    background-color: var(--bg-raised);
+    border-color: var(--accent);
+    color: var(--accent-text);
+  }
+
+  .btn-discord:hover {
+    border-color: #5865F2;
+    color: #5865F2;
+  }
+
+  .btn-discord.copied {
+    background-color: #5865F2;
+    border-color: #5865F2;
+    color: #ffffff;
+  }
+
+  .social-share-btn:active {
+    transform: translateY(0);
+  }
+
+  @media (max-width: 480px) {
+    .share-social-grid {
+      grid-template-columns: repeat(4, 1fr);
+    }
+  }
+</style>

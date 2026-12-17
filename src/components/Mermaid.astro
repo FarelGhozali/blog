@@ -1,0 +1,176 @@
+---
+// Lazy-loaded client-side Mermaid renderer synced with Contour Light/Dark & Accent tokens
+---
+
+<script>
+  let renderSeq = 0;
+  let mermaidModulePromise: Promise<typeof import('mermaid')> | null = null;
+
+  function loadMermaid() {
+    if (!mermaidModulePromise) {
+      mermaidModulePromise = import('mermaid');
+    }
+    return mermaidModulePromise;
+  }
+
+  function getContourMermaidConfig() {
+    const root = document.documentElement;
+    const isDark = root.getAttribute('data-theme') === 'dark';
+    const cs = getComputedStyle(root);
+    const bg = cs.getPropertyValue('--bg-surface').trim() || (isDark ? '#111113' : '#fafaf6');
+    const raised = cs.getPropertyValue('--bg-raised').trim() || (isDark ? '#151517' : '#ecece6');
+    const ink = cs.getPropertyValue('--ink').trim() || (isDark ? '#edede7' : '#0e0e0d');
+    const muted = cs.getPropertyValue('--muted').trim() || (isDark ? '#9a9a93' : '#5a5a54');
+    const accent = cs.getPropertyValue('--accent-text').trim() || (isDark ? '#7f9bff' : '#2046db');
+    const lineStrong = isDark ? '#585852' : '#9b9b92';
+
+    return {
+      startOnLoad: false,
+      securityLevel: 'strict' as const,
+      theme: 'base' as const,
+      themeVariables: {
+        darkMode: isDark,
+        background: bg,
+        primaryColor: raised,
+        primaryTextColor: ink,
+        primaryBorderColor: accent,
+        secondaryColor: bg,
+        secondaryTextColor: ink,
+        secondaryBorderColor: lineStrong,
+        tertiaryColor: raised,
+        tertiaryTextColor: ink,
+        tertiaryBorderColor: lineStrong,
+        lineColor: muted,
+        textColor: ink,
+        edgeLabelBackground: bg,
+        clusterBkg: bg,
+        clusterBorder: lineStrong,
+        useGradient: false,
+        dropShadow: 'none',
+        nodeShadow: false,
+        fontFamily: '"Geist", ui-sans-serif, system-ui, sans-serif',
+        fontSize: '14px',
+      },
+    };
+  }
+
+  async function renderDiagram(el: HTMLElement) {
+    const source = el.getAttribute('data-mermaid-source') || el.textContent?.trim() || '';
+    if (!source) return;
+    if (!el.getAttribute('data-mermaid-source')) {
+      el.setAttribute('data-mermaid-source', source);
+    }
+
+    const { default: mermaid } = await loadMermaid();
+    mermaid.initialize(getContourMermaidConfig());
+
+    try {
+      renderSeq += 1;
+      const { svg } = await mermaid.render(`contour-mermaid-${renderSeq}`, source);
+      el.innerHTML = svg;
+      el.setAttribute('data-rendered', 'true');
+    } catch (err) {
+      console.error('[Contour Mermaid] Failed to render diagram:', err);
+    }
+  }
+
+  function setupMermaid() {
+    const nodes = Array.from(document.querySelectorAll<HTMLElement>('.mermaid'));
+    if (nodes.length === 0) return;
+
+    // Preserve raw source early before lazy rendering
+    nodes.forEach((el) => {
+      if (!el.getAttribute('data-mermaid-source')) {
+        el.setAttribute('data-mermaid-source', el.textContent?.trim() || '');
+      }
+    });
+
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (!entry.isIntersecting) return;
+            const target = entry.target as HTMLElement;
+            io.unobserve(target);
+            void renderDiagram(target);
+          });
+        },
+        { rootMargin: '320px 0px' }
+      );
+      nodes.forEach((el) => io.observe(el));
+    } else {
+      nodes.forEach((el) => void renderDiagram(el));
+    }
+
+    const win = window as unknown as { __contourMermaidObserver?: boolean };
+    if (!win.__contourMermaidObserver) {
+      win.__contourMermaidObserver = true;
+      const mo = new MutationObserver((mutations) => {
+        for (const m of mutations) {
+          if (m.type === 'attributes' && (m.attributeName === 'data-theme' || m.attributeName === 'data-accent')) {
+            document
+              .querySelectorAll<HTMLElement>('.mermaid[data-rendered="true"]')
+              .forEach((el) => void renderDiagram(el));
+            break;
+          }
+        }
+      });
+      mo.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['data-theme', 'data-accent'],
+      });
+    }
+  }
+
+  setupMermaid();
+  document.addEventListener('astro:after-swap', setupMermaid);
+</script>
+
+<style is:global>
+  .mermaid-wrapper {
+    margin: 1.75rem 0;
+    padding: 1.25rem;
+    background-color: var(--bg-surface);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    overflow-x: auto;
+    display: flex;
+    justify-content: center;
+  }
+
+  .mermaid {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+  }
+
+  .mermaid[data-rendered="true"] svg {
+    max-width: 100%;
+    height: auto;
+  }
+
+  .mermaid[data-rendered="true"] svg .cluster rect {
+    stroke: var(--line-strong) !important;
+    stroke-width: 1.25px !important;
+    filter: none !important;
+    shape-rendering: geometricPrecision;
+  }
+
+  .mermaid[data-rendered="true"] svg .node rect,
+  .mermaid[data-rendered="true"] svg .node polygon {
+    stroke-width: 1.25px !important;
+    filter: none !important;
+    shape-rendering: geometricPrecision;
+  }
+
+  .mermaid[data-rendered="true"] svg defs linearGradient {
+    display: none !important;
+  }
+
+  .mermaid:not([data-rendered="true"]) {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--muted);
+    white-space: pre;
+  }
+</style>
