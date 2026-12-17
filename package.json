@@ -1,15 +1,46 @@
 {
-  "name": "contour-astro",
-  "version": "1.0.1",
-  "private": true,
+  "name": "blog-contour",
   "type": "module",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Read-heavy technical blog using Contour visual DNA (Geist, hairline grid, Light/Dark + Blue/Orange/Lime accents) on Astro 7 + S\u00e4tteri.",
+  "engines": {
+    "node": ">=22.12.0"
+  },
   "license": "MIT",
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
-    "preview": "astro preview"
+    "preview": "astro preview",
+    "check": "astro sync && tsc --noEmit --runExternalCode",
+    "qa": "npm run check && astro build && npm run audit:wcag && npm run audit:security && npm run audit:google",
+    "audit:wcag": "node scripts/audit-wcag.mjs",
+    "audit:security": "node scripts/audit-security.mjs",
+    "audit:google": "node scripts/audit-google-search.mjs",
+    "astro": "astro",
+    "postinstall": "node scripts/sign-native-bindings.js"
   },
   "dependencies": {
-    "astro": "^7.4.0"
+    "@astrojs/rss": "^4.0.20",
+    "@astrojs/sitemap": "^3.7.8",
+    "@resvg/resvg-js": "^2.6.2",
+    "astro": "^7.5.1",
+    "katex": "^0.19.1",
+    "mermaid": "^12.4.1",
+    "photoswipe": "^5.4.4",
+    "satori": "^0.65.0"
+  },
+  "devDependencies": {
+    "@astrojs/ts-content-mapper": "^0.2.1",
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.1-rc"
+  },
+  "allowScripts": {
+    "esbuild": true
+  },
+  "overrides": {
+    "@napi-rs/wasm-runtime": {
+      "@emnapi/runtime": "2.0.0-beta.3"
+    }
   }
 }
