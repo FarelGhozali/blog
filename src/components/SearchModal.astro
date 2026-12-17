@@ -68,11 +68,11 @@ const t = uiStrings[lang];
         <div class="initial-section-title">{t.searchQuickAccess}</div>
         <div class="initial-shortcuts">
           <a href={localizedPath(lang, '/blog')} class="initial-pill">
-            <span class="pill-icon">📄</span>
+            <svg class="pill-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
             <span>{t.searchAllArticles}</span>
           </a>
           <a href={localizedPath(lang, '/tags')} class="initial-pill">
-            <span class="pill-icon">🏷️</span>
+            <svg class="pill-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg>
             <span>{t.searchAllTags}</span>
           </a>
         </div>
@@ -112,7 +112,6 @@ const t = uiStrings[lang];
     date: string;
     tags: string[];
     category?: string;
-    emoji?: string;
   }
 
   interface TagItem {
@@ -300,9 +299,6 @@ const t = uiStrings[lang];
 
   function resolveItemIcon(item: SearchItem): string {
     if (item.type === 'project') {
-      if (item.emoji) {
-        return `<span style="font-size: 15px; line-height: 1;">${escapeHtml(item.emoji)}</span>`;
-      }
       return getTechIconSvg('vault', 16);
     }
 
@@ -339,7 +335,7 @@ const t = uiStrings[lang];
     if (!searchData) {
       resultsContainer.innerHTML = `
         <div class="search-empty">
-          <div class="search-empty-icon">⏳</div>
+          <div class="search-empty-icon" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg></div>
           <div class="search-empty-title">${escapeHtml(loadingText)}</div>
         </div>
       `;
@@ -432,7 +428,7 @@ const t = uiStrings[lang];
     if (totalMatches === 0) {
       resultsContainer.innerHTML = `
         <div class="search-empty">
-          <div class="search-empty-icon">🔍</div>
+          <div class="search-empty-icon" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg></div>
           <div class="search-empty-title">${escapeHtml(noResultsPrefix)} "${escapeHtml(cleanQuery)}"</div>
           <div class="search-empty-desc">${escapeHtml(noResultsDesc)} <code>mcp</code>, <code>serena</code>, <code>lsp</code>, <code>fedora</code>.</div>
         </div>
@@ -449,7 +445,7 @@ const t = uiStrings[lang];
       html += `
         <div class="search-category-group">
           <div class="search-category-title">
-            <span>📄 ${escapeHtml(catArticles)}</span>
+            <span>${escapeHtml(catArticles)}</span>
             <span class="search-category-count">${matchedPosts.length}</span>
           </div>
       `;
@@ -482,7 +478,7 @@ const t = uiStrings[lang];
       html += `
         <div class="search-category-group">
           <div class="search-category-title">
-            <span>🏷️ ${escapeHtml(catTags)}</span>
+            <span>${escapeHtml(catTags)}</span>
             <span class="search-category-count">${matchedTags.length}</span>
           </div>
           <div class="search-tags-grid">
@@ -808,6 +804,15 @@ const t = uiStrings[lang];
     transition: border-color var(--dur-1) var(--ease-out), background-color var(--dur-1) var(--ease-out), color var(--dur-1) var(--ease-out);
   }
 
+  .pill-icon {
+    flex-shrink: 0;
+    color: var(--muted);
+  }
+
+  .initial-pill:hover .pill-icon {
+    color: var(--accent-text);
+  }
+
   .initial-pill:hover {
     border-color: var(--accent);
     background: var(--bg-raised);
@@ -1054,8 +1059,11 @@ const t = uiStrings[lang];
   }
 
   :global(.search-empty-icon) {
-    font-size: 2rem;
-    margin-bottom: 0.65rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-muted);
+    margin-bottom: 0.75rem;
   }
 
   :global(.search-empty-title) {
