@@ -1,5 +1,5 @@
 /**
- * 🪨 Minrock — Native KaTeX Math Plugin for Sätteri (Astro 7)
+ * Farel's Notes — Native KaTeX Math Plugin for Sätteri (Astro 7)
  * Renders inline ($...$) and display ($$...$$) math nodes produced by Sätteri's
  * built-in math parser into static KaTeX HTML + MathML at build time.
  */

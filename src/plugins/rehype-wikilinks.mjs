@@ -1,5 +1,5 @@
 /**
- * 🪨 Minrock — Native Obsidian Wikilinks Plugin for Sätteri (Astro 7)
+ * Farel's Notes — Native Obsidian Wikilinks Plugin for Sätteri (Astro 7)
  * Converts `[[slug]]`, `[[slug|Alias]]`, `[[slug#section]]`, and `[[slug#section|Alias]]`
  * inside prose elements into localized `<a class="wikilink">` internal links.
  */

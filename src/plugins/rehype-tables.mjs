@@ -1,5 +1,5 @@
 /**
- * 🪨 Minrock — Responsive Table Wrapper Plugin for Sätteri (Astro 7)
+ * Farel's Notes — Responsive Table Wrapper Plugin for Sätteri (Astro 7)
  * Wraps Markdown <table> nodes in `<div class="table-wrapper">` so wide tables
  * stay contained inside the article column instead of colliding with the TOC sidebar.
  */
