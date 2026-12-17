@@ -54,6 +54,8 @@ function getLegacyRedirectPaths() {
 
 const legacyRedirectPaths = getLegacyRedirectPaths();
 
+const contentDir = path.resolve('src/content').replace(/\\/g, '/');
+
 export default defineConfig({
   site: env.SITE_URL || 'https://blog.farelghozali.dev',
   integrations: [
@@ -95,7 +97,14 @@ export default defineConfig({
   vite: {
     server: {
       watch: {
-        ignored: ['**/.obsidian/**', '**/_bases/**', '**/bases/**', '**/_home/**', '**/home/**', '**/_base/**', '**/base/**'],
+        // Scope VaultCMS ignores to src/content so patterns like '**/home/**' never match /home/<user>/...
+        ignored: [
+          '**/.obsidian/**',
+          ...['_bases', 'bases', '_home', 'home', '_base', 'base'].flatMap((dir) => [
+            `${contentDir}/${dir}`,
+            `${contentDir}/${dir}/**`,
+          ]),
+        ],
       },
     },
     assetsInclude: ['**/*.base', '**/_bases/**'],
