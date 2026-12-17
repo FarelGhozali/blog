@@ -62,11 +62,10 @@
   --step-1: clamp(1.18rem, 1.1rem + 0.35vw, 1.4rem);
   --step-2: clamp(1.45rem, 1.25rem + 0.85vw, 2.05rem);
   --step-3: clamp(1.85rem, 1.45rem + 1.8vw, 3rem);
-  --step-4: clamp(2.25rem, 1.65rem + 2.8vw, 4.1rem);
+  --step-4: clamp(2.5rem, 1.6rem + 4vw, 5.5rem);
 
   /* Layout Rhythm */
   --gutter: clamp(16px, 2.6vw, 36px);
-  --container-max: 1200px;
   --measure: 72ch;
   --header-h: 4.15rem;
   --header-control-button-width: 2.25rem;
@@ -263,7 +262,6 @@ main:focus,
 .wrap,
 .container-wide {
   width: 100%;
-  max-width: var(--container-max);
   margin: 0 auto;
   padding-inline: var(--gutter);
 }
@@ -326,8 +324,8 @@ main:focus,
   margin: 0;
   font-size: var(--step-4);
   font-weight: 500;
-  line-height: 1.03;
-  letter-spacing: -0.042em;
+  line-height: 0.97;
+  letter-spacing: -0.045em;
   text-wrap: balance;
 }
 
@@ -335,8 +333,8 @@ main:focus,
   margin: 0;
   font-size: var(--step-3);
   font-weight: 500;
-  line-height: 1.08;
-  letter-spacing: -0.038em;
+  line-height: 1.02;
+  letter-spacing: -0.04em;
   text-wrap: balance;
 }
 
