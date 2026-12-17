@@ -137,7 +137,11 @@ const socialLinks = [
         </div>
         <div class="preview-card-footer">
           <div class="preview-site-brand">
-            <span class="preview-brand-badge" aria-hidden="true">;</span>
+            <svg class="preview-brand-mark" viewBox="0 0 68 40" aria-hidden="true">
+              <path d="M4 37V3h20M4 20h15" />
+              <path d="M56 9V3H34v34h22V20H45" />
+              <circle class="preview-brand-dot" cx="64" cy="36" r="2.6" />
+            </svg>
             <span class="preview-brand-name">{siteConfig.title}</span>
           </div>
           <span class="preview-pill">OG Embed</span>
@@ -767,19 +771,25 @@ const socialLinks = [
     gap: 0.45rem;
   }
 
-  .preview-brand-badge {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 18px;
-    height: 18px;
-    border-radius: 4px;
-    background: var(--text);
-    color: var(--bg);
-    font-family: var(--font-mono);
-    font-size: 0.72rem;
-    font-weight: 700;
-    line-height: 1;
+  .preview-brand-mark {
+    display: block;
+    width: auto;
+    height: 0.9rem;
+    color: var(--ink);
+    overflow: visible;
+    flex-shrink: 0;
+  }
+
+  .preview-brand-mark path {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 4.5px;
+    stroke-linecap: square;
+    stroke-linejoin: miter;
+  }
+
+  .preview-brand-dot {
+    fill: var(--accent);
   }
 
   .preview-brand-name {
