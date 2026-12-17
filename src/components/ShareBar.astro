@@ -654,10 +654,10 @@ const socialLinks = [
     width: 100%;
     max-width: 440px;
     max-height: calc(100dvh - 2rem);
-    background: var(--bg-surface);
+    background: var(--bg);
     border: 1px solid var(--line-strong);
-    border-radius: 4px;
-    box-shadow: 0 24px 48px -12px rgba(0, 0, 0, 0.28);
+    border-radius: 0;
+    box-shadow: none;
     display: flex;
     flex-direction: column;
     overflow-y: auto;
@@ -674,8 +674,8 @@ const socialLinks = [
     align-items: center;
     justify-content: space-between;
     padding: 0.75rem 1rem;
-    border-bottom: 1px solid var(--border);
-    background: var(--bg-surface);
+    border-bottom: 1px solid var(--line);
+    background: var(--bg-raised);
     flex-shrink: 0;
   }
 
@@ -714,10 +714,10 @@ const socialLinks = [
     font-weight: 600;
     color: var(--text-muted);
     background: var(--bg);
-    border: 1px solid var(--border);
-    border-radius: 4px;
+    border: 1px solid var(--line-strong);
+    border-radius: 0;
     padding: 0.15rem 0.4rem;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+    box-shadow: none;
     transition: color 0.15s, border-color 0.15s;
   }
 
@@ -735,8 +735,8 @@ const socialLinks = [
 
   .share-preview-card {
     background: var(--bg);
-    border: 1px solid var(--line-strong);
-    border-radius: 4px;
+    border: 1px solid var(--line);
+    border-radius: 0;
     overflow: hidden;
     display: flex;
     flex-direction: column;
@@ -762,7 +762,7 @@ const socialLinks = [
     align-items: center;
     justify-content: space-between;
     padding: 0.45rem 0.75rem;
-    background: var(--bg-surface);
+    background: var(--bg-raised);
   }
 
   .preview-site-brand {
@@ -806,10 +806,10 @@ const socialLinks = [
     text-transform: uppercase;
     letter-spacing: 0.05em;
     color: var(--accent-text);
-    background: var(--bg-raised);
+    background: var(--bg);
     padding: 0.1rem 0.42rem;
-    border-radius: 4px;
-    border: 1px solid var(--border);
+    border-radius: 0;
+    border: 1px solid var(--line);
   }
 
   .share-url-field {
@@ -835,9 +835,9 @@ const socialLinks = [
 
   .share-url-input {
     width: 100%;
-    background: var(--bg-subtle);
-    border: 1px solid var(--border);
-    border-radius: 6px;
+    background: var(--bg-raised);
+    border: 1px solid var(--line);
+    border-radius: 0;
     padding: 0.45rem 0.7rem 0.45rem 2rem;
     font-family: var(--font-mono);
     font-size: 0.76rem;
@@ -889,9 +889,9 @@ const socialLinks = [
 
   /* QR Code Collapsible Section */
   .share-qr-section {
-    border: 1px solid var(--line-strong);
-    border-radius: 4px;
-    background: var(--bg-surface);
+    border: 1px solid var(--line);
+    border-radius: 0;
+    background: var(--bg);
     overflow: hidden;
   }
 
@@ -940,8 +940,8 @@ const socialLinks = [
     align-items: center;
     gap: 0.65rem;
     padding: 0.85rem 1rem 1rem;
-    border-top: 1px solid var(--border);
-    background: var(--bg);
+    border-top: 1px solid var(--line);
+    background: var(--bg-raised);
   }
 
   .share-qr-panel[hidden] {
@@ -950,10 +950,10 @@ const socialLinks = [
 
   .qr-code-frame {
     background: #ffffff;
-    border: 1px solid var(--border);
-    border-radius: 10px;
+    border: 1px solid var(--line);
+    border-radius: 0;
     padding: 10px;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+    box-shadow: none;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -987,9 +987,9 @@ const socialLinks = [
     justify-content: center;
     gap: 0.35rem;
     padding: 0.38rem 0.75rem;
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    background: var(--bg-surface);
+    border: 1px solid var(--line-strong);
+    border-radius: 0;
+    background: var(--bg);
     color: var(--text);
     font-size: 0.76rem;
     font-weight: 600;
@@ -1033,9 +1033,9 @@ const socialLinks = [
     align-items: center;
     justify-content: center;
     height: 38px;
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    background-color: var(--bg-surface);
+    border: 1px solid var(--line);
+    border-radius: 0;
+    background-color: var(--bg);
     color: var(--text);
     cursor: pointer;
     text-decoration: none;
