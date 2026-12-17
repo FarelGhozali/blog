@@ -57,3 +57,22 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
+
+  trigger-portfolio:
+    needs: deploy
+    runs-on: ubuntu-latest
+    env:
+      DISPATCH_TOKEN: ${{ secrets.PORTFOLIO_DISPATCH_TOKEN }}
+    steps:
+      - name: Trigger portfolio rebuild
+        if: env.DISPATCH_TOKEN != ''
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.PORTFOLIO_DISPATCH_TOKEN }}
+          script: |
+            await github.rest.repos.createDispatchEvent({
+              owner: 'FarelGhozali',
+              repo: 'portfolio',
+              event_type: 'blog-updated',
+            });
+
