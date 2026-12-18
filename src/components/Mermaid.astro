@@ -128,25 +128,30 @@
 
 <style is:global>
   .mermaid-wrapper {
+    display: block;
+    max-width: 100%;
+    min-width: 0;
     margin: 1.75rem 0;
     padding: 1.25rem;
     background-color: var(--bg-surface);
     border: 1px solid var(--line);
     border-radius: 4px;
     overflow-x: auto;
-    display: flex;
-    justify-content: center;
+    -webkit-overflow-scrolling: touch;
+    text-align: center;
   }
 
   .mermaid {
-    display: flex;
-    justify-content: center;
+    display: block;
     width: 100%;
+    min-width: 0;
   }
 
   .mermaid[data-rendered="true"] svg {
+    display: block;
     max-width: 100%;
     height: auto;
+    margin-inline: auto;
   }
 
   .mermaid[data-rendered="true"] svg .cluster rect {
@@ -171,6 +176,8 @@
     font-family: var(--font-mono);
     font-size: 0.78rem;
     color: var(--muted);
-    white-space: pre;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    text-align: left;
   }
 </style>
