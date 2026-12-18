@@ -4,6 +4,15 @@
 import 'lenis/dist/lenis.css';
 ---
 
+<div class="cursor" data-contour-cursor aria-hidden="true" transition:persist="contour-cursor">
+  <span class="cursor__h"></span>
+  <span class="cursor__v"></span>
+  <span class="cursor__pt">
+    <span class="cursor__ring"></span>
+    <span class="cursor__label note"></span>
+  </span>
+</div>
+
 <script>
   import gsap from 'gsap';
   import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -134,27 +143,22 @@ import 'lenis/dist/lenis.css';
     let hasPositioned = false;
     let isPointerVisible = false;
     let restoreCursorAt: ((x: number, y: number) => void) | null = null;
+    let syncHoverAt: ((x: number, y: number) => void) | null = null;
 
     const resetMagnetic = () => {
       if (mag) {
-        gsap.to(mag, { x: 0, y: 0, duration: 0.6, ease: 'elastic.out(1, 0.4)' });
+        if (mag.isConnected) {
+          gsap.to(mag, { x: 0, y: 0, duration: 0.6, ease: 'elastic.out(1, 0.4)' });
+        } else {
+          gsap.killTweensOf(mag);
+        }
         mag = null;
       }
     };
 
     const hasFinePointer = window.matchMedia('(pointer: fine)').matches;
-    if (hasFinePointer) {
-      const c = document.createElement('div');
-      c.className = 'cursor';
-      c.setAttribute('aria-hidden', 'true');
-      c.innerHTML =
-        '<span class="cursor__h"></span>' +
-        '<span class="cursor__v"></span>' +
-        '<span class="cursor__pt">' +
-        '<span class="cursor__ring"></span>' +
-        '<span class="cursor__label note"></span>' +
-        '</span>';
-      document.body.appendChild(c);
+    const c = document.querySelector<HTMLDivElement>('[data-contour-cursor]');
+    if (hasFinePointer && c) {
       root.classList.add('has-cursor');
       cursorEl = c;
 
@@ -202,7 +206,7 @@ import 'lenis/dist/lenis.css';
         }
       };
 
-      const syncHoverAt = (x: number, y: number) => {
+      syncHoverAt = (x: number, y: number) => {
         const el = document.elementFromPoint(x, y);
         const interactive = el?.closest(INTERACTIVE_SELECTOR) ?? null;
         setHoverTarget(interactive, true);
@@ -221,7 +225,7 @@ import 'lenis/dist/lenis.css';
         sx(lastX, lastX);
         px(lastX, lastX);
         py(lastY, lastY);
-        syncHoverAt(lastX, lastY);
+        syncHoverAt?.(lastX, lastY);
         void c.offsetWidth;
         requestAnimationFrame(() => {
           c.classList.remove('is-restoring');
@@ -395,12 +399,20 @@ import 'lenis/dist/lenis.css';
     syncModalState();
 
     document.addEventListener('astro:after-swap', () => {
+      // ClientRouter replaces document.body on swap, so re-observe the new body node
+      bodyObserver.disconnect();
+      bodyObserver.observe(document.body, { childList: true });
       document.querySelectorAll('dialog').forEach(watchDialog);
       document.querySelectorAll('.pswp').forEach(watchPswp);
       hover = null;
       resetMagnetic();
       cursorEl?.classList.remove('is-hover', 'is-down');
+      const wasModalOpen = isModalOpen;
       syncModalState();
+      if (!isModalOpen && !wasModalOpen && hasPositioned && isPointerVisible && syncHoverAt) {
+        cursorEl?.classList.add('is-visible');
+        syncHoverAt?.(lastX, lastY);
+      }
       lenis.resize();
       ScrollTrigger.refresh();
     });
@@ -426,6 +438,23 @@ import 'lenis/dist/lenis.css';
     pointer-events: none;
     opacity: 0;
     transition: opacity var(--cursor-dur);
+    view-transition-name: contour-cursor;
+  }
+
+  ::view-transition-old(root),
+  ::view-transition-new(root),
+  ::view-transition-group(contour-cursor),
+  ::view-transition-old(contour-cursor),
+  ::view-transition-new(contour-cursor) {
+    animation: none;
+  }
+
+  ::view-transition-old(contour-cursor) {
+    display: none;
+  }
+
+  ::view-transition-group(contour-cursor) {
+    z-index: 1300;
   }
 
   .cursor.is-visible {

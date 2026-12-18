@@ -14,6 +14,7 @@ import Footer from '../components/Footer.astro';
 import SearchModal from '../components/SearchModal.astro';
 import BackToTop from '../components/BackToTop.astro';
 import ImageZoom from '../components/ImageZoom.astro';
+import ClientRouter from 'astro/components/ClientRouter.astro';
 import ContourMotion from '../components/ContourMotion.astro';
 import 'katex/dist/katex.min.css';
 import '../styles/global.css';
@@ -155,6 +156,8 @@ const defaultAccent = siteConfig.defaultAccent;
     <meta name="twitter:image" content={resolvedImageUrl} />
     <meta name="twitter:image:alt" content={resolvedImageAlt} />
 
+    <ClientRouter fallback="swap" />
+
     <!-- Anti-FOUC Contour Theme & Accent Init -->
     <script is:inline define:vars={{ defaultTheme, defaultAccent }}>
       (function (d) {
@@ -213,6 +216,7 @@ const defaultAccent = siteConfig.defaultAccent;
     <script>
       const root = document.documentElement;
       const GRID_KEY = '__contourGridBound';
+      const SWAP_KEY = '__contourSwapBound';
 
       function toggleGridOverlay() {
         root.dataset.grid = root.dataset.grid === 'on' ? 'off' : 'on';
@@ -243,6 +247,35 @@ const defaultAccent = siteConfig.defaultAccent;
 
           e.preventDefault();
           toggleGridOverlay();
+        });
+      }
+
+      if (!(window as unknown as Record<string, boolean>)[SWAP_KEY]) {
+        (window as unknown as Record<string, boolean>)[SWAP_KEY] = true;
+
+        document.addEventListener('astro:before-swap', (e) => {
+          const newDoc = (e as Event & { newDocument?: Document }).newDocument;
+          if (!newDoc) return;
+          const newRoot = newDoc.documentElement;
+          const curRoot = document.documentElement;
+
+          for (const attr of ['data-theme', 'data-accent', 'data-grid'] as const) {
+            const val = curRoot.getAttribute(attr);
+            if (val !== null) {
+              newRoot.setAttribute(attr, val);
+            }
+          }
+
+          for (const cls of ['has-cursor', 'motion-ready'] as const) {
+            newRoot.classList.toggle(cls, curRoot.classList.contains(cls));
+          }
+          newRoot.classList.remove('is-modal-open');
+
+          const themeColor = document.querySelector('meta[name="theme-color"]')?.getAttribute('content');
+          const newThemeColor = newDoc.querySelector('meta[name="theme-color"]');
+          if (themeColor && newThemeColor) {
+            newThemeColor.setAttribute('content', themeColor);
+          }
         });
       }
     </script>
