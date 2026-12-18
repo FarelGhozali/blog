@@ -46,7 +46,9 @@ Misalkan sebuah *home server* terhubung ke router melalui Wi-Fi dengan kapasitas
 
 Persentase maksimum okupansi kapasitas udara (*airtime*) Wi-Fi oleh trafik internet server adalah:
 
-$$\text{Okupansi Airtime Maksimal} = \frac{1\text{ MB/s}}{7\text{ MB/s}} \times 100\% \approx 14{,}29\%$$
+$$
+\text{Okupansi Airtime Maksimal} = \frac{1\text{ MB/s}}{7\text{ MB/s}} \times 100\% \approx 14{,}29\%
+$$
 
 Pada kondisi aktual di mana *website* sepi pengunjung, konsumsi *airtime* riil server berada di bawah **1%**. Artinya:
 1. Fenomena "Wi-Fi server melambatkan perangkat lain di rumah" **hanya relevan jika server melakukan I/O jaringan lokal bervolume besar**, seperti *file server* (NAS/SMB/NFS), sinkronisasi *backup* rutin antar-perangkat lokal, atau *streaming* media *bitrate* tinggi.
