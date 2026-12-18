@@ -62,10 +62,12 @@
   --step-1: clamp(1.18rem, 1.1rem + 0.35vw, 1.4rem);
   --step-2: clamp(1.45rem, 1.25rem + 0.85vw, 2.05rem);
   --step-3: clamp(1.85rem, 1.45rem + 1.8vw, 3rem);
-  --step-4: clamp(2.5rem, 1.6rem + 4vw, 5.5rem);
+  --step-4: clamp(2.15rem, 1.5rem + 4vw, 5.5rem);
 
-  /* Layout Rhythm */
-  --gutter: clamp(16px, 2.6vw, 36px);
+  /* Layout Rhythm (aligned with main Contour template) */
+  --gutter: clamp(16px, 2.2vw, 32px);
+  --columns: 12;
+  --col-gap: clamp(12px, 1.4vw, 24px);
   --measure: 72ch;
   --header-h: 4.15rem;
   --header-control-button-width: 2.25rem;
@@ -158,6 +160,7 @@ body {
   color: var(--ink);
   font-size: var(--step-0);
   line-height: 1.6;
+  overflow-x: clip;
   transition: background-color var(--dur-1) var(--ease-out), color var(--dur-1) var(--ease-out);
 }
 
@@ -275,8 +278,14 @@ main:focus,
 
 .grid-12 {
   display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  column-gap: clamp(12px, 1.4vw, 24px);
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  column-gap: var(--col-gap);
+}
+
+@media (max-width: 767px) {
+  .grid-12 {
+    --columns: 4;
+  }
 }
 
 /* Grid Overlay (shortcut G) */
@@ -334,9 +343,10 @@ main:focus,
 
 .section-head {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: baseline;
-  gap: 1rem;
+  gap: 0.5rem 1rem;
   border-top: 1px solid var(--line-strong);
   padding-top: 0.7rem;
   margin-bottom: clamp(1.5rem, 3vw, 2.5rem);
@@ -361,6 +371,7 @@ main:focus,
   line-height: 0.97;
   letter-spacing: -0.045em;
   text-wrap: balance;
+  overflow-wrap: break-word;
 }
 
 .page-heading {
@@ -370,6 +381,7 @@ main:focus,
   line-height: 1.02;
   letter-spacing: -0.04em;
   text-wrap: balance;
+  overflow-wrap: break-word;
 }
 
 /* Contour Buttons & Links */
@@ -579,6 +591,7 @@ kbd {
   line-height: 1.28;
   letter-spacing: -0.025em;
   text-wrap: balance;
+  overflow-wrap: break-word;
   scroll-margin-top: calc(var(--header-h) + 1.75rem);
 }
 
@@ -691,6 +704,7 @@ code {
   padding: 0.1rem 0.34rem;
   border-radius: 3px;
   overflow-wrap: break-word;
+  word-break: break-word;
 }
 
 /* Shiki Dual-Theme Code Blocks (Light/Dark auto switch via data-theme) */
