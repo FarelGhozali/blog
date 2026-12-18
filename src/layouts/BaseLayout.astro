@@ -14,6 +14,7 @@ import Footer from '../components/Footer.astro';
 import SearchModal from '../components/SearchModal.astro';
 import BackToTop from '../components/BackToTop.astro';
 import ImageZoom from '../components/ImageZoom.astro';
+import ContourMotion from '../components/ContourMotion.astro';
 import 'katex/dist/katex.min.css';
 import '../styles/global.css';
 
@@ -177,6 +178,21 @@ const defaultAccent = siteConfig.defaultAccent;
         d.dataset.accent = accent;
         var tc = document.querySelector('meta[name="theme-color"]');
         if (tc) tc.setAttribute('content', theme === 'dark' ? '#0b0b0c' : '#f4f4f0');
+        try {
+          var canUseCursor =
+            window.matchMedia &&
+            window.matchMedia('(pointer: fine)').matches &&
+            !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          if (canUseCursor) {
+            var rawCursor = sessionStorage.getItem('ct-cursor');
+            if (rawCursor) {
+              var cs = JSON.parse(rawCursor);
+              if (cs && cs.visible === true && isFinite(cs.x) && isFinite(cs.y)) {
+                d.classList.add('has-cursor');
+              }
+            }
+          }
+        } catch (e) {}
       })(document.documentElement);
     </script>
   </head>
@@ -233,6 +249,7 @@ const defaultAccent = siteConfig.defaultAccent;
     {showSearch && <SearchModal lang={lang} />}
     {showBackToTop && <BackToTop />}
     {showImageZoom && <ImageZoom />}
+    <ContourMotion />
   </body>
 </html>
 

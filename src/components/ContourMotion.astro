@@ -1,0 +1,524 @@
+---
+// Contour Template Motion Layer: GSAP + ScrollTrigger + Lenis + Crosshair Cursor + Magnetic Buttons
+// Faithful port of the original Contour template on branch `main` (public/site.css + public/site.js)
+import 'lenis/dist/lenis.css';
+---
+
+<script>
+  import gsap from 'gsap';
+  import { ScrollTrigger } from 'gsap/ScrollTrigger';
+  import Lenis from 'lenis';
+
+  function parseCssPx(value: string): number {
+    const parsed = Number.parseFloat(value);
+    return Number.isFinite(parsed) ? parsed : 0;
+  }
+
+  function getScrollOffset(target?: HTMLElement | null): number {
+    const rootStyle = getComputedStyle(document.documentElement);
+    const rootPad = parseCssPx(rootStyle.scrollPaddingTop);
+    const targetMargin = target ? parseCssPx(getComputedStyle(target).scrollMarginTop) : 0;
+    const header = document.getElementById('site-header');
+    const fallback = header ? header.offsetHeight + 24 : 88;
+    const px = Math.max(rootPad, targetMargin, fallback);
+    return -Math.round(px);
+  }
+
+  function initContourMotion() {
+    if (window.__contourMotionBound) return;
+    window.__contourMotionBound = true;
+
+    const root = document.documentElement;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce) {
+      root.classList.remove('has-cursor');
+      root.classList.add('motion-ready');
+      return;
+    }
+
+    gsap.registerPlugin(ScrollTrigger);
+
+    /* ---------- smooth scroll (Lenis + GSAP ticker) ---------- */
+    const lenis = new Lenis({
+      duration: 1.15,
+      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+    });
+    window.__lenis = lenis;
+    lenis.on('scroll', ScrollTrigger.update);
+    gsap.ticker.add((t) => {
+      lenis.raf(t * 1000);
+    });
+    gsap.ticker.lagSmoothing(0);
+
+    document.addEventListener(
+      'click',
+      (e) => {
+        if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
+          return;
+        }
+        const targetEl = e.target instanceof Element ? e.target : null;
+        const a = targetEl?.closest("a[href^='#']") as HTMLAnchorElement | null;
+        if (!a || a.classList.contains('skip') || a.hasAttribute('data-heading-anchor')) return;
+
+        const href = a.getAttribute('href') || '';
+        const id = href.slice(1);
+        if (!id) return;
+
+        if (id === 'top') {
+          e.preventDefault();
+          lenis.scrollTo(0);
+          history.replaceState(history.state, '', '#top');
+          return;
+        }
+
+        const t = document.getElementById(id);
+        if (!t) return;
+
+        e.preventDefault();
+        lenis.scrollTo(t, { offset: getScrollOffset(t) });
+        history.replaceState(history.state, '', `#${id}`);
+        if (!t.matches('a[href],button,input,select,textarea,[tabindex]')) {
+          t.setAttribute('tabindex', '-1');
+        }
+        t.focus({ preventScroll: true });
+      },
+      true
+    );
+
+    /* ---------- crosshair cursor + magnetic buttons ---------- */
+    const CURSOR_STORAGE_KEY = 'ct-cursor';
+    const INTERACTIVE_SELECTOR = 'a, button, summary, select, input, textarea, [data-cursor]';
+    const MAGNETIC_SELECTOR = '.btn, .tool, .tool-btn';
+
+    interface SavedCursorState {
+      x: number;
+      y: number;
+      visible: boolean;
+    }
+
+    const readCursorState = (): SavedCursorState | null => {
+      try {
+        const raw = sessionStorage.getItem(CURSOR_STORAGE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw) as Partial<SavedCursorState> | null;
+        if (
+          parsed &&
+          typeof parsed.visible === 'boolean' &&
+          typeof parsed.x === 'number' &&
+          typeof parsed.y === 'number' &&
+          Number.isFinite(parsed.x) &&
+          Number.isFinite(parsed.y)
+        ) {
+          return { x: parsed.x, y: parsed.y, visible: parsed.visible };
+        }
+      } catch {
+        // Ignore restricted storage contexts
+      }
+      return null;
+    };
+
+    const saveCursorState = (x: number, y: number, visible: boolean) => {
+      try {
+        sessionStorage.setItem(CURSOR_STORAGE_KEY, JSON.stringify({ x, y, visible }));
+      } catch {
+        // Ignore restricted storage contexts
+      }
+    };
+
+    let cursorEl: HTMLDivElement | null = null;
+    let hover: Element | null = null;
+    let mag: Element | null = null;
+    let isModalOpen = false;
+    let lastX = 0;
+    let lastY = 0;
+    let hasPositioned = false;
+    let isPointerVisible = false;
+    let restoreCursorAt: ((x: number, y: number) => void) | null = null;
+
+    const resetMagnetic = () => {
+      if (mag) {
+        gsap.to(mag, { x: 0, y: 0, duration: 0.6, ease: 'elastic.out(1, 0.4)' });
+        mag = null;
+      }
+    };
+
+    const hasFinePointer = window.matchMedia('(pointer: fine)').matches;
+    if (hasFinePointer) {
+      const c = document.createElement('div');
+      c.className = 'cursor';
+      c.setAttribute('aria-hidden', 'true');
+      c.innerHTML =
+        '<span class="cursor__h"></span>' +
+        '<span class="cursor__v"></span>' +
+        '<span class="cursor__pt">' +
+        '<span class="cursor__ring"></span>' +
+        '<span class="cursor__label note"></span>' +
+        '</span>';
+      document.body.appendChild(c);
+      root.classList.add('has-cursor');
+      cursorEl = c;
+
+      const h = c.querySelector<HTMLElement>('.cursor__h')!;
+      const v = c.querySelector<HTMLElement>('.cursor__v')!;
+      const pt = c.querySelector<HTMLElement>('.cursor__pt')!;
+      const lab = c.querySelector<HTMLElement>('.cursor__label')!;
+
+      const o = { duration: 0.12, ease: 'power3.out' };
+      const o2 = { duration: 0.2, ease: 'power3.out' };
+      const sy = gsap.quickTo(h, 'y', o);
+      const sx = gsap.quickTo(v, 'x', o);
+      const px = gsap.quickTo(pt, 'x', o2);
+      const py = gsap.quickTo(pt, 'y', o2);
+
+      const pad = (n: number) => String(Math.round(n)).padStart(4, '0');
+
+      const updateCoordsLabel = (x: number, y: number) => {
+        lab.textContent = `x ${pad(x)} · y ${pad(y)}`;
+      };
+
+      const setHoverTarget = (n: Element | null, forceUpdate = false) => {
+        if (!forceUpdate && n === hover) return;
+        hover = n;
+        c.classList.toggle('is-hover', !!n);
+        if (n) {
+          const customLabel = (n as HTMLElement).dataset.cursor;
+          if (customLabel) {
+            lab.textContent = customLabel;
+          } else if (n instanceof HTMLAnchorElement && n.getAttribute('href')) {
+            if (n.href.indexOf('mailto:') === 0) {
+              lab.textContent = 'write';
+            } else if (n.origin !== location.origin) {
+              lab.textContent = 'visit ↗';
+            } else {
+              lab.textContent = 'open →';
+            }
+          } else if (/^(INPUT|TEXTAREA|SELECT)$/.test(n.tagName)) {
+            lab.textContent = 'type';
+          } else {
+            lab.textContent = 'click';
+          }
+        } else if (hasPositioned) {
+          updateCoordsLabel(lastX, lastY);
+        }
+      };
+
+      const syncHoverAt = (x: number, y: number) => {
+        const el = document.elementFromPoint(x, y);
+        const interactive = el?.closest(INTERACTIVE_SELECTOR) ?? null;
+        setHoverTarget(interactive, true);
+      };
+
+      restoreCursorAt = (x: number, y: number) => {
+        lastX = Math.max(0, Math.min(window.innerWidth, x));
+        lastY = Math.max(0, Math.min(window.innerHeight, y));
+        hasPositioned = true;
+        isPointerVisible = true;
+        c.classList.add('is-restoring', 'is-visible');
+        gsap.set(h, { y: lastY });
+        gsap.set(v, { x: lastX });
+        gsap.set(pt, { x: lastX, y: lastY });
+        sy(lastY, lastY);
+        sx(lastX, lastX);
+        px(lastX, lastX);
+        py(lastY, lastY);
+        syncHoverAt(lastX, lastY);
+        void c.offsetWidth;
+        requestAnimationFrame(() => {
+          c.classList.remove('is-restoring');
+        });
+      };
+
+      // Restore position immediately across MPA navigations so clicking links never resets the cursor
+      const saved = readCursorState();
+      if (saved && saved.visible && !document.querySelector('dialog[open], .pswp.pswp--open')) {
+        restoreCursorAt(saved.x, saved.y);
+      }
+
+      window.addEventListener(
+        'pointermove',
+        (e) => {
+          if (e.pointerType === 'touch') return;
+          lastX = e.clientX;
+          lastY = e.clientY;
+          isPointerVisible = true;
+          if (isModalOpen) {
+            hasPositioned = true;
+            return;
+          }
+          if (!hasPositioned) {
+            restoreCursorAt?.(e.clientX, e.clientY);
+          } else {
+            c.classList.add('is-visible');
+            sy(e.clientY);
+            sx(e.clientX);
+            px(e.clientX);
+            py(e.clientY);
+            if (!hover) {
+              updateCoordsLabel(e.clientX, e.clientY);
+            }
+          }
+
+          const targetEl = e.target instanceof Element ? e.target : null;
+          const m = targetEl?.closest(MAGNETIC_SELECTOR) ?? null;
+          if (m !== mag) {
+            resetMagnetic();
+            mag = m;
+          }
+          if (mag) {
+            const r = mag.getBoundingClientRect();
+            gsap.to(mag, {
+              x: (e.clientX - (r.left + r.width / 2)) * 0.25,
+              y: (e.clientY - (r.top + r.height / 2)) * 0.35,
+              duration: 0.4,
+              ease: 'power3.out',
+            });
+          }
+        },
+        { passive: true }
+      );
+
+      document.addEventListener(
+        'pointerover',
+        (e) => {
+          if (e.pointerType === 'touch' || isModalOpen) return;
+          const targetEl = e.target instanceof Element ? e.target : null;
+          const n = targetEl?.closest(INTERACTIVE_SELECTOR) ?? null;
+          setHoverTarget(n);
+        },
+        { passive: true }
+      );
+
+      root.addEventListener('pointerleave', () => {
+        isPointerVisible = false;
+        c.classList.remove('is-visible');
+        resetMagnetic();
+        if (hasPositioned) {
+          saveCursorState(lastX, lastY, false);
+        }
+      });
+
+      window.addEventListener('blur', () => {
+        c.classList.remove('is-down');
+        resetMagnetic();
+      });
+
+      window.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'touch') return;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        hasPositioned = true;
+        isPointerVisible = true;
+        saveCursorState(lastX, lastY, true);
+        if (isModalOpen) return;
+        c.classList.add('is-down');
+      });
+
+      window.addEventListener('pointerup', () => {
+        c.classList.remove('is-down');
+      });
+
+      window.addEventListener('pointercancel', () => {
+        c.classList.remove('is-down');
+      });
+
+      window.addEventListener('pagehide', () => {
+        if (hasPositioned) {
+          saveCursorState(lastX, lastY, isPointerVisible);
+        }
+      });
+
+      window.addEventListener('pageshow', (e) => {
+        c.classList.remove('is-down');
+        resetMagnetic();
+        if (e.persisted && isPointerVisible && hasPositioned && !isModalOpen) {
+          restoreCursorAt?.(lastX, lastY);
+        }
+      });
+    } else {
+      root.classList.remove('has-cursor');
+    }
+
+    /* ---------- top-layer modal / PhotoSwipe sync (Lenis + cursor fallback) ---------- */
+    const observedDialogs = new WeakSet<Element>();
+    const observedPswp = new WeakSet<Element>();
+
+    const syncModalState = () => {
+      const nextOpen = Boolean(document.querySelector('dialog[open], .pswp.pswp--open'));
+      if (nextOpen === isModalOpen) return;
+      isModalOpen = nextOpen;
+      root.classList.toggle('is-modal-open', isModalOpen);
+      if (isModalOpen) {
+        lenis.stop();
+        hover = null;
+        resetMagnetic();
+        cursorEl?.classList.remove('is-visible', 'is-hover', 'is-down');
+      } else {
+        lenis.start();
+        if (hasPositioned && isPointerVisible && restoreCursorAt) {
+          restoreCursorAt(lastX, lastY);
+        }
+      }
+    };
+
+    const dialogObserver = new MutationObserver(syncModalState);
+    const pswpObserver = new MutationObserver(syncModalState);
+
+    const watchDialog = (dialog: Element) => {
+      if (observedDialogs.has(dialog)) return;
+      observedDialogs.add(dialog);
+      dialogObserver.observe(dialog, { attributes: true, attributeFilter: ['open'] });
+    };
+
+    const watchPswp = (el: Element) => {
+      if (observedPswp.has(el)) return;
+      observedPswp.add(el);
+      pswpObserver.observe(el, { attributes: true, attributeFilter: ['class'] });
+    };
+
+    document.querySelectorAll('dialog').forEach(watchDialog);
+    document.querySelectorAll('.pswp').forEach(watchPswp);
+
+    const bodyObserver = new MutationObserver((mutations) => {
+      for (const mutation of mutations) {
+        mutation.addedNodes.forEach((node) => {
+          if (!(node instanceof Element)) return;
+          if (node.tagName === 'DIALOG') watchDialog(node);
+          node.querySelectorAll('dialog').forEach(watchDialog);
+          if (node.classList.contains('pswp')) watchPswp(node);
+          node.querySelectorAll('.pswp').forEach(watchPswp);
+        });
+      }
+      syncModalState();
+    });
+
+    bodyObserver.observe(document.body, { childList: true });
+    syncModalState();
+
+    document.addEventListener('astro:after-swap', () => {
+      document.querySelectorAll('dialog').forEach(watchDialog);
+      document.querySelectorAll('.pswp').forEach(watchPswp);
+      hover = null;
+      resetMagnetic();
+      cursorEl?.classList.remove('is-hover', 'is-down');
+      syncModalState();
+      lenis.resize();
+      ScrollTrigger.refresh();
+    });
+
+    root.classList.add('motion-ready');
+  }
+
+  initContourMotion();
+</script>
+
+<style is:global>
+  /* Contour Crosshair Cursor (ported from branch `main` public/site.css) */
+  html.has-cursor:not(.is-modal-open),
+  html.has-cursor:not(.is-modal-open) * {
+    cursor: none !important;
+  }
+
+  .cursor {
+    --cursor-dur: 0.4s;
+    position: fixed;
+    inset: 0;
+    z-index: 1300;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity var(--cursor-dur);
+  }
+
+  .cursor.is-visible {
+    opacity: 1;
+  }
+
+  .cursor.is-restoring,
+  .cursor.is-restoring .cursor__ring {
+    transition: none !important;
+  }
+
+  html.is-modal-open .cursor {
+    opacity: 0 !important;
+  }
+
+  .cursor__h,
+  .cursor__v {
+    position: absolute;
+    background: var(--line-strong);
+    opacity: 0.55;
+  }
+
+  .cursor__h {
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 1px;
+  }
+
+  .cursor__v {
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 1px;
+  }
+
+  .cursor__pt {
+    position: absolute;
+    top: 0;
+    left: 0;
+  }
+
+  .cursor__ring {
+    position: absolute;
+    top: -5px;
+    left: -5px;
+    width: 10px;
+    height: 10px;
+    border: 1px solid var(--ink);
+    background: var(--accent);
+    transition:
+      transform var(--cursor-dur) var(--ease-out),
+      border-radius var(--cursor-dur) var(--ease-out),
+      background var(--cursor-dur);
+  }
+
+  .cursor.is-hover .cursor__ring {
+    border-color: var(--accent);
+    background: none;
+    border-radius: 50%;
+    transform: scale(4.2) rotate(45deg);
+  }
+
+  .cursor.is-down .cursor__ring {
+    transform: scale(0.6);
+  }
+
+  .cursor__label {
+    position: absolute;
+    top: 12px;
+    left: 14px;
+    white-space: nowrap;
+    line-height: 1.4;
+    letter-spacing: 0.02em;
+    color: var(--ink);
+    font-size: 0.62rem;
+  }
+
+  .cursor.is-hover .cursor__label {
+    top: -6px;
+    left: 30px;
+    color: var(--accent-text);
+  }
+
+  @media (hover: none), (pointer: coarse) {
+    .cursor {
+      display: none !important;
+    }
+  }
+
+  @media print {
+    .cursor {
+      display: none !important;
+    }
+  }
+</style>
