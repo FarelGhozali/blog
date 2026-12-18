@@ -46,7 +46,12 @@ const cleanText = (text: string) => text.replace(/\s*#$/, '').trim();
 )}
 
 <script>
+  let tocObserver: IntersectionObserver | null = null;
+
   function setupTocScrollSpy() {
+    tocObserver?.disconnect();
+    tocObserver = null;
+
     const tocNav = document.querySelector<HTMLElement>('[data-toc-spy]');
     if (!tocNav) return;
 
@@ -112,11 +117,14 @@ const cleanText = (text: string) => text.replace(/\s*#$/, '').trim();
       },
       { rootMargin: '-88px 0px -65% 0px', threshold: [0, 1] }
     );
+    tocObserver = observer;
 
     targets.forEach((el) => observer.observe(el));
 
     // Close mobile TOC after jumping
     document.querySelectorAll<HTMLAnchorElement>('.toc-mobile a').forEach((a) => {
+      if (a.dataset.tocCloseBound === '1') return;
+      a.dataset.tocCloseBound = '1';
       a.addEventListener('click', () => {
         const details = a.closest('details');
         if (details) details.open = false;
@@ -126,6 +134,10 @@ const cleanText = (text: string) => text.replace(/\s*#$/, '').trim();
 
   setupTocScrollSpy();
   document.addEventListener('astro:after-swap', setupTocScrollSpy);
+  document.addEventListener('astro:before-swap', () => {
+    tocObserver?.disconnect();
+    tocObserver = null;
+  });
 </script>
 
 <style>
