@@ -880,6 +880,7 @@ const showAccentAction = siteConfig.features?.accentSwitcher !== false;
   .search-dialog {
     width: 100%;
     max-width: 620px;
+    max-height: 100%;
     background: var(--bg);
     border: 1px solid var(--line-strong);
     border-radius: 0;
@@ -975,7 +976,9 @@ const showAccentAction = siteConfig.features?.accentSwitcher !== false;
   }
 
   .search-dialog-body {
-    max-height: 55vh;
+    flex: 1;
+    min-height: 0;
+    max-height: 55dvh;
     overflow-y: auto;
     padding: 0.85rem;
     scrollbar-width: thin;
@@ -1492,6 +1495,34 @@ const showAccentAction = siteConfig.features?.accentSwitcher !== false;
       max-height: calc(100dvh - 2rem);
     }
     .search-brand-note {
+      display: none;
+    }
+  }
+
+  @media (max-width: 560px) {
+    :global(.search-result-top) {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.2rem;
+    }
+    :global(.search-result-title) {
+      white-space: normal;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+    }
+    :global(.search-action-item) {
+      flex-wrap: wrap;
+      gap: 0.35rem 0.75rem;
+    }
+    .search-shortcuts-guide {
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+  }
+
+  @media (max-width: 420px) {
+    .search-dialog-footer {
       display: none;
     }
   }
