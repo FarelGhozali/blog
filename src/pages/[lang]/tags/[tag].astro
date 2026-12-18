@@ -100,9 +100,12 @@ const getReadingTime = (body?: string) =>
 
   .tag-breadcrumb {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 0.45rem;
     margin-bottom: 0.9rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
 
   .tag-breadcrumb a {
