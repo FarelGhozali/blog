@@ -143,7 +143,15 @@ import 'lenis/dist/lenis.css';
     let hasPositioned = false;
     let isPointerVisible = false;
     let restoreCursorAt: ((x: number, y: number) => void) | null = null;
-    let syncHoverAt: ((x: number, y: number) => void) | null = null;
+    let syncHoverAt: ((x: number, y: number, allowClear?: boolean) => void) | null = null;
+    let swapSyncRaf = 0;
+
+    const clearSwapSync = () => {
+      if (swapSyncRaf) {
+        cancelAnimationFrame(swapSyncRaf);
+        swapSyncRaf = 0;
+      }
+    };
 
     const resetMagnetic = () => {
       if (mag) {
@@ -206,10 +214,12 @@ import 'lenis/dist/lenis.css';
         }
       };
 
-      syncHoverAt = (x: number, y: number) => {
+      syncHoverAt = (x: number, y: number, allowClear = true) => {
         const el = document.elementFromPoint(x, y);
         const interactive = el?.closest(INTERACTIVE_SELECTOR) ?? null;
-        setHoverTarget(interactive, true);
+        if (interactive || allowClear) {
+          setHoverTarget(interactive, true);
+        }
       };
 
       restoreCursorAt = (x: number, y: number) => {
@@ -293,6 +303,7 @@ import 'lenis/dist/lenis.css';
       );
 
       root.addEventListener('pointerleave', () => {
+        clearSwapSync();
         isPointerVisible = false;
         c.classList.remove('is-visible');
         resetMagnetic();
@@ -352,6 +363,7 @@ import 'lenis/dist/lenis.css';
       isModalOpen = nextOpen;
       root.classList.toggle('is-modal-open', isModalOpen);
       if (isModalOpen) {
+        clearSwapSync();
         lenis.stop();
         hover = null;
         resetMagnetic();
@@ -399,19 +411,24 @@ import 'lenis/dist/lenis.css';
     syncModalState();
 
     document.addEventListener('astro:after-swap', () => {
+      clearSwapSync();
       // ClientRouter replaces document.body on swap, so re-observe the new body node
       bodyObserver.disconnect();
       bodyObserver.observe(document.body, { childList: true });
       document.querySelectorAll('dialog').forEach(watchDialog);
       document.querySelectorAll('.pswp').forEach(watchPswp);
-      hover = null;
       resetMagnetic();
-      cursorEl?.classList.remove('is-hover', 'is-down');
       const wasModalOpen = isModalOpen;
       syncModalState();
       if (!isModalOpen && !wasModalOpen && hasPositioned && isPointerVisible && syncHoverAt) {
         cursorEl?.classList.add('is-visible');
-        syncHoverAt?.(lastX, lastY);
+        syncHoverAt(lastX, lastY, false);
+        swapSyncRaf = requestAnimationFrame(() => {
+          swapSyncRaf = 0;
+          if (!isModalOpen && hasPositioned && isPointerVisible) {
+            syncHoverAt?.(lastX, lastY, true);
+          }
+        });
       }
       lenis.resize();
       ScrollTrigger.refresh();
@@ -508,7 +525,8 @@ import 'lenis/dist/lenis.css';
     transition:
       transform var(--cursor-dur) var(--ease-out),
       border-radius var(--cursor-dur) var(--ease-out),
-      background var(--cursor-dur);
+      background var(--cursor-dur),
+      border-color var(--cursor-dur) var(--ease-out);
   }
 
   .cursor.is-hover .cursor__ring {
