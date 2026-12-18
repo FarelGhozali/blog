@@ -173,7 +173,12 @@ const showTags = siteConfig.features?.tags !== false;
             currentPage = i;
             renderPagination();
             const listTop = document.getElementById('posts-list')?.offsetTop;
-            window.scrollTo({ top: listTop ? Math.max(0, listTop - 120) : 0, behavior: 'smooth' });
+            const targetTop = listTop ? Math.max(0, listTop - 120) : 0;
+            if (window.__lenis) {
+              window.__lenis.scrollTo(targetTop);
+            } else {
+              window.scrollTo({ top: targetTop, behavior: 'smooth' });
+            }
           });
           bottomPages.appendChild(btn);
         }

@@ -43,7 +43,14 @@ const copiedLabel = lang === 'id' ? 'Tersalin!' : 'Copied!';
 
           window.history.pushState(null, '', href);
           if (targetHeading) {
-            targetHeading.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            if (window.__lenis) {
+              const header = document.getElementById('site-header');
+              const margin = Number.parseFloat(getComputedStyle(targetHeading).scrollMarginTop) || 0;
+              const offset = -Math.round(Math.max(margin, header ? header.offsetHeight + 24 : 88));
+              window.__lenis.scrollTo(targetHeading, { offset });
+            } else {
+              targetHeading.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
           }
 
           const fullUrl = new URL(href, window.location.href).href;

@@ -447,7 +447,12 @@ const isIndonesian = lang === 'id';
         currentEl.classList.add('audio-speaking-active');
         const rect = currentEl.getBoundingClientRect();
         if (rect.top < 90 || rect.bottom > window.innerHeight - 80) {
-          currentEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          if (window.__lenis) {
+            const offset = -Math.round(Math.max(90, (window.innerHeight - rect.height) / 2));
+            window.__lenis.scrollTo(currentEl, { offset });
+          } else {
+            currentEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
         }
       }
     }

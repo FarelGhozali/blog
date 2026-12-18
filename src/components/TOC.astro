@@ -31,7 +31,7 @@ const cleanText = (text: string) => text.replace(/\s*#$/, '').trim();
 )}
 
 {filtered.length > 0 && mode === 'desktop' && (
-  <nav class="toc toc-desktop" aria-label={title} data-toc-spy>
+  <nav class="toc toc-desktop" aria-label={title} data-toc-spy data-lenis-prevent>
     <div class="toc-title note note--ink">{title}</div>
     <ol class="toc-list">
       {filtered.map((h) => (
