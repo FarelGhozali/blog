@@ -412,7 +412,7 @@ const showToc = features.tableOfContents !== false && headings.length > 0;
 <style>
   .post-page-container {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 240px;
+    grid-template-columns: minmax(0, 1fr) clamp(240px, 20vw, 280px);
     gap: clamp(2rem, 4vw, 3.5rem);
     align-items: start;
     padding-top: 0.5rem;
@@ -596,7 +596,7 @@ const showToc = features.tableOfContents !== false && headings.length > 0;
 
   .post-content {
     min-width: 0;
-    max-width: var(--measure);
+    max-width: 100%;
   }
 
   .post-nav {
