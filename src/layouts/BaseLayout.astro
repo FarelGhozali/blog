@@ -89,6 +89,7 @@ const defaultAccent = siteConfig.defaultAccent;
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f4f4f0" />
     <meta
       name="robots"
       content={noindex
@@ -174,6 +175,8 @@ const defaultAccent = siteConfig.defaultAccent;
         } catch (e) {}
         d.dataset.theme = theme;
         d.dataset.accent = accent;
+        var tc = document.querySelector('meta[name="theme-color"]');
+        if (tc) tc.setAttribute('content', theme === 'dark' ? '#0b0b0c' : '#f4f4f0');
       })(document.documentElement);
     </script>
   </head>

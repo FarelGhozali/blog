@@ -211,8 +211,16 @@ const rssHref = withBase(`/${lang}/rss.xml`);
 <script>
   const ACCENTS = ['blue', 'orange', 'lime'] as const;
 
+  function syncThemeColor() {
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (!meta) return;
+    const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+    if (bg) meta.setAttribute('content', bg);
+  }
+
   function setupContourHeaderControls() {
     const root = document.documentElement;
+    syncThemeColor();
 
     document.querySelectorAll<HTMLButtonElement>('[data-action="theme"]').forEach((btn) => {
       if (btn.dataset.bound === '1') return;
@@ -220,6 +228,7 @@ const rssHref = withBase(`/${lang}/rss.xml`);
       btn.addEventListener('click', () => {
         const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
         root.setAttribute('data-theme', next);
+        syncThemeColor();
         try {
           localStorage.setItem('ct-theme', next);
         } catch {
