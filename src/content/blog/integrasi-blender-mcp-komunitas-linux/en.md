@@ -1,5 +1,6 @@
 ---
 title: "Community Blender MCP (mcp-for-blender) on Linux Setup Guide"
+seoTitle: "Community Blender MCP on Linux Setup Guide"
 description: "Step-by-step guide to connecting Blender 3.x–5.3+ to OpenCode CLI and Gemini Web using the community mcp-for-blender server, mcp-proxy, and Cloudflare Tunnel."
 pubDate: 2026-12-05
 lang: "en"

@@ -1,5 +1,6 @@
 ---
 title: "Fixing NVIDIA Suspend Freeze & 60s Delay on Fedora Wayland (S3 vs. s2idle)"
+seoTitle: "Fix NVIDIA Suspend Freeze & Delay on Fedora Wayland"
 description: "Technical implementation guide for NVIDIA suspend/resume on Fedora Wayland: comparing S3 (deep) vs. s2idle, systemd freeze overrides, Btrfs swapfiles, and clean baselines."
 pubDate: 2026-12-09
 lang: "en"

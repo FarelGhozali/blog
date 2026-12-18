@@ -1,5 +1,6 @@
 ---
 title: "Memperbaiki Serena MCP Rusak Setelah Upgrade Fedora 44 ke 45 (Python 3.14 → 3.15)"
+seoTitle: "Perbaiki Serena MCP Pasca Upgrade Fedora 44→45"
 description: "Post-mortem teknis kerusakan Serena MCP setelah upgrade Fedora 44 ke 45: analisis PEP 405 pyvenv.cfg, mismatch site-packages Python 3.14 vs 3.15, dan solusi pin uv."
 pubDate: 2026-12-13
 lang: "id"

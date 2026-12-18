@@ -203,7 +203,7 @@ const showToc = features.tableOfContents !== false && headings.length > 0;
   <RedirectPage lang={props.lang} target={props.redirectTarget} />
 ) : post && Content && (
   <BaseLayout
-    title={post.data.title}
+    title={post.data.seoTitle ?? post.data.title}
     description={post.data.description}
     image={ogImage}
     imageAlt={post.data.title}

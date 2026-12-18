@@ -1,5 +1,6 @@
 ---
 title: "Mengatasi Freeze & Delay Suspend NVIDIA di Fedora Wayland (S3 vs s2idle)"
+seoTitle: "Atasi Freeze & Delay Suspend NVIDIA di Fedora Wayland"
 description: "Panduan teknis konfigurasi suspend/resume NVIDIA di Fedora Wayland: membedah S3 (deep) vs s2idle, override systemd freeze, Btrfs swapfile, dan clean baseline."
 pubDate: 2026-12-09
 lang: "id"

@@ -1,5 +1,6 @@
 ---
 title: "Mengatasi Error Astro LSP Saat Menjalankan Serena MCP Server"
+seoTitle: "Mengatasi Error Astro LSP di Serena MCP Server"
 description: "Analisis akar masalah IsADirectoryError pada Astro Language Server di Serena MCP (rglob *.astro) serta cara patch, otomasi skrip, dan pencegahannya."
 pubDate: 2026-12-06
 lang: "id"
