@@ -144,7 +144,7 @@ const cleanText = (text: string) => text.replace(/\s*#$/, '').trim();
   .toc-desktop {
     position: sticky;
     top: calc(var(--header-h) + 2rem);
-    max-height: calc(100vh - var(--header-h) - 3.5rem);
+    max-height: calc(100dvh - var(--header-h) - 3.5rem);
     overflow-y: auto;
     padding-top: 0.75rem;
     border-top: 1px solid var(--line-strong);
@@ -175,6 +175,7 @@ const cleanText = (text: string) => text.replace(/\s*#$/, '').trim();
     border-left: 2px solid transparent;
     font-size: 0.82rem;
     line-height: 1.42;
+    overflow-wrap: break-word;
     color: var(--muted);
     transition: color var(--dur-1) var(--ease-out), border-color var(--dur-1) var(--ease-out);
   }

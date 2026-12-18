@@ -412,14 +412,15 @@ const showToc = features.tableOfContents !== false && headings.length > 0;
 <style>
   .post-page-container {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) clamp(240px, 20vw, 280px);
-    gap: clamp(2rem, 4vw, 3.5rem);
+    grid-template-columns: minmax(0, var(--measure)) clamp(220px, 20vw, 280px);
+    justify-content: center;
+    gap: clamp(2rem, 4vw, 4rem);
     align-items: start;
     padding-top: 0.5rem;
   }
 
   .post-page-container.no-sidebar {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     max-width: 78ch;
     margin: 0 auto;
   }
@@ -428,10 +429,15 @@ const showToc = features.tableOfContents !== false && headings.length > 0;
     display: none;
   }
 
-  @media (max-width: 900px) {
+  @media (max-width: 960px) {
     .post-page-container {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
       gap: 2rem;
+    }
+    .post-main {
+      width: 100%;
+      max-width: var(--measure);
+      margin-inline: auto;
     }
     .post-sidebar {
       display: none;
@@ -571,6 +577,7 @@ const showToc = features.tableOfContents !== false && headings.length > 0;
     line-height: 1.12;
     letter-spacing: -0.035em;
     text-wrap: balance;
+    overflow-wrap: break-word;
     color: var(--ink);
   }
 
@@ -596,12 +603,13 @@ const showToc = features.tableOfContents !== false && headings.length > 0;
 
   .post-content {
     min-width: 0;
-    max-width: 100%;
+    width: 100%;
+    max-width: var(--measure);
   }
 
   .post-nav {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.85rem;
     margin-top: 2.75rem;
     padding-top: 1.5rem;
@@ -612,11 +620,13 @@ const showToc = features.tableOfContents !== false && headings.length > 0;
     display: flex;
     flex-direction: column;
     gap: 0.35rem;
+    min-width: 0;
     padding: 1rem;
     border: 1px solid var(--line);
     border-radius: 0;
     background-color: var(--bg);
     text-decoration: none;
+    overflow-wrap: break-word;
     transition: border-color var(--dur-1) var(--ease-out), background-color var(--dur-1) var(--ease-out);
   }
 
@@ -656,7 +666,12 @@ const showToc = features.tableOfContents !== false && headings.length > 0;
 
   @media (max-width: 600px) {
     .post-nav {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .nav-next {
+      text-align: left;
+      align-items: flex-start;
     }
   }
 </style>

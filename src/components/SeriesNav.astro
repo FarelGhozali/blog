@@ -226,6 +226,7 @@ const isCollapsible = totalParts > 5;
     font-weight: 700;
     color: var(--text);
     line-height: 1.35;
+    overflow-wrap: break-word;
   }
 
   .series-header-aside {
@@ -325,6 +326,7 @@ const isCollapsible = totalParts > 5;
   .series-item-title {
     flex: 1;
     min-width: 0;
+    overflow-wrap: break-word;
   }
 
   .series-lang-badge {
@@ -338,6 +340,17 @@ const isCollapsible = totalParts > 5;
     background-color: var(--bg-raised);
     border: 1px solid var(--line);
     color: var(--text-muted);
+  }
+
+  @media (max-width: 560px) {
+    .series-header {
+      padding: 0.75rem 0.9rem;
+    }
+
+    .series-item-link,
+    .series-item-current {
+      padding: 0.45rem 0.9rem;
+    }
   }
 
   @media print {
