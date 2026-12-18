@@ -460,7 +460,7 @@ const rssHref = withBase(`/${lang}/rss.xml`);
     background: transparent;
     color: var(--ink);
     padding: 0;
-    transition: border-color var(--dur-1) var(--ease-out), background-color var(--dur-1) var(--ease-out), transform var(--dur-1) var(--ease-out);
+    transition: border-color var(--dur-1) var(--ease-out), background-color var(--dur-1) var(--ease-out), scale var(--dur-1) var(--ease-out);
   }
 
   .tool-btn:hover {
@@ -469,7 +469,7 @@ const rssHref = withBase(`/${lang}/rss.xml`);
   }
 
   .tool-btn:active {
-    transform: scale(0.94);
+    scale: 0.94;
   }
 
   .tool-btn svg {
