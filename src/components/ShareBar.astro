@@ -628,7 +628,7 @@ const socialLinks = [
     padding: 0;
     border: none;
     background: transparent;
-    width: min(440px, calc(100% - 2rem));
+    width: min(440px, calc(100% - 1.5rem));
     max-width: 440px;
     max-height: calc(100dvh - 2rem);
     overflow: visible;
@@ -975,6 +975,7 @@ const socialLinks = [
 
   .qr-download-actions {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
@@ -1064,6 +1065,15 @@ const socialLinks = [
   }
 
   @media (max-width: 480px) {
+    .share-url-field {
+      flex-direction: column;
+    }
+
+    .share-copy-btn {
+      width: 100%;
+      justify-content: center;
+    }
+
     .share-social-grid {
       grid-template-columns: repeat(4, 1fr);
     }
