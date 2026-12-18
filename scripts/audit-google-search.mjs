@@ -17,6 +17,18 @@ function walk(dir) {
   return results;
 }
 
+/** Decode common HTML entities so length checks measure rendered text rather than escaped markup. */
+function decodeHtmlEntities(str) {
+  return str
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex) => String.fromCodePoint(Number.parseInt(hex, 16)))
+    .replace(/&#(\d+);/g, (_, dec) => String.fromCodePoint(Number.parseInt(dec, 10)))
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&');
+}
+
 /** Extract all @type values from every application/ld+json script (including @graph). */
 function inspectJsonLd(html) {
   const matches = Array.from(
@@ -117,12 +129,12 @@ blogPosts.forEach((file, idx) => {
   const rel = path.relative('dist', file).replace(/\\/g, '/');
 
   const titleMatch = content.match(/<title>([^<]*)<\/title>/i);
-  const title = titleMatch ? titleMatch[1].trim() : 'N/A';
+  const title = titleMatch ? decodeHtmlEntities(titleMatch[1].trim()) : 'N/A';
   const titleLen = title.length;
   const titleOk = titleLen >= 20 && titleLen <= 75;
 
   const descMatch = content.match(/<meta\s+name=["']description["']\s+content=(?:"([^"]*)"|'([^']*)')/i);
-  const desc = (descMatch?.[1] ?? descMatch?.[2] ?? 'N/A').trim();
+  const desc = decodeHtmlEntities((descMatch?.[1] ?? descMatch?.[2] ?? 'N/A').trim());
   const descLen = desc.length;
   const descOk = descLen >= 60 && descLen <= 180;
 
