@@ -758,7 +758,7 @@ const isIndonesian = lang === 'id';
 
   .audio-player-card.is-active-player {
     position: sticky;
-    top: 4.5rem;
+    top: calc(var(--header-h) + 0.35rem);
     z-index: 35;
   }
 
@@ -795,8 +795,10 @@ const isIndonesian = lang === 'id';
   .audio-toggle-btn {
     width: 100%;
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
+    gap: 0.5rem 0.75rem;
     padding: 0.75rem 1.25rem;
     background: transparent;
     border: none;
@@ -814,6 +816,7 @@ const isIndonesian = lang === 'id';
     display: flex;
     align-items: center;
     gap: 0.65rem;
+    min-width: 0;
   }
 
   .audio-speaker-icon {
@@ -848,6 +851,7 @@ const isIndonesian = lang === 'id';
     display: flex;
     align-items: center;
     gap: 0.65rem;
+    flex-shrink: 0;
   }
 
   .audio-status-badge {
@@ -1055,6 +1059,26 @@ const isIndonesian = lang === 'id';
 
   .hidden {
     display: none !important;
+  }
+
+  @media (max-width: 560px) {
+    .audio-toggle-btn {
+      padding: 0.7rem 0.9rem;
+    }
+
+    .audio-drawer-content {
+      padding: 0 0.9rem 0.85rem;
+    }
+
+    .audio-voice-wrap {
+      margin-left: 0;
+      width: 100%;
+    }
+
+    .audio-voice-select {
+      width: 100%;
+      max-width: 100%;
+    }
   }
 
   :global(.audio-speaking-active) {
