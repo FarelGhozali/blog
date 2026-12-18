@@ -11,8 +11,8 @@
 <style>
   #back-to-top {
     position: fixed;
-    bottom: 2.5rem;
-    right: 2rem;
+    bottom: calc(2rem + env(safe-area-inset-bottom, 0px));
+    right: calc(1.75rem + env(safe-area-inset-right, 0px));
     z-index: 99;
     width: 40px;
     height: 40px;
@@ -41,6 +41,13 @@
     border-color: var(--accent-text);
     background-color: var(--bg-raised);
     transform: translateY(-2px);
+  }
+
+  @media (max-width: 767px) {
+    #back-to-top {
+      bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));
+      right: calc(1rem + env(safe-area-inset-right, 0px));
+    }
   }
 </style>
 
