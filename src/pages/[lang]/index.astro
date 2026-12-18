@@ -139,6 +139,7 @@ const topTags = [...tagsMap.entries()].sort((a, b) => b[1] - a[1]);
   .hero__title {
     max-width: 18ch;
     margin-bottom: 1.1rem;
+    overflow-wrap: break-word;
   }
 
   .hero__subtitle {
@@ -233,6 +234,7 @@ const topTags = [...tagsMap.entries()].sort((a, b) => b[1] - a[1]);
     letter-spacing: -0.02em;
     font-weight: 500;
     color: var(--ink);
+    overflow-wrap: break-word;
     transition: color var(--dur-1) var(--ease-out);
   }
 
@@ -278,7 +280,7 @@ const topTags = [...tagsMap.entries()].sort((a, b) => b[1] - a[1]);
     font-variant-numeric: tabular-nums;
   }
 
-  @media (max-width: 767px) {
+  @media (max-width: 860px) {
     .notes__line,
     .note-card__dot {
       display: none;

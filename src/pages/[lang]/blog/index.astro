@@ -272,6 +272,7 @@ const showTags = siteConfig.features?.tags !== false;
   .blog-section-head {
     align-items: center;
     flex-wrap: wrap;
+    row-gap: 0.75rem;
     margin-bottom: 0.5rem;
     padding-bottom: 1rem;
   }
@@ -325,7 +326,10 @@ const showTags = siteConfig.features?.tags !== false;
 
   .pagination-bar {
     display: inline-flex;
+    flex-wrap: wrap;
+    justify-content: center;
     align-items: center;
+    max-width: 100%;
     border: 1px solid var(--line-strong);
     border-radius: 4px;
     background: var(--bg-surface);
@@ -335,6 +339,8 @@ const showTags = siteConfig.features?.tags !== false;
 
   .pagination-pages {
     display: inline-flex;
+    flex-wrap: wrap;
+    justify-content: center;
     align-items: center;
     gap: 0.25rem;
   }
