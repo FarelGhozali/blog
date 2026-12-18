@@ -1,10 +1,10 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import ArticleCard from '../../components/ArticleCard.astro';
 import { getCollection } from 'astro:content';
 import { siteConfig } from '../../config/site';
 import {
   LANGUAGES,
+  formatPostDate,
   getLocalizedPosts,
   localizedPath,
   uiStrings,
@@ -27,8 +27,9 @@ const t = uiStrings[lang];
 
 const rawPosts = await getCollection('blog', ({ data }) => !data.draft);
 const allPosts = getLocalizedPosts(rawPosts, lang);
-const recentPosts = allPosts.slice(0, 4);
+const recentPosts = allPosts.slice(0, 3);
 
+const showReadingTime = siteConfig.features?.readingTime !== false;
 const getReadingTime = (body?: string) =>
   Math.max(1, Math.ceil((body ?? '').split(/\s+/).filter(Boolean).length / 200));
 
@@ -61,31 +62,44 @@ const topTags = [...tagsMap.entries()].sort((a, b) => b[1] - a[1]);
     </div>
   </section>
 
-  <!-- Latest Notes -->
-  <section class="home-section">
-    <div class="section-head">
-      <h2>{t.latestArticles}</h2>
-      <a href={localizedPath(lang, '/blog')} class="note link">
-        {t.viewAll} ({allPosts.length}) →
+  <!-- Latest Notes (3-column Contour strip) -->
+  <section class="home-section" aria-labelledby="latest-articles-heading">
+    <div class="section-head notes__head">
+      <h2 id="latest-articles-heading">{t.latestArticles}</h2>
+      <a href={localizedPath(lang, '/blog')} class="note link notes__archive">
+        {t.viewAll} ({allPosts.length}) <span class="notes__ext" aria-hidden="true">→</span>
       </a>
     </div>
 
-    <ul class="ledger-list">
-      {recentPosts.map((item) => (
-        <li>
-          <ArticleCard
-            title={item.entry.data.title}
-            description={item.entry.data.description}
-            pubDate={item.entry.data.pubDate}
-            slug={item.slug}
-            tags={item.entry.data.tags}
-            readingTime={getReadingTime(item.entry.body)}
-            lang={lang}
-            isFallback={item.isFallback}
-            series={item.entry.data.series}
-          />
-        </li>
-      ))}
+    <div class="notes__line" aria-hidden="true"></div>
+    <ul class="notes-grid">
+      {recentPosts.map((item) => {
+        const metaLabel =
+          item.entry.data.series ??
+          (item.entry.data.tags?.[0] ? `#${item.entry.data.tags[0]}` : t.navBlog);
+        const readingTime = getReadingTime(item.entry.body);
+        return (
+          <li class="note-card">
+            <a class="note-card__link" href={localizedPath(lang, `/blog/${item.slug}`)}>
+              <span class="note-card__dot" aria-hidden="true"></span>
+              <span class="note note-card__date">
+                <time datetime={item.entry.data.pubDate.toISOString()}>
+                  {formatPostDate(item.entry.data.pubDate, lang, 'short')}
+                </time>
+                {showReadingTime && (
+                  <span> · {readingTime} {t.minRead}</span>
+                )}
+                {item.isFallback && <span> [EN]</span>}
+              </span>
+              <h3 class="note-card__title">{item.entry.data.title}</h3>
+              <span class="note-card__foot">
+                <span class="note note-card__cat">{metaLabel}</span>
+                <span class="note note-card__arrow" aria-hidden="true">→</span>
+              </span>
+            </a>
+          </li>
+        );
+      })}
     </ul>
   </section>
 
@@ -145,6 +159,114 @@ const topTags = [...tagsMap.entries()].sort((a, b) => b[1] - a[1]);
     margin-top: clamp(2.5rem, 5vw, 3.75rem);
   }
 
+  .notes__head {
+    flex-wrap: wrap;
+    row-gap: 0.4rem;
+    margin-bottom: clamp(1.75rem, 3.5vw, 2.75rem);
+  }
+
+  .notes__archive {
+    white-space: nowrap;
+  }
+
+  .notes__ext {
+    display: inline-block;
+    transition: transform var(--dur-1) var(--ease-out);
+  }
+
+  .notes__archive:hover .notes__ext {
+    transform: translateX(3px);
+  }
+
+  .notes__line {
+    height: 1px;
+    background: var(--ink);
+  }
+
+  .notes-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: clamp(1.5rem, 3vw, 3rem);
+    row-gap: 2.5rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .note-card {
+    position: relative;
+  }
+
+  .note-card__link {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding-top: 1.5rem;
+    padding-bottom: 0.95rem;
+    border-bottom: 1px solid var(--line);
+    transition: border-color var(--dur-1) var(--ease-out);
+  }
+
+  .note-card__link:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 4px;
+  }
+
+  .note-card__dot {
+    position: absolute;
+    top: -5px;
+    left: 0;
+    width: 9px;
+    height: 9px;
+    border-radius: 99px;
+    background: var(--accent);
+  }
+
+  .note-card__date {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .note-card__title {
+    margin: 0.75rem 0 2rem;
+    font-size: var(--step-1);
+    line-height: 1.24;
+    letter-spacing: -0.02em;
+    font-weight: 500;
+    color: var(--ink);
+    transition: color var(--dur-1) var(--ease-out);
+  }
+
+  .note-card__foot {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+    margin-top: auto;
+  }
+
+  .note-card__cat {
+    min-width: 0;
+  }
+
+  .note-card__arrow {
+    flex-shrink: 0;
+    color: var(--muted);
+    transition: transform var(--dur-1) var(--ease-out), color var(--dur-1) var(--ease-out);
+  }
+
+  .note-card__link:hover {
+    border-bottom-color: var(--ink);
+  }
+
+  .note-card__link:hover .note-card__title,
+  .note-card__link:hover .note-card__arrow {
+    color: var(--accent-text);
+  }
+
+  .note-card__link:hover .note-card__arrow {
+    transform: translateX(3px);
+  }
+
   .tags-cloud {
     display: flex;
     flex-wrap: wrap;
@@ -154,5 +276,22 @@ const topTags = [...tagsMap.entries()].sort((a, b) => b[1] - a[1]);
   .tag-count {
     opacity: 0.7;
     font-variant-numeric: tabular-nums;
+  }
+
+  @media (max-width: 767px) {
+    .notes__line,
+    .note-card__dot {
+      display: none;
+    }
+
+    .notes-grid {
+      grid-template-columns: 1fr;
+      row-gap: 0;
+      border-top: 1px solid var(--line);
+    }
+
+    .note-card__link {
+      padding-block: 1.4rem;
+    }
   }
 </style>
