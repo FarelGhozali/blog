@@ -809,14 +809,17 @@ const t = uiStrings[lang];
     color: var(--muted);
   }
 
-  .initial-pill:hover .pill-icon {
-    color: var(--accent-text);
+  .initial-pill:hover .pill-icon,
+  .initial-pill.selected .pill-icon {
+    color: inherit;
+    opacity: 0.82;
   }
 
-  .initial-pill:hover {
-    border-color: var(--accent);
-    background: var(--bg-raised);
-    color: var(--accent-text);
+  .initial-pill:hover,
+  .initial-pill.selected {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: var(--bg);
   }
 
   .initial-hint {
@@ -880,12 +883,48 @@ const t = uiStrings[lang];
 
   :global(.search-result-item:hover),
   :global(.search-result-item.selected) {
-    background: var(--bg-raised);
-    border-color: var(--accent);
+    background: var(--ink);
+    color: var(--bg);
+    border-color: var(--ink);
   }
 
-  :global(.search-result-item.selected) {
-    box-shadow: inset 2px 0 0 var(--accent);
+  :global(.search-result-item:hover .search-result-icon),
+  :global(.search-result-item.selected .search-result-icon) {
+    background: color-mix(in oklab, var(--bg) 12%, transparent);
+    border-color: color-mix(in oklab, var(--bg) 28%, transparent);
+    color: inherit;
+  }
+
+  :global(.search-result-item:hover .search-result-desc),
+  :global(.search-result-item.selected .search-result-desc),
+  :global(.search-result-item:hover .search-result-meta),
+  :global(.search-result-item.selected .search-result-meta) {
+    color: inherit;
+    opacity: 0.72;
+  }
+
+  :global(.search-result-item:hover .search-result-lang),
+  :global(.search-result-item.selected .search-result-lang),
+  :global(.search-result-item:hover .search-result-badge),
+  :global(.search-result-item.selected .search-result-badge) {
+    background: color-mix(in oklab, var(--bg) 12%, transparent);
+    border-color: color-mix(in oklab, var(--bg) 28%, transparent);
+    color: inherit;
+  }
+
+  :global(.search-result-item:hover .search-result-snippet),
+  :global(.search-result-item.selected .search-result-snippet) {
+    background: color-mix(in oklab, var(--bg) 10%, transparent);
+    border-color: color-mix(in oklab, var(--bg) 24%, transparent);
+    border-left-color: var(--bg);
+    color: inherit;
+    opacity: 0.9;
+  }
+
+  :global(.search-result-item:hover mark.search-match),
+  :global(.search-result-item.selected mark.search-match) {
+    background: color-mix(in oklab, var(--bg) 24%, transparent);
+    color: var(--bg);
   }
 
   :global(.search-result-icon) {
@@ -933,7 +972,7 @@ const t = uiStrings[lang];
 
   :global(.search-result-item.selected .search-result-title),
   :global(.search-result-item:hover .search-result-title) {
-    color: var(--accent-text);
+    color: inherit;
   }
 
   :global(.search-result-meta) {
@@ -1034,9 +1073,21 @@ const t = uiStrings[lang];
 
   :global(.search-tag-item:hover),
   :global(.search-tag-item.selected) {
-    border-color: var(--accent);
-    color: var(--accent-ink);
-    background: var(--accent);
+    border-color: var(--ink);
+    color: var(--bg);
+    background: var(--ink);
+  }
+
+  :global(.search-tag-item:hover .search-tag-count),
+  :global(.search-tag-item.selected .search-tag-count) {
+    color: inherit;
+    opacity: 0.72;
+  }
+
+  :global(.search-tag-item:hover mark.search-match),
+  :global(.search-tag-item.selected mark.search-match) {
+    background: color-mix(in oklab, var(--bg) 24%, transparent);
+    color: var(--bg);
   }
 
   :global(.search-tag-count) {
