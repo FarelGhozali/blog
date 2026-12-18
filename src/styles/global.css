@@ -457,6 +457,7 @@ kbd {
   inset: auto 0 0;
   height: 7px;
   pointer-events: none;
+  clip-path: inset(0 0 -2rem 0);
   background:
     linear-gradient(var(--line-strong), var(--line-strong)) bottom / 100% 1px no-repeat,
     repeating-linear-gradient(90deg, var(--line-strong) 0 1px, transparent 1px 80px) bottom / 100% 7px no-repeat,
@@ -468,27 +469,34 @@ kbd {
   inset: auto 0 0;
   height: 2px;
   background: var(--accent);
-  transform-origin: left center;
-  transform: scaleX(var(--prog, 0));
+  transform: translateX(calc(var(--prog, 0) * 100% - 100%));
   will-change: transform;
 }
 
 .hd-rule__tag {
-  position: fixed;
-  top: calc(var(--header-h) + 0.35rem);
-  right: calc(var(--gutter) + 0.25rem);
-  z-index: 45;
-  padding: 0.14rem 0.42rem;
+  position: absolute;
+  top: calc(100% + 0.45rem);
+  right: 0;
+  padding: 0.1rem 0.35rem;
   font-family: var(--font-mono);
-  font-size: 0.65rem;
+  font-size: 0.625rem;
   font-variant-numeric: tabular-nums;
-  line-height: 1.2;
+  line-height: 1;
   color: var(--accent-ink);
   background: var(--accent);
-  border-radius: 2px;
   opacity: var(--tag-opacity, 0);
   pointer-events: none;
   transition: opacity var(--dur-1) var(--ease-out);
+}
+
+.hd-rule__tag::after {
+  content: "";
+  position: absolute;
+  bottom: 100%;
+  right: 0;
+  width: 1px;
+  height: 0.45rem;
+  background: var(--accent);
 }
 
 /* Shared Ledger / Archive Row List */

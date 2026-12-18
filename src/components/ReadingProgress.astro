@@ -2,14 +2,16 @@
 // Drives Contour header ruler fill (.hd-rule__fill) & mono percentage indicator during article reading
 ---
 
-<span class="hd-rule__tag" id="reading-progress-tag" aria-hidden="true">0%</span>
-
 <script>
   function setupContourReadingProgress() {
     const header = document.getElementById('site-header');
     const tag = document.getElementById('reading-progress-tag');
     const article = document.querySelector<HTMLElement>('.post-content');
-    if (!header || !article) return;
+    if (!header || !article) {
+      header?.style.setProperty('--prog', '0');
+      tag?.style.setProperty('--tag-opacity', '0');
+      return;
+    }
 
     let ticking = false;
     const update = () => {
@@ -20,7 +22,7 @@
       header.style.setProperty('--prog', ratio.toFixed(4));
       if (tag) {
         const pct = Math.round(ratio * 100);
-        tag.textContent = `${pct}%`;
+        tag.textContent = `${String(pct).padStart(2, '0')}%`;
         tag.style.setProperty('--tag-opacity', pct > 2 && pct < 100 ? '1' : '0');
       }
       ticking = false;
