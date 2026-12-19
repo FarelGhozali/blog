@@ -1,34 +1,13 @@
 {
   "name": "blog",
   "type": "module",
-  "version": "0.2.3",
-  "description": "Minimalist, typography-first Astro 7 theme crafted for technical writers and Obsidian vaults. Pure SSG, zero bloat.",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Read-heavy technical blog using Contour visual DNA (Geist, hairline grid, Light/Dark + Blue/Orange/Lime accents) on Astro 7 + Sätteri.",
   "engines": {
     "node": ">=22.12.0"
   },
-  "author": "Renato Rezende (https://github.com/rnt-rez)",
   "license": "MIT",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/rnt-rez/minrock.git"
-  },
-  "bugs": {
-    "url": "https://github.com/rnt-rez/minrock/issues"
-  },
-  "homepage": "https://github.com/rnt-rez/minrock#readme",
-  "keywords": [
-    "astro",
-    "astro-theme",
-    "obsidian",
-    "obsidian-vault",
-    "obsidian-md",
-    "obsidian-publish",
-    "typography",
-    "blog-theme",
-    "ssg",
-    "technical-writing",
-    "minimalist"
-  ],
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
@@ -46,7 +25,9 @@
     "@astrojs/sitemap": "^3.7.8",
     "@resvg/resvg-js": "^2.6.2",
     "astro": "^7.5.1",
+    "gsap": "^3.15.1",
     "katex": "^0.19.1",
+    "lenis": "^1.3.31",
     "mermaid": "^12.4.1",
     "photoswipe": "^5.4.4",
     "satori": "^0.65.0"
@@ -58,5 +39,10 @@
   },
   "allowScripts": {
     "esbuild": true
+  },
+  "overrides": {
+    "@napi-rs/wasm-runtime": {
+      "@emnapi/runtime": "2.0.0-beta.3"
+    }
   }
 }

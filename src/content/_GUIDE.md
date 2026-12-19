@@ -1,85 +1,89 @@
-# 🪨 Minrock — Obsidian Vault Quickstart Guide
+# Farel's Notes — Obsidian Vault Quickstart Guide
 
-Welcome to your local content management vault! Minrock is designed to provide an ultra-clean, frictionless writing environment in **Obsidian** that directly powers your public Astro blog.
+Local content authoring guide for **Farel's Notes** (Astro 7 + Sätteri). Open `src/content` in **Obsidian** to draft and manage bilingual Markdown posts directly alongside your repository.
 
 ---
 
-## ⚡ Instant Writing Workflow
+## Instant Writing Workflow
 
 When you open `src/content` as a vault in Obsidian:
-- **New Article**: Press `Ctrl / Cmd + N` (or click **+ New** in the Blog view).
-- **Pasting Images**: Press `Ctrl + V` inside any note. Screenshots and diagrams are automatically saved directly beside your post in the same folder.
-- **Publishing**: Use the Git status bar icon (or `Ctrl / Cmd + P` → `Git: Push`) to send your changes live to Vercel, Cloudflare, or GitHub.
+- **New Article**: Create a folder inside `src/content/blog/<slug>/` with `en.md` and/or `id.md`.
+- **Pasting Images**: Press `Ctrl + V` inside any note. Screenshots and diagrams can be saved directly beside your post in the same folder.
+- **Publishing**: Commit and push your changes via Git (or your Git client/Obsidian Git plugin) to trigger deployment.
 
 ---
 
-## 📁 The Page Bundle Architecture
+## The Bilingual Page Bundle Architecture
 
-Minrock uses the **Folder-Based (Page Bundle)** structure:
+This site uses a **folder-based (Page Bundle)** structure with per-language Markdown files:
 
 ```text
 src/content/blog/
 └── my-awesome-post/
-    ├── index.md           # The article content & frontmatter
-    ├── architecture.png   # Pasted locally via Ctrl + V
+    ├── id.md              # Indonesian article content & frontmatter
+    ├── en.md              # English article content & frontmatter
+    ├── architecture.png   # Local asset pasted beside the post
     └── benchmark.svg      # Vector diagrams
 ```
 
-### Why this is optimal:
-1. **Self-Contained**: If you delete or move the post folder, all related media files move with it (zero orphaned images).
-2. **Native Preview**: Markdown image links like `![Architecture](architecture.png)` work both inside Obsidian and on your live Astro site.
-3. **Clean URLs**: Minrock generates the route `/blog/my-awesome-post/` automatically.
+### Why this works well:
+1. **Self-Contained**: Moving or deleting a post folder moves all co-located media with it (zero orphaned images).
+2. **Native Preview**: Relative image links like `![Architecture](architecture.png)` work inside Obsidian and Astro builds.
+3. **Localized Routes**: Astro generates `/en/blog/<slug>/` and `/id/blog/<slug>/` automatically. When a post sets a custom `slug` in frontmatter, legacy folder/cross-language alias redirects are handled in `astro.config.mjs`.
 
 ---
 
-## 🛠️ Vault CMS Wizard Mapping (If Starting From Scratch)
+## Vault CMS Wizard Mapping (If Starting From Scratch)
 
-If you ever run the **Vault CMS Setup Wizard** (`Ctrl / Cmd + P` → `Vault CMS: Open Wizard`), use these exact settings for Minrock:
+If you run the **Vault CMS Setup Wizard** (`Ctrl / Cmd + P` → `Vault CMS: Open Wizard`), use these settings for this repository:
 
-| Wizard Field | Recommended Value for Minrock | Note |
+| Wizard Field | Recommended Value | Note |
 | :--- | :--- | :--- |
-| **Welcome / Preset** | `Get started` (Do not apply theme presets) | Preserves Minrock's custom design |
+| **Welcome / Preset** | `Get started` (Do not apply theme presets) | Preserves the Contour visual design |
 | **Project Root** | `../..` | Auto-detected relative to `src/content` |
 | **Config File** | `../../astro.config.mjs` | Astro configuration file |
-| **Content Type Name** | `Blog` | Name of your primary collection |
+| **Content Type Name** | `Blog` | Primary collection name |
 | **Folder** | `blog` | Directory inside `src/content/` |
-| **File Organization** | `folder` (*Folder-based*) | Creates `blog/<slug>/index.md` |
-| **Index File Name** | `index` | Entrypoint Markdown filename |
-| **Link Base Path** | `/blog/` | Route prefix on your site |
+| **File Organization** | `folder` (*Folder-based*) | Creates `blog/<slug>/` bundles (`id.md` / `en.md`) |
+| **Index File Name** | `en` (or `id`) | Language-specific Markdown filename (rename per locale) |
+| **Link Base Path** | `/en/blog/` or `/id/blog/` | Localized route prefix on the site |
 | **Title Property** | `title` | Article headline |
 | **Date Property** | `pubDate` | Format: `YYYY-MM-DD` |
-| **Description Property**| `description` | SEO & social sharing summary |
-| **Tags Property** | `tags` | Array of topic tags (e.g. `['dev', 'tools']`) |
+| **Description Property** | `description` | SEO & social sharing summary |
+| **Tags Property** | `tags` | Array of topic tags (no `/`, `\`, `?`, `#`, `%`) |
 | **Draft Property** | `draft` | Logic: `true-draft` (`true` hides from production) |
-| **Attachment Handling** | `Same folder as current file` | Ensures `Ctrl+V` pastes into post folder |
+| **Attachment Handling** | `Same folder as current file` | Ensures `Ctrl+V` pastes into the post folder |
 
 ---
 
-## 💡 Pro-Tips & Verification
+## Pro-Tips & Frontmatter Schema
 
 1. **Obsidian Attachment Setting**:
    - Go to **Settings** (`Ctrl + ,`) → **Files and links** → **Default location for new attachments**.
-   - Set it to: **"Same folder as current file"** (or in subfolder `./`).
-2. **Astro Composer Creation Mode**:
-   - In **Settings** → **Community plugins** → **Astro Composer** → **Blog**.
-   - Confirm that **Creation mode** is set to `Folder-based (content-title/index.md)`.
-3. **Frontmatter Template**:
+   - Set it to **"Same folder as current file"** (or subfolder `./`).
+2. **Frontmatter Template** (matches `src/content.config.ts`):
    ```markdown
    ---
    title: "Your Article Title"
    description: "A concise summary for readers and search engines."
-   pubDate: 2026-09-16
-   tags: ["engineering", "design"]
+   pubDate: 2026-12-18
+   # updatedDate: 2026-12-19
+   lang: "en" # "en" | "id"
+   # slug: "optional-custom-kebab-case-slug"
+   tags: ["engineering", "linux"]
    draft: false
+   # audio: true
+   # series: "Optional Series Name"
+   # seriesOrder: 1
    ---
    ```
-4. **Updating Community Plugins**:
-   - Keep plugins up to date with 1 click: **Settings** (`Ctrl + ,`) → **Community plugins** → **Check for updates** → **Update all**. Your Minrock settings are preserved automatically.
+3. **Updating Community Plugins**:
+   - Keep plugins up to date via **Settings** (`Ctrl + ,`) → **Community plugins** → **Check for updates** → **Update all**.
 
 ---
 
-## 🔗 External Resources & Walkthrough
+## References
 
-- **Comprehensive Online Guide**: [minrock.vercel.app/blog/obsidian-vault-guide](https://minrock.vercel.app/blog/obsidian-vault-guide)
+- **Repository Overview**: See `../../README.md` for build, branding, and QA commands (`npm run qa`).
 - **Vault CMS Official Website**: [vaultcms.org](https://vaultcms.org/)
 - **David Kimball's Walkthrough Video**: [YouTube (55s setup demo)](https://www.youtube.com/watch?v=MnXoikTajfI&t=55s)

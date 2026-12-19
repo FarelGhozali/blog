@@ -45,6 +45,8 @@ const { posts, tag, lang } = Astro.props as {
 const t = uiStrings[lang];
 const totalCount = posts.length;
 const unitLabel = totalCount === 1 ? t.articleSingular : t.articlePlural;
+const getReadingTime = (body?: string) =>
+  Math.max(1, Math.ceil((body ?? '').split(/\s+/).filter(Boolean).length / 200));
 ---
 
 <BaseLayout
@@ -54,80 +56,68 @@ const unitLabel = totalCount === 1 ? t.articleSingular : t.articlePlural;
   wide={true}
 >
   <header class="tag-header">
-    <div class="tag-breadcrumb">
-      <a href={localizedPath(lang, '/tags')}>{t.tagBreadcrumb}</a>
-      <span class="sep">/</span>
-      <span class="current">#{tag}</span>
-    </div>
-    <h1 class="tag-title">{t.taggedWith} <span class="highlight">#{tag}</span></h1>
-    <p class="tag-count">{totalCount} {unitLabel} {t.found}</p>
+    <nav class="note tag-breadcrumb" aria-label={t.tagBreadcrumb}>
+      <a href={localizedPath(lang, '/tags')} class="link">{t.tagBreadcrumb}</a>
+      <span aria-hidden="true">/</span>
+      <span class="note--accent">#{tag}</span>
+    </nav>
+    <h1 class="page-heading">{t.taggedWith} <span class="highlight">#{tag}</span></h1>
+    <p class="note tag-count">{totalCount} {unitLabel} {t.found}</p>
   </header>
 
   {posts.length > 0 && (
     <section class="tag-section">
-      <div class="posts-list">
-        {posts.map((item) => (
-          <ArticleCard
-            post={item.entry}
-            slug={item.slug}
-            lang={lang}
-            isFallback={item.isFallback}
-            variant="card"
-          />
-        ))}
+      <div class="section-head">
+        <h2>{t.allArticles}</h2>
+        <span class="note">{totalCount}</span>
       </div>
+
+      <ul class="ledger-list">
+        {posts.map((item) => (
+          <li>
+            <ArticleCard
+              title={item.entry.data.title}
+              description={item.entry.data.description}
+              pubDate={item.entry.data.pubDate}
+              slug={item.slug}
+              tags={item.entry.data.tags}
+              readingTime={getReadingTime(item.entry.body)}
+              lang={lang}
+              isFallback={item.isFallback}
+              series={item.entry.data.series}
+            />
+          </li>
+        ))}
+      </ul>
     </section>
   )}
 </BaseLayout>
 
 <style>
   .tag-header {
-    margin-bottom: 2.5rem;
-    padding-bottom: 1.5rem;
-    border-bottom: 1px solid var(--border);
+    margin-bottom: clamp(2rem, 4vw, 3rem);
   }
 
   .tag-breadcrumb {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 0.5rem;
-    font-size: 0.88rem;
-    color: var(--text-muted);
-    margin-bottom: 0.75rem;
+    gap: 0.45rem;
+    margin-bottom: 0.9rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
 
   .tag-breadcrumb a {
-    color: var(--accent);
-  }
-
-  .tag-title {
-    font-size: 2.25rem;
-    margin-top: 0;
-    margin-bottom: 0.5rem;
-    letter-spacing: -0.025em;
+    color: var(--accent-text);
   }
 
   .highlight {
-    color: var(--accent);
+    color: var(--accent-text);
   }
 
   .tag-count {
-    margin: 0;
-    color: var(--text-muted);
-    font-size: 1rem;
-  }
-
-  .posts-list {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 1.25rem;
-  }
-
-  @media (min-width: 769px) {
-    .posts-list {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 1.5rem;
-    }
+    margin: 0.85rem 0 0;
   }
 
   .tag-section {

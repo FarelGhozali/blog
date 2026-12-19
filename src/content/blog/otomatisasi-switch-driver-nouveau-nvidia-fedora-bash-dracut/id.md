@@ -1,5 +1,6 @@
 ---
 title: "Otomatisasi Switch Driver Nouveau ↔ NVIDIA di Fedora dengan Bash & Dracut"
+seoTitle: "Otomatisasi Switch Nouveau ↔ NVIDIA di Fedora"
 description: "Skrip Bash otomatis untuk berpindah driver Nouveau dan NVIDIA di Fedora: sinkronisasi GRUB grubby, modprobe mask, dracut initramfs, dan systemd."
 pubDate: 2026-12-09
 lang: "id"

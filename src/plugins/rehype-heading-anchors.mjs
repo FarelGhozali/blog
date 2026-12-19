@@ -1,5 +1,5 @@
 /**
- * 🪨 Minrock — Native Heading Anchor Links Plugin for Sätteri (Astro 7)
+ * Farel's Notes — Native Heading Anchor Links Plugin for Sätteri (Astro 7)
  * Appends an accessible hover-revealed `#` anchor link to every H2 and H3
  * that has an `id` attribute so readers can copy direct section URLs.
  */

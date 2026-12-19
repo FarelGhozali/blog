@@ -47,7 +47,9 @@ Consider a home server connected over Wi-Fi with a measured local transfer rate 
 
 The maximum theoretical Wi-Fi *airtime* consumed by public internet traffic is:
 
-$$\text{Maximum Airtime Occupancy} = \frac{1\text{ MB/s}}{7\text{ MB/s}} \times 100\% \approx 14.29\%$$
+$$
+\text{Maximum Airtime Occupancy} = \frac{1\text{ MB/s}}{7\text{ MB/s}} \times 100\% \approx 14.29\%
+$$
 
 Under real-world low-traffic web hosting conditions, actual radio airtime utilization stays well below **1%**. Two conclusions follow directly:
 1. The classic warning that "a Wi-Fi server slows down every other wireless device in the house" **applies only when the server performs heavy local network I/O**, such as acting as a NAS (SMB/NFS), running frequent local backups, or streaming high-bitrate media.

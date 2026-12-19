@@ -1,5 +1,7 @@
 ---
 import { siteConfig } from '../config/site';
+import { withBase } from '../utils/url';
+import LanguageSelector from './LanguageSelector.astro';
 import {
   DEFAULT_LANG,
   getLangFromPath,
@@ -7,9 +9,6 @@ import {
   uiStrings,
   type Lang,
 } from '../utils/i18n';
-import ThemeSelector from './ThemeSelector.astro';
-import SocialDropdown from './SocialDropdown.astro';
-import LanguageSelector from './LanguageSelector.astro';
 
 interface AlternateLink {
   lang: Lang;
@@ -17,246 +16,598 @@ interface AlternateLink {
 }
 
 interface Props {
-  currentPath?: string;
+  currentPath: string;
   lang?: Lang;
   alternates?: AlternateLink[];
 }
 
 const {
-  currentPath = Astro.url.pathname,
-  lang = getLangFromPath(Astro.url.pathname) ?? DEFAULT_LANG,
+  currentPath,
+  lang = getLangFromPath(currentPath) ?? DEFAULT_LANG,
   alternates,
 } = Astro.props;
 
 const t = uiStrings[lang];
-const features = siteConfig.features ?? {};
-const showSearch = features.search !== false;
-const showThemeSwitcher = features.themeSwitcher !== false;
+const base = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
+const stripped = base && currentPath.startsWith(base) ? currentPath.slice(base.length) || '/' : currentPath;
+const normalizedPath = stripped.replace(/^\/(?:id|en)(?=\/|$)/, '').replace(/\/$/, '') || '/';
 
 const navItems = [
-  { title: t.navHome, href: localizedPath(lang, '/'), isRoot: true },
-  { title: t.navBlog, href: localizedPath(lang, '/blog'), isRoot: false },
-  { title: t.navTags, href: localizedPath(lang, '/tags'), isRoot: false },
+  { label: t.navHome, href: localizedPath(lang, '/'), rawHref: '/', code: '01' },
+  { label: t.navBlog, href: localizedPath(lang, '/blog'), rawHref: '/blog', code: '02' },
+  ...(siteConfig.features?.tags !== false
+    ? [{ label: t.navTags, href: localizedPath(lang, '/tags'), rawHref: '/tags', code: '03' }]
+    : []),
 ];
+
+const features = siteConfig.features ?? {};
+const showSearch = features.search !== false;
+const showThemeToggle = features.themeSwitcher !== false;
+const showAccentToggle = features.accentSwitcher !== false;
+const isId = lang === 'id';
+const themeAria = isId ? 'Ganti tema terang / gelap' : 'Toggle light / dark theme';
+const accentAria = isId ? 'Ganti warna aksen (biru, oranye, limau)' : 'Cycle accent color (blue, orange, lime)';
+const menuAria = isId ? 'Buka menu navigasi' : 'Open navigation menu';
+const closeMenuAria = isId ? 'Tutup menu navigasi' : 'Close navigation menu';
+const portfolioHref = siteConfig.portfolioUrl;
+const rssHref = withBase(`/${lang}/rss.xml`);
 ---
 
-<header class="site-header">
-  <div class="container-wide header-inner">
-    <!-- Brand -->
-    <a href={localizedPath(lang, '/')} class="brand" aria-label={`${siteConfig.title} ${t.navHome}`}>
-      <span class="brand-title">{siteConfig.title}</span>
+<header class="site-header" id="site-header">
+  <div class="site-header__inner wrap">
+    <!-- Brand Mark -->
+    <a href={localizedPath(lang, '/')} class="brand" aria-label={siteConfig.title}>
+      <svg class="monogram brand__mark" viewBox="0 0 68 40" aria-hidden="true">
+        <path d="M4 37V3h20M4 20h15" />
+        <path class="monogram__g" d="M56 9V3H34v34h22V20H45" />
+        <circle class="monogram__dot" cx="64" cy="36" r="2.6" />
+      </svg>
+      <span class="brand__name">{siteConfig.title}</span>
     </a>
 
-    <!-- Main Nav -->
-    <nav class="nav" aria-label="Main Navigation">
-      {navItems.map((link) => {
-        const normCurrent = currentPath.replace(/\/$/, '') || '/';
-        const normTarget = link.href.replace(/\/$/, '') || '/';
-        const isActive =
-          normCurrent === normTarget ||
-          (!link.isRoot && normCurrent.startsWith(`${normTarget}/`));
-        return (
-          <a href={link.href} class:list={['nav-link', { active: isActive }]} aria-current={isActive ? 'page' : undefined}>
-            {link.title}
+    <!-- Primary Numbered Nav -->
+    <nav class="site-nav" aria-label={isId ? 'Navigasi utama' : 'Main navigation'}>
+      <ul>
+        {navItems.map((item) => {
+          const isActive =
+            normalizedPath === item.rawHref ||
+            (item.rawHref !== '/' && normalizedPath.startsWith(item.rawHref));
+          return (
+            <li>
+              <a
+                href={item.href}
+                class:list={['nav__link', { 'is-active': isActive }]}
+                aria-current={isActive ? 'page' : undefined}
+              >
+                <span class="nav__code note" aria-hidden="true">{item.code}</span>
+                <span class="nav__label" data-label={item.label}>{item.label}</span>
+              </a>
+            </li>
+          );
+        })}
+        <li class="nav__item--external">
+          <a
+            href={portfolioHref}
+            class="nav__link nav__link--external"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={isId ? 'Portfolio (buka di tab baru)' : 'Portfolio (opens in a new tab)'}
+          >
+            <span class="nav__label" data-label="Portfolio">Portfolio</span>
+            <span class="nav__arrow" aria-hidden="true">↗</span>
           </a>
-        );
-      })}
+        </li>
+      </ul>
     </nav>
 
-    <!-- Header Actions -->
-    <div class="header-actions">
-      <!-- Search Trigger (Desktop) -->
-      {showSearch && (
-        <button id="header-search-btn" class="search-trigger desktop-only" type="button" aria-label={t.searchAria} title={t.searchAria}>
-          <div class="search-trigger-inner">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="11" cy="11" r="8"></circle>
-              <path d="m21 21-4.3-4.3"></path>
-            </svg>
-            <span class="search-trigger-text">{t.searchPlaceholder}</span>
-          </div>
-          <kbd class="search-trigger-kbd">Ctrl K</kbd>
-        </button>
-      )}
+    <!-- Utility Controls -->
+    <div class="header-tools">
+      <LanguageSelector lang={lang} alternates={alternates} />
 
-      <!-- Mobile Search Button -->
-      {showSearch && (
-        <button id="mobile-search-btn" class="icon-btn mobile-only" type="button" aria-label={t.searchAria} title={t.searchAria}>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="11" cy="11" r="8"></circle>
-            <path d="m21 21-4.3-4.3"></path>
+      {showThemeToggle && (
+        <button
+          type="button"
+          class="tool-btn"
+          data-action="theme"
+          aria-label={themeAria}
+          title={themeAria}
+        >
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <circle cx="10" cy="10" r="7.25" fill="none" stroke="currentColor" stroke-width="1.5" />
+            <path d="M10 2.75a7.25 7.25 0 0 1 0 14.5z" fill="currentColor" />
           </svg>
         </button>
       )}
 
-      <!-- Clustered Controls: Social + Theme + Language Dropdowns -->
-      <div class="header-controls">
-        <SocialDropdown />
-        {showThemeSwitcher && <ThemeSelector />}
-        <LanguageSelector lang={lang} alternates={alternates} />
+      {showAccentToggle && (
+        <button
+          type="button"
+          class="tool-btn"
+          data-action="accent"
+          aria-label={accentAria}
+          title={accentAria}
+        >
+          <span class="accent-swatch" aria-hidden="true"></span>
+        </button>
+      )}
+
+      {showSearch && (
+        <button
+          type="button"
+          id="search-trigger-btn"
+          class="tool-btn tool-btn--kbd note"
+          aria-label={t.searchAria}
+          title={t.searchAria}
+        >
+          <span class="kbd-label">⌘K</span>
+        </button>
+      )}
+
+      <button
+        type="button"
+        id="mobile-menu-trigger"
+        class="tool-btn tool-btn--menu note"
+        aria-label={menuAria}
+        aria-expanded="false"
+        aria-controls="mobile-menu-dialog"
+      >
+        {isId ? 'MENU' : 'MENU'}
+      </button>
+    </div>
+  </div>
+
+  <!-- Contour Blueprint Ruler (doubles as reading progress track) -->
+  <div class="hd-rule" aria-hidden="true">
+    <span class="hd-rule__fill">
+      <span class="hd-rule__tag note" id="reading-progress-tag">00%</span>
+    </span>
+  </div>
+</header>
+
+<!-- Lightweight Native Mobile Menu Dialog -->
+<dialog id="mobile-menu-dialog" class="mobile-menu-dialog" aria-label={menuAria} data-lenis-prevent>
+  <div class="mobile-menu__box">
+    <div class="mobile-menu__head">
+      <span class="note note--ink">{siteConfig.title}</span>
+      <button type="button" id="mobile-menu-close" class="tool-btn note" aria-label={closeMenuAria}>
+        ✕
+      </button>
+    </div>
+
+    <nav class="mobile-menu__nav" aria-label={isId ? 'Navigasi seluler' : 'Mobile navigation'}>
+      <ul>
+        {navItems.map((item) => {
+          const isActive =
+            normalizedPath === item.rawHref ||
+            (item.rawHref !== '/' && normalizedPath.startsWith(item.rawHref));
+          return (
+            <li>
+              <a
+                href={item.href}
+                class:list={['mobile-menu__link', { 'is-active': isActive }]}
+                aria-current={isActive ? 'page' : undefined}
+              >
+                <span class="note">{item.code}</span>
+                <span>{item.label}</span>
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+
+    <div class="mobile-menu__meta">
+      {showSearch && (
+        <button type="button" class="btn btn--ghost mobile-menu__search" data-open-search>
+          {t.searchPlaceholder} (Ctrl+K)
+        </button>
+      )}
+      <div class="mobile-menu__links note">
+        <a href={rssHref} class="link">RSS ({lang.toUpperCase()})</a>
+        <a href={portfolioHref} class="link" target="_blank" rel="noopener noreferrer">Portfolio ↗</a>
       </div>
     </div>
   </div>
-</header>
+</dialog>
+
+<script>
+  const ACCENTS = ['blue', 'orange', 'lime'] as const;
+
+  function syncThemeColor() {
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (!meta) return;
+    const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+    if (bg) meta.setAttribute('content', bg);
+  }
+
+  function setupContourHeaderControls() {
+    const root = document.documentElement;
+    syncThemeColor();
+
+    document.querySelectorAll<HTMLButtonElement>('[data-action="theme"]').forEach((btn) => {
+      if (btn.dataset.bound === '1') return;
+      btn.dataset.bound = '1';
+      btn.addEventListener('click', () => {
+        const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        root.setAttribute('data-theme', next);
+        syncThemeColor();
+        try {
+          localStorage.setItem('ct-theme', next);
+        } catch {
+          // ignore storage quota errors
+        }
+      });
+    });
+
+    document.querySelectorAll<HTMLButtonElement>('[data-action="accent"]').forEach((btn) => {
+      if (btn.dataset.bound === '1') return;
+      btn.dataset.bound = '1';
+      btn.addEventListener('click', () => {
+        const current = root.getAttribute('data-accent') || 'blue';
+        const idx = ACCENTS.indexOf(current as (typeof ACCENTS)[number]);
+        const next = ACCENTS[(idx + 1) % ACCENTS.length];
+        root.setAttribute('data-accent', next);
+        try {
+          localStorage.setItem('ct-accent', next);
+        } catch {
+          // ignore storage quota errors
+        }
+      });
+    });
+
+    // Mobile dialog wiring
+    const trigger = document.getElementById('mobile-menu-trigger');
+    const dialog = document.getElementById('mobile-menu-dialog') as HTMLDialogElement | null;
+    const closeBtn = document.getElementById('mobile-menu-close');
+
+    if (trigger && dialog && trigger.dataset.bound !== '1') {
+      trigger.dataset.bound = '1';
+
+      const syncExpanded = (open: boolean) => trigger.setAttribute('aria-expanded', open ? 'true' : 'false');
+
+      trigger.addEventListener('click', () => {
+        if (!dialog.open) {
+          dialog.showModal();
+          syncExpanded(true);
+        }
+      });
+
+      closeBtn?.addEventListener('click', () => {
+        dialog.close();
+        syncExpanded(false);
+      });
+
+      dialog.addEventListener('close', () => syncExpanded(false));
+      dialog.addEventListener('click', (e) => {
+        if (e.target === dialog) dialog.close();
+      });
+
+      dialog.querySelectorAll<HTMLButtonElement>('[data-open-search]').forEach((b) => {
+        b.addEventListener('click', () => {
+          dialog.close();
+          document.getElementById('search-trigger-btn')?.click();
+        });
+      });
+
+      dialog.querySelectorAll<HTMLAnchorElement>('a').forEach((a) => {
+        a.addEventListener('click', () => dialog.close());
+      });
+    }
+  }
+
+  setupContourHeaderControls();
+  document.addEventListener('astro:after-swap', setupContourHeaderControls);
+</script>
 
 <style>
   .site-header {
     position: sticky;
     top: 0;
-    z-index: 50;
-    border-bottom: 1px solid var(--border);
-    padding: 0.85rem 0;
-    margin-bottom: 2rem;
-    background: var(--bg);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    transition: background-color 0.2s ease, border-color 0.2s ease;
+    z-index: 60;
+    height: var(--header-h);
+    background: color-mix(in oklab, var(--bg) 92%, transparent);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    transition: background-color var(--dur-1) var(--ease-out);
   }
 
-  .header-inner {
-    display: flex;
+  .site-header__inner {
+    height: 100%;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
     align-items: center;
-    justify-content: space-between;
-    gap: 1.5rem;
+    gap: 1rem;
   }
 
   .brand {
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    gap: 0.5rem;
-    font-weight: 700;
-    font-size: 1.25rem;
-    letter-spacing: -0.02em;
-    text-decoration: none;
-    color: var(--text);
-  }
-
-
-  .nav {
-    display: flex;
-    align-items: center;
-    gap: 1.5rem;
-  }
-
-  .nav-link {
-    font-size: 0.95rem;
+    gap: 0.6rem;
+    min-width: 0;
     font-weight: 500;
-    color: var(--text-muted);
-    text-decoration: none;
-    padding: 0.2rem 0.35rem;
-    border-radius: 4px;
-    transition: color 0.15s ease, background-color 0.15s ease;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
   }
 
-  .nav-link:hover {
-    color: var(--text);
+  .monogram {
+    display: block;
+    width: auto;
+    height: 1.35rem;
+    color: var(--ink);
+    overflow: visible;
+    flex-shrink: 0;
   }
 
-  .nav-link.active {
-    color: var(--text);
-    font-weight: 600;
+  .monogram path {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 4.2px;
+    stroke-linecap: square;
+    stroke-linejoin: miter;
+    transition: stroke var(--dur-1) var(--ease-out);
   }
 
-  .header-actions {
+  .monogram__dot {
+    fill: var(--accent);
+    transform-origin: 64px 36px;
+    transition: fill var(--dur-1) var(--ease-out), transform var(--dur-1) var(--ease-out);
+  }
+
+  .brand:hover .monogram__dot {
+    transform: scale(1.22);
+  }
+
+  .brand__name {
+    font-size: 0.96rem;
+    color: var(--ink);
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .site-nav {
+    justify-self: center;
+  }
+
+  .site-nav ul {
     display: flex;
     align-items: center;
-    gap: 0.85rem;
-  }
-
-  .header-controls {
-    /* Shared control button width and padding for uniform header toolbar symmetry */
-    --header-control-button-width: 44px;
-    --header-control-button-padding: 0 6px;
-    display: flex;
-    align-items: center;
-    gap: 0.4rem;
-  }
-
-  /* Search Trigger */
-  .search-trigger {
-    display: inline-flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-    padding: 0.35rem 0.65rem;
-    min-width: 145px;
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    background-color: var(--bg-surface);
-    color: var(--text-muted);
-    cursor: pointer;
-    font-size: 0.85rem;
-    transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
-  }
-
-  .search-trigger-inner {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.45rem;
-  }
-
-  .search-trigger:hover {
-    border-color: var(--accent);
-    color: var(--text);
-    background-color: var(--bg-subtle);
-  }
-
-  .search-trigger-kbd {
-    font-size: 0.72rem;
-    font-family: var(--font-mono);
-    padding: 0.1rem 0.35rem;
-    border: 1px solid var(--border);
-    border-radius: 4px;
-    background-color: var(--bg);
-  }
-
-  .icon-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 34px;
-    height: 34px;
-    border-radius: 6px;
-    border: 1px solid var(--border);
-    background-color: var(--bg-surface);
-    color: var(--text-muted);
-    cursor: pointer;
+    gap: clamp(0.9rem, 2vw, 2.1rem);
+    list-style: none;
+    margin: 0;
     padding: 0;
   }
 
-  .icon-btn:hover {
-    color: var(--text);
-    border-color: var(--accent);
-    background-color: var(--bg-subtle);
+  .nav__item--external {
+    border-left: 1px solid var(--line);
+    padding-left: clamp(0.9rem, 2vw, 2.1rem);
   }
 
-  .desktop-only {
+  .nav__link--external {
+    gap: 0.28rem;
+    white-space: nowrap;
+  }
+
+  .nav__arrow {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    line-height: 1;
+    color: var(--accent-text);
+    transition: transform var(--dur-1) var(--ease-out);
+  }
+
+  .nav__link--external:hover .nav__arrow {
+    transform: translate(2px, -2px);
+  }
+
+  .nav__link {
     display: inline-flex;
+    align-items: baseline;
+    gap: 0.4rem;
+    padding-block: 0.5rem;
+    margin-block: -0.5rem;
+    font-size: 0.9rem;
+    color: var(--muted);
+    white-space: nowrap;
+    transition: color var(--dur-1) var(--ease-out);
   }
 
-  .mobile-only {
+  .nav__link:hover,
+  .nav__link.is-active {
+    color: var(--ink);
+  }
+
+  .nav__link.is-active .nav__code {
+    color: var(--accent-text);
+  }
+
+  .nav__label {
+    position: relative;
+    display: inline-block;
+    overflow: hidden;
+    vertical-align: bottom;
+    line-height: 1.25;
+  }
+
+  .nav__label::after {
+    content: attr(data-label);
+    position: absolute;
+    top: 100%;
+    left: 0;
+    color: var(--accent-text);
+  }
+
+  .nav__label,
+  .nav__label::after {
+    transition: transform var(--dur-1) var(--ease-in-out);
+  }
+
+  .nav__link:hover .nav__label {
+    transform: translateY(-100%);
+  }
+
+  .nav__link:hover .nav__label::after {
+    transform: translateY(0);
+  }
+
+  .header-tools {
+    justify-self: end;
+    display: flex;
+    align-items: center;
+    gap: 0.42rem;
+  }
+
+  .tool-btn {
+    width: var(--header-control-button-width);
+    height: var(--header-control-button-width);
+    display: inline-grid;
+    place-items: center;
+    border-radius: 999px;
+    border: 1px solid var(--line-strong);
+    background: transparent;
+    color: var(--ink);
+    padding: 0;
+    transition: border-color var(--dur-1) var(--ease-out), background-color var(--dur-1) var(--ease-out), scale var(--dur-1) var(--ease-out);
+  }
+
+  .tool-btn:hover {
+    border-color: var(--ink);
+    background: var(--bg-raised);
+  }
+
+  .tool-btn:active {
+    scale: 0.94;
+  }
+
+  .tool-btn svg {
+    width: 1rem;
+    height: 1rem;
+  }
+
+  .tool-btn--kbd {
+    width: auto;
+    padding-inline: 0.65rem;
+    font-size: 0.7rem;
+    color: var(--ink);
+  }
+
+  .tool-btn--menu {
     display: none;
+    width: auto;
+    padding-inline: 0.75rem;
+    font-size: 0.7rem;
+    color: var(--ink);
   }
 
-  @media (max-width: 900px) {
-    .desktop-only {
+  .accent-swatch {
+    width: 0.85rem;
+    height: 0.85rem;
+    border-radius: 999px;
+    background: var(--accent);
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.14);
+    transition: background-color var(--dur-1) var(--ease-out);
+  }
+
+  /* Mobile Menu Dialog */
+  .mobile-menu-dialog {
+    width: min(440px, calc(100% - 2 * var(--gutter)));
+    max-height: calc(100dvh - 6rem);
+    margin: 4.5rem auto auto;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    overflow-y: auto;
+  }
+
+  .mobile-menu-dialog::backdrop {
+    background: color-mix(in oklab, var(--bg) 60%, transparent);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+
+  .mobile-menu__box {
+    border: 1px solid var(--line-strong);
+    background: var(--bg-surface);
+    padding: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+  }
+
+  .mobile-menu__head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .mobile-menu__nav ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .mobile-menu__nav li {
+    border-bottom: 1px solid var(--line);
+  }
+
+  .mobile-menu__link {
+    display: flex;
+    align-items: baseline;
+    gap: 0.9rem;
+    padding: 0.85rem 0.25rem;
+    font-size: 1.2rem;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+  }
+
+  .mobile-menu__link.is-active {
+    color: var(--accent-text);
+  }
+
+  .mobile-menu__meta {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+  }
+
+  .mobile-menu__search {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .mobile-menu__links {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  @media (max-width: 960px) {
+    .site-header__inner {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+    .site-nav,
+    .tool-btn--kbd {
       display: none;
     }
-    .mobile-only {
-      display: inline-flex;
+    .tool-btn--menu {
+      display: inline-grid;
     }
   }
 
-  @media (max-width: 768px) {
-    .header-inner {
-      flex-wrap: wrap;
-      row-gap: 0.85rem;
+  @media (max-width: 480px) {
+    .site-header__inner {
+      gap: 0.5rem;
     }
-
-    .header-actions {
-      width: 100%;
-      justify-content: center;
-      margin-top: 0.2rem;
+    .brand__name {
+      display: none;
+    }
+    .header-tools {
+      gap: 0.35rem;
+    }
+    .tool-btn--menu {
+      padding-inline: 0.62rem;
     }
   }
 </style>

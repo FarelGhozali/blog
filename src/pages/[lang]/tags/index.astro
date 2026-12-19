@@ -44,76 +44,57 @@ const sortedTags = Object.entries(tagCounts).sort((a, b) => b[1] - a[1]);
   wide={true}
 >
   <header class="tags-header">
-    <h1 class="tags-h1">{t.tagsHeaderTitle}</h1>
+    <p class="note note--accent tags-eyebrow">{t.navTags} · {sortedTags.length}</p>
+    <h1 class="page-heading">{t.tagsHeaderTitle}</h1>
     <p class="tags-subtitle">{t.tagsHeaderSubtitle}</p>
   </header>
 
-  <div class="tags-cloud">
-    {sortedTags.map(([tag, count]) => (
-      <a href={localizedPath(lang, `/tags/${tag}`)} class="tag-pill">
-        <span class="tag-name">#{tag}</span>
-        <span class="tag-count">{count}</span>
-      </a>
-    ))}
-  </div>
+  <section class="tags-section">
+    <div class="section-head">
+      <h2>{t.exploreByTopics}</h2>
+      <span class="note">{sortedTags.length}</span>
+    </div>
+
+    <div class="tags-cloud">
+      {sortedTags.map(([tag, count]) => (
+        <a href={localizedPath(lang, `/tags/${tag}`)} class="tag-pill">
+          <span>#{tag}</span>
+          <span class="tag-count">{count}</span>
+        </a>
+      ))}
+    </div>
+  </section>
 </BaseLayout>
 
 <style>
   .tags-header {
-    margin-bottom: 2.5rem;
-    padding-bottom: 1.5rem;
-    border-bottom: 1px solid var(--border);
+    margin-bottom: clamp(2rem, 4vw, 3rem);
   }
 
-  .tags-h1 {
-    font-size: 2.25rem;
-    margin-top: 0;
-    margin-bottom: 0.5rem;
-    letter-spacing: -0.025em;
+  .tags-eyebrow {
+    margin: 0 0 0.75rem;
   }
 
   .tags-subtitle {
-    margin: 0;
-    font-size: 1.1rem;
-    color: var(--text-muted);
+    margin: 0.85rem 0 0;
+    max-width: 60ch;
+    font-size: clamp(0.98rem, 0.95rem + 0.15vw, 1.08rem);
+    line-height: 1.6;
+    color: var(--muted);
+  }
+
+  .tags-section {
+    margin-top: 1.5rem;
   }
 
   .tags-cloud {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.75rem;
-    padding: 1rem 0;
-  }
-
-  .tag-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0.5rem 1rem;
-    background-color: var(--bg-surface);
-    border: 1px solid var(--border);
-    border-radius: 9999px;
-    font-size: 0.95rem;
-    color: var(--text);
-    text-decoration: none;
-    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
-  }
-
-  .tag-pill:hover {
-    background-color: var(--bg-subtle);
-    border-color: var(--accent);
-    color: var(--accent);
-  }
-
-  .tag-name {
-    font-weight: 600;
+    gap: 0.6rem;
   }
 
   .tag-count {
-    font-size: 0.8rem;
-    color: var(--text-muted);
-    background-color: var(--bg-subtle);
-    padding: 0.15rem 0.45rem;
-    border-radius: 9999px;
+    opacity: 0.7;
+    font-variant-numeric: tabular-nums;
   }
 </style>

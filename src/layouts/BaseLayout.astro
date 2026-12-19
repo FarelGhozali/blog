@@ -14,6 +14,8 @@ import Footer from '../components/Footer.astro';
 import SearchModal from '../components/SearchModal.astro';
 import BackToTop from '../components/BackToTop.astro';
 import ImageZoom from '../components/ImageZoom.astro';
+import ClientRouter from 'astro/components/ClientRouter.astro';
+import ContourMotion from '../components/ContourMotion.astro';
 import 'katex/dist/katex.min.css';
 import '../styles/global.css';
 
@@ -44,7 +46,7 @@ const {
   description = siteConfig.description,
   image = '/og-image.png',
   imageAlt,
-  wide = false,
+  wide = true,
   lang = detectedLang,
   alternates,
   ogType = 'website',
@@ -80,19 +82,24 @@ const features = siteConfig.features ?? {};
 const showSearch = features.search !== false;
 const showBackToTop = features.backToTop !== false;
 const showImageZoom = features.imageZoom !== false;
+const defaultTheme = siteConfig.defaultTheme;
+const defaultAccent = siteConfig.defaultAccent;
 ---
 
 <!DOCTYPE html>
-<html lang={LANGUAGE_META[lang].htmlLang}>
+<html lang={LANGUAGE_META[lang].htmlLang} data-accent={defaultAccent}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f4f4f0" />
     <meta
       name="robots"
       content={noindex
         ? 'noindex, nofollow'
         : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'}
     />
+    <link rel="preload" href="/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/geist-mono-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="icon" href={withBase('/favicon.ico')} sizes="48x48" />
     <link rel="icon" type="image/svg+xml" href={withBase('/favicon.svg')} />
     <link rel="icon" type="image/png" sizes="96x96" href={withBase('/favicon-96x96.png')} />
@@ -106,7 +113,12 @@ const showImageZoom = features.imageZoom !== false;
     {!noindex && (
       <link rel="alternate" hreflang="x-default" href={new URL(xDefaultHref, siteOrigin)} />
     )}
-    <link rel="alternate" type="application/rss+xml" title={`${siteConfig.title} (${LANGUAGE_META[lang].label})`} href={new URL(withBase(`/${lang}/rss.xml`), siteOrigin)} />
+    <link
+      rel="alternate"
+      type="application/rss+xml"
+      title={`${siteConfig.title} (${LANGUAGE_META[lang].label})`}
+      href={new URL(withBase(`/${lang}/rss.xml`), siteOrigin)}
+    />
 
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
@@ -144,38 +156,140 @@ const showImageZoom = features.imageZoom !== false;
     <meta name="twitter:image" content={resolvedImageUrl} />
     <meta name="twitter:image:alt" content={resolvedImageAlt} />
 
-    <!-- Anti-FOUC script: Executed synchronously before DOM render -->
-    <script is:inline>
-      (function () {
-        var validThemes = ['white', 'cream', 'slate', 'midnight', 'auto'];
-        var rawTheme = localStorage.getItem('minrock_theme');
-        var savedTheme = rawTheme && validThemes.indexOf(rawTheme) !== -1 ? rawTheme : 'cream';
-        var effectiveTheme =
-          savedTheme === 'auto'
-            ? window.matchMedia('(prefers-color-scheme: dark)').matches
-              ? 'slate'
-              : 'cream'
-            : savedTheme;
-        document.documentElement.setAttribute('data-theme', effectiveTheme);
-      })();
+    <ClientRouter fallback="swap" />
+
+    <!-- Anti-FOUC Contour Theme & Accent Init -->
+    <script is:inline define:vars={{ defaultTheme, defaultAccent }}>
+      (function (d) {
+        var validThemes = ['light', 'dark'];
+        var validAccents = ['blue', 'orange', 'lime'];
+        var theme = defaultTheme;
+        var accent = defaultAccent;
+        try {
+          var st = localStorage.getItem('ct-theme');
+          var sa = localStorage.getItem('ct-accent');
+          if (st && validThemes.indexOf(st) !== -1) {
+            theme = st;
+          } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+            theme = 'dark';
+          }
+          if (sa && validAccents.indexOf(sa) !== -1) {
+            accent = sa;
+          }
+        } catch (e) {}
+        d.dataset.theme = theme;
+        d.dataset.accent = accent;
+        var tc = document.querySelector('meta[name="theme-color"]');
+        if (tc) tc.setAttribute('content', theme === 'dark' ? '#0b0b0c' : '#f4f4f0');
+        try {
+          var canUseCursor =
+            window.matchMedia &&
+            window.matchMedia('(pointer: fine)').matches &&
+            !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          if (canUseCursor) {
+            var rawCursor = sessionStorage.getItem('ct-cursor');
+            if (rawCursor) {
+              var cs = JSON.parse(rawCursor);
+              if (cs && cs.visible === true && isFinite(cs.x) && isFinite(cs.y)) {
+                d.classList.add('has-cursor');
+              }
+            }
+          }
+        } catch (e) {}
+      })(document.documentElement);
     </script>
   </head>
   <body>
-    <a href="#main-content" class="skip-to-content">{t.skipToContent}</a>
+    <a href="#main-content" class="skip">{t.skipToContent}</a>
     <Header currentPath={Astro.url.pathname} lang={lang} alternates={resolvedAlternates} />
-    <main id="main-content" class:list={['main-content', wide ? 'container-wide' : 'container']}>
+    <main id="main-content" tabindex="-1" class:list={['main-content', wide ? 'wrap' : 'container']}>
       <slot />
     </main>
     <Footer lang={lang} />
+
+    <div class="grid-overlay" aria-hidden="true">
+      <div class="grid-12">
+        {Array.from({ length: 12 }).map(() => <span />)}
+      </div>
+    </div>
+
+    <script>
+      const root = document.documentElement;
+      const GRID_KEY = '__contourGridBound';
+      const SWAP_KEY = '__contourSwapBound';
+
+      function toggleGridOverlay() {
+        root.dataset.grid = root.dataset.grid === 'on' ? 'off' : 'on';
+      }
+
+      if (!(window as unknown as Record<string, boolean>)[GRID_KEY]) {
+        (window as unknown as Record<string, boolean>)[GRID_KEY] = true;
+
+        document.addEventListener('click', (e) => {
+          const target = e.target as Element | null;
+          if (target?.closest('[data-action="grid"]')) {
+            toggleGridOverlay();
+          }
+        });
+
+        document.addEventListener('keydown', (e) => {
+          if (e.metaKey || e.ctrlKey || e.altKey) return;
+          if (e.code !== 'KeyG') return;
+          if (document.querySelector('dialog[open]')) return;
+
+          const path = (typeof e.composedPath === 'function' ? e.composedPath() : []) as HTMLElement[];
+          const isEditable = path.some((el) => {
+            if (!el || !el.tagName) return false;
+            const tag = el.tagName.toLowerCase();
+            return tag === 'input' || tag === 'textarea' || tag === 'select' || el.isContentEditable;
+          });
+          if (isEditable) return;
+
+          e.preventDefault();
+          toggleGridOverlay();
+        });
+      }
+
+      if (!(window as unknown as Record<string, boolean>)[SWAP_KEY]) {
+        (window as unknown as Record<string, boolean>)[SWAP_KEY] = true;
+
+        document.addEventListener('astro:before-swap', (e) => {
+          const newDoc = (e as Event & { newDocument?: Document }).newDocument;
+          if (!newDoc) return;
+          const newRoot = newDoc.documentElement;
+          const curRoot = document.documentElement;
+
+          for (const attr of ['data-theme', 'data-accent', 'data-grid'] as const) {
+            const val = curRoot.getAttribute(attr);
+            if (val !== null) {
+              newRoot.setAttribute(attr, val);
+            }
+          }
+
+          for (const cls of ['has-cursor', 'motion-ready'] as const) {
+            newRoot.classList.toggle(cls, curRoot.classList.contains(cls));
+          }
+          newRoot.classList.remove('is-modal-open');
+
+          const themeColor = document.querySelector('meta[name="theme-color"]')?.getAttribute('content');
+          const newThemeColor = newDoc.querySelector('meta[name="theme-color"]');
+          if (themeColor && newThemeColor) {
+            newThemeColor.setAttribute('content', themeColor);
+          }
+        });
+      }
+    </script>
     {showSearch && <SearchModal lang={lang} />}
     {showBackToTop && <BackToTop />}
     {showImageZoom && <ImageZoom />}
+    <ContourMotion />
   </body>
 </html>
 
 <style>
   .main-content {
     flex: 1;
-    padding-bottom: 3.5rem;
+    padding-top: clamp(2rem, 4vw, 3.25rem);
+    padding-bottom: clamp(3rem, 6vw, 4.5rem);
   }
 </style>

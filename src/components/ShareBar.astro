@@ -104,7 +104,7 @@ const socialLinks = [
 </div>
 
 <!-- Share Modal Overlay -->
-<dialog id="share-modal-backdrop" class="share-backdrop" closedby="any" aria-labelledby="share-modal-title">
+<dialog id="share-modal-backdrop" class="share-backdrop" closedby="any" aria-labelledby="share-modal-title" data-lenis-prevent>
   <div class="share-dialog" id="share-modal-dialog">
     <!-- Header -->
     <div class="share-dialog-header">
@@ -137,7 +137,11 @@ const socialLinks = [
         </div>
         <div class="preview-card-footer">
           <div class="preview-site-brand">
-            <span class="preview-brand-badge" aria-hidden="true">;</span>
+            <svg class="preview-brand-mark" viewBox="0 0 68 40" aria-hidden="true">
+              <path d="M4 37V3h20M4 20h15" />
+              <path d="M56 9V3H34v34h22V20H45" />
+              <circle class="preview-brand-dot" cx="64" cy="36" r="2.6" />
+            </svg>
             <span class="preview-brand-name">{siteConfig.title}</span>
           </div>
           <span class="preview-pill">OG Embed</span>
@@ -594,21 +598,21 @@ const socialLinks = [
     display: inline-flex;
     align-items: center;
     gap: 0.35rem;
-    padding: 0.4rem 0.65rem;
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    background-color: var(--bg-surface);
-    color: var(--text);
+    padding: 0.4rem 0.85rem;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    background-color: transparent;
+    color: var(--ink);
     font-size: 0.82rem;
     cursor: pointer;
     text-decoration: none;
-    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
+    transition: background-color var(--dur-1) var(--ease-out), border-color var(--dur-1) var(--ease-out), color var(--dur-1) var(--ease-out);
   }
 
   .share-btn:hover {
-    background-color: var(--bg-subtle);
+    background-color: var(--bg-raised);
     border-color: var(--accent);
-    color: var(--accent);
+    color: var(--accent-text);
   }
 
   .share-trigger-btn {
@@ -624,7 +628,7 @@ const socialLinks = [
     padding: 0;
     border: none;
     background: transparent;
-    width: min(440px, calc(100% - 2rem));
+    width: min(440px, calc(100% - 1.5rem));
     max-width: 440px;
     max-height: calc(100dvh - 2rem);
     overflow: visible;
@@ -637,7 +641,7 @@ const socialLinks = [
   }
 
   .share-backdrop::backdrop {
-    background: rgba(15, 23, 42, 0.6);
+    background: color-mix(in oklab, var(--bg) 65%, transparent);
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
   }
@@ -651,9 +655,9 @@ const socialLinks = [
     max-width: 440px;
     max-height: calc(100dvh - 2rem);
     background: var(--bg);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    box-shadow: 0 24px 48px -12px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--line-strong);
+    border-radius: 0;
+    box-shadow: none;
     display: flex;
     flex-direction: column;
     overflow-y: auto;
@@ -670,8 +674,8 @@ const socialLinks = [
     align-items: center;
     justify-content: space-between;
     padding: 0.75rem 1rem;
-    border-bottom: 1px solid var(--border);
-    background: var(--bg-surface);
+    border-bottom: 1px solid var(--line);
+    background: var(--bg-raised);
     flex-shrink: 0;
   }
 
@@ -682,7 +686,7 @@ const socialLinks = [
   }
 
   .share-header-icon {
-    color: var(--accent);
+    color: var(--accent-text);
   }
 
   .share-dialog-title {
@@ -710,10 +714,10 @@ const socialLinks = [
     font-weight: 600;
     color: var(--text-muted);
     background: var(--bg);
-    border: 1px solid var(--border);
-    border-radius: 4px;
+    border: 1px solid var(--line-strong);
+    border-radius: 0;
     padding: 0.15rem 0.4rem;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+    box-shadow: none;
     transition: color 0.15s, border-color 0.15s;
   }
 
@@ -730,9 +734,9 @@ const socialLinks = [
   }
 
   .share-preview-card {
-    background: var(--bg-surface);
-    border: 1px solid var(--border);
-    border-radius: 10px;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 0;
     overflow: hidden;
     display: flex;
     flex-direction: column;
@@ -758,7 +762,7 @@ const socialLinks = [
     align-items: center;
     justify-content: space-between;
     padding: 0.45rem 0.75rem;
-    background: var(--bg-surface);
+    background: var(--bg-raised);
   }
 
   .preview-site-brand {
@@ -767,19 +771,25 @@ const socialLinks = [
     gap: 0.45rem;
   }
 
-  .preview-brand-badge {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 18px;
-    height: 18px;
-    border-radius: 4px;
-    background: var(--text);
-    color: var(--bg);
-    font-family: var(--font-mono);
-    font-size: 0.72rem;
-    font-weight: 700;
-    line-height: 1;
+  .preview-brand-mark {
+    display: block;
+    width: auto;
+    height: 0.9rem;
+    color: var(--ink);
+    overflow: visible;
+    flex-shrink: 0;
+  }
+
+  .preview-brand-mark path {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 4.5px;
+    stroke-linecap: square;
+    stroke-linejoin: miter;
+  }
+
+  .preview-brand-dot {
+    fill: var(--accent);
   }
 
   .preview-brand-name {
@@ -795,11 +805,11 @@ const socialLinks = [
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.05em;
-    color: var(--accent);
-    background: var(--bg-subtle);
+    color: var(--accent-text);
+    background: var(--bg);
     padding: 0.1rem 0.42rem;
-    border-radius: 4px;
-    border: 1px solid var(--border);
+    border-radius: 0;
+    border: 1px solid var(--line);
   }
 
   .share-url-field {
@@ -825,9 +835,9 @@ const socialLinks = [
 
   .share-url-input {
     width: 100%;
-    background: var(--bg-subtle);
-    border: 1px solid var(--border);
-    border-radius: 6px;
+    background: var(--bg-raised);
+    border: 1px solid var(--line);
+    border-radius: 0;
     padding: 0.45rem 0.7rem 0.45rem 2rem;
     font-family: var(--font-mono);
     font-size: 0.76rem;
@@ -848,27 +858,23 @@ const socialLinks = [
     display: inline-flex;
     align-items: center;
     gap: 0.38rem;
-    padding: 0.45rem 0.85rem;
+    padding: 0.45rem 0.95rem;
     border: 1px solid var(--accent);
-    border-radius: 6px;
+    border-radius: 999px;
     background-color: var(--accent);
-    color: #ffffff;
+    color: var(--accent-ink);
     font-size: 0.8rem;
     font-weight: 600;
     cursor: pointer;
     white-space: nowrap;
     flex-shrink: 0;
-    transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
-  }
-
-  :global([data-theme="slate"]) .share-copy-btn,
-  :global([data-theme="midnight"]) .share-copy-btn {
-    color: #0b1120;
+    transition: background-color var(--dur-1) var(--ease-out), border-color var(--dur-1) var(--ease-out), color var(--dur-1) var(--ease-out);
   }
 
   .share-copy-btn:hover {
-    background-color: var(--accent-hover);
-    border-color: var(--accent-hover);
+    background-color: var(--ink);
+    border-color: var(--ink);
+    color: var(--bg);
   }
 
   .share-copy-btn:active {
@@ -883,9 +889,9 @@ const socialLinks = [
 
   /* QR Code Collapsible Section */
   .share-qr-section {
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    background: var(--bg-surface);
+    border: 1px solid var(--line);
+    border-radius: 0;
+    background: var(--bg);
     overflow: hidden;
   }
 
@@ -905,8 +911,8 @@ const socialLinks = [
   }
 
   .share-qr-toggle-btn:hover {
-    background: var(--bg-subtle);
-    color: var(--accent);
+    background: var(--bg-raised);
+    color: var(--accent-text);
   }
 
   .share-qr-toggle-left {
@@ -916,7 +922,7 @@ const socialLinks = [
   }
 
   .share-qr-toggle-left svg {
-    color: var(--accent);
+    color: var(--accent-text);
   }
 
   .qr-chevron {
@@ -934,8 +940,8 @@ const socialLinks = [
     align-items: center;
     gap: 0.65rem;
     padding: 0.85rem 1rem 1rem;
-    border-top: 1px solid var(--border);
-    background: var(--bg);
+    border-top: 1px solid var(--line);
+    background: var(--bg-raised);
   }
 
   .share-qr-panel[hidden] {
@@ -944,10 +950,10 @@ const socialLinks = [
 
   .qr-code-frame {
     background: #ffffff;
-    border: 1px solid var(--border);
-    border-radius: 10px;
+    border: 1px solid var(--line);
+    border-radius: 0;
     padding: 10px;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+    box-shadow: none;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -969,6 +975,7 @@ const socialLinks = [
 
   .qr-download-actions {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
@@ -981,9 +988,9 @@ const socialLinks = [
     justify-content: center;
     gap: 0.35rem;
     padding: 0.38rem 0.75rem;
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    background: var(--bg-surface);
+    border: 1px solid var(--line-strong);
+    border-radius: 0;
+    background: var(--bg);
     color: var(--text);
     font-size: 0.76rem;
     font-weight: 600;
@@ -993,9 +1000,8 @@ const socialLinks = [
 
   .qr-download-btn:hover {
     border-color: var(--accent);
-    background: var(--bg-subtle);
-    color: var(--accent);
-    transform: translateY(-1px);
+    background: var(--bg-raised);
+    color: var(--accent-text);
   }
 
   .qr-download-btn:active {
@@ -1028,9 +1034,9 @@ const socialLinks = [
     align-items: center;
     justify-content: center;
     height: 38px;
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    background-color: var(--bg-surface);
+    border: 1px solid var(--line);
+    border-radius: 0;
+    background-color: var(--bg);
     color: var(--text);
     cursor: pointer;
     text-decoration: none;
@@ -1038,11 +1044,9 @@ const socialLinks = [
   }
 
   .social-share-btn:hover {
-    background-color: var(--bg-subtle);
+    background-color: var(--bg-raised);
     border-color: var(--accent);
-    color: var(--accent);
-    transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    color: var(--accent-text);
   }
 
   .btn-discord:hover {
@@ -1061,6 +1065,15 @@ const socialLinks = [
   }
 
   @media (max-width: 480px) {
+    .share-url-field {
+      flex-direction: column;
+    }
+
+    .share-copy-btn {
+      width: 100%;
+      justify-content: center;
+    }
+
     .share-social-grid {
       grid-template-columns: repeat(4, 1fr);
     }

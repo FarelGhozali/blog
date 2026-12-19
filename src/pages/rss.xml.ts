@@ -25,6 +25,7 @@ export async function GET(context: APIContext) {
       pubDate: item.entry.data.pubDate,
       description: item.entry.data.description,
       link: withBase(`/${lang}/blog/${item.slug}/`),
+      categories: item.entry.data.tags,
     })),
     customData: `<language>${LANGUAGE_META[lang].locale.toLowerCase()}</language>`,
   });

@@ -11,13 +11,12 @@ import { rehypeHeadingAnchors } from './src/plugins/rehype-heading-anchors.mjs';
 import { rehypeWikilinks } from './src/plugins/rehype-wikilinks.mjs';
 import { rehypeTables } from './src/plugins/rehype-tables.mjs';
 
-// Honor SITE_URL from the shell, the host (e.g. Cloudflare Pages / Vercel), or a local .env file.
 const env = { ...loadEnv(process.env.NODE_ENV ?? 'development', process.cwd(), ''), ...process.env };
 if (env.SITE_URL) {
   process.env.SITE_URL = env.SITE_URL;
 }
 
-/** Collect legacy alias redirect paths (e.g. folder slugs superseded by localized frontmatter slugs) so sitemap only lists canonical URLs. */
+/** Collect legacy alias redirect paths so sitemap only lists canonical URLs. */
 function getLegacyRedirectPaths() {
   const redirects = new Set();
   const blogDir = path.resolve('src/content/blog');
@@ -55,6 +54,8 @@ function getLegacyRedirectPaths() {
 
 const legacyRedirectPaths = getLegacyRedirectPaths();
 
+const contentDir = path.resolve('src/content').replace(/\\/g, '/');
+
 export default defineConfig({
   site: env.SITE_URL || 'https://blog.farelghozali.dev',
   integrations: [
@@ -68,26 +69,48 @@ export default defineConfig({
   ],
   prefetch: {
     prefetchAll: true,
-    defaultStrategy: 'hover'
+    defaultStrategy: 'hover',
   },
   markdown: {
     processor: satteri({
       features: {
         math: true,
       },
-      hastPlugins: [rehypeCallouts(), rehypeMermaid(), rehypeKatex(), rehypeHeadingAnchors(), rehypeWikilinks(), rehypeTables()],
+      hastPlugins: [
+        rehypeCallouts(),
+        rehypeMermaid(),
+        rehypeKatex(),
+        rehypeHeadingAnchors(),
+        rehypeWikilinks(),
+        rehypeTables(),
+      ],
     }),
     shikiConfig: {
-      theme: 'github-dark-dimmed',
-      wrap: true
-    }
+      themes: {
+        light: 'github-light',
+        dark: 'github-dark-dimmed',
+      },
+      defaultColor: false,
+      wrap: true,
+    },
   },
   vite: {
+    build: {
+      // Mermaid 12 lazy-loads mermaid.core (~671 kB), mermaid-parser.core (~644 kB), and elk (~1.49 MB) on demand.
+      chunkSizeWarningLimit: 1550,
+    },
     server: {
       watch: {
-        ignored: ['**/.obsidian/**', '**/_bases/**', '**/bases/**', '**/_home/**', '**/home/**', '**/_base/**', '**/base/**']
-      }
+        // Scope VaultCMS ignores to src/content so patterns like '**/home/**' never match /home/<user>/...
+        ignored: [
+          '**/.obsidian/**',
+          ...['_bases', 'bases', '_home', 'home', '_base', 'base'].flatMap((dir) => [
+            `${contentDir}/${dir}`,
+            `${contentDir}/${dir}/**`,
+          ]),
+        ],
+      },
     },
-    assetsInclude: ['**/*.base', '**/_bases/**']
-  }
+    assetsInclude: ['**/*.base', '**/_bases/**'],
+  },
 });

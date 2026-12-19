@@ -84,27 +84,27 @@ const relatedPosts =
 
 <style>
   .related-posts {
-    margin-top: 2.5rem;
-    padding-top: 1.75rem;
-    border-top: 1px solid var(--border);
+    margin-top: 2.75rem;
+    padding-top: 0.8rem;
+    border-top: 1px solid var(--line-strong);
   }
 
   .related-posts-heading {
-    margin: 0 0 1rem 0;
+    margin: 0 0 1.1rem 0;
     padding: 0;
     border-bottom: none;
-    font-size: 0.82rem;
+    font-size: 0.74rem;
     font-family: var(--font-mono);
-    font-weight: 600;
+    font-weight: 500;
     text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--text-muted);
+    letter-spacing: 0.05em;
+    color: var(--ink);
   }
 
   .related-posts-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    gap: 0.9rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+    gap: 0.85rem;
   }
 
   .related-post-card {
@@ -112,17 +112,16 @@ const relatedPosts =
     flex-direction: column;
     gap: 0.45rem;
     padding: 1rem;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    background-color: var(--bg-surface);
+    border: 1px solid var(--line);
+    border-radius: 0;
+    background-color: var(--bg);
     text-decoration: none;
-    transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.15s ease;
+    transition: border-color var(--dur-1) var(--ease-out), background-color var(--dur-1) var(--ease-out);
   }
 
   .related-post-card:hover {
     border-color: var(--accent);
-    background-color: var(--bg-subtle);
-    transform: translateY(-2px);
+    background-color: var(--bg-raised);
   }
 
   .related-post-meta {
@@ -144,9 +143,9 @@ const relatedPosts =
     font-size: 0.66rem;
     font-weight: 700;
     padding: 0.05rem 0.35rem;
-    border-radius: 4px;
-    background-color: var(--bg);
-    border: 1px solid var(--border);
+    border-radius: 0;
+    background-color: var(--bg-raised);
+    border: 1px solid var(--line);
     color: var(--text-muted);
   }
 
@@ -160,7 +159,7 @@ const relatedPosts =
   }
 
   .related-post-card:hover .related-post-title {
-    color: var(--accent);
+    color: var(--accent-text);
   }
 
   .related-post-tags {
@@ -175,10 +174,10 @@ const relatedPosts =
     font-family: var(--font-mono);
     font-size: 0.7rem;
     font-weight: 500;
-    color: var(--accent);
-    background-color: var(--bg);
-    border: 1px solid var(--border);
-    border-radius: 4px;
+    color: var(--accent-text);
+    background-color: var(--bg-raised);
+    border: 1px solid var(--line);
+    border-radius: 0;
     padding: 0.1rem 0.42rem;
   }
 </style>

@@ -1,172 +1,189 @@
 ---
-import type { CollectionEntry } from 'astro:content';
 import { siteConfig } from '../config/site';
 import {
   DEFAULT_LANG,
-  LANGUAGE_META,
   formatPostDate,
-  getLangFromPath,
   localizedPath,
-  parsePostEntry,
+  uiStrings,
   type Lang,
 } from '../utils/i18n';
 
-interface Props {
-  post: CollectionEntry<'blog'>;
-  slug?: string;
+export interface Props {
+  title: string;
+  description?: string;
+  pubDate: Date;
+  slug: string;
+  tags?: string[];
+  readingTime?: number;
   lang?: Lang;
   isFallback?: boolean;
-  variant?: 'list' | 'card';
+  series?: string;
 }
 
 const {
-  post,
+  title,
+  pubDate,
   slug,
-  lang = getLangFromPath(Astro.url.pathname) ?? DEFAULT_LANG,
+  tags = [],
+  readingTime,
+  lang = DEFAULT_LANG,
   isFallback = false,
-  variant = 'list',
+  series,
 } = Astro.props;
 
-const parsed = parsePostEntry(post);
-const resolvedSlug = slug ?? parsed.slug;
-const formattedDate = formatPostDate(post.data.pubDate, lang, 'short');
-const showTags = siteConfig.features?.tags !== false;
+const t = uiStrings[lang];
+const formattedDate = formatPostDate(pubDate, lang, 'short');
+const showTags = siteConfig.features?.tags !== false && tags.length > 0;
+const showReadingTime =
+  siteConfig.features?.readingTime !== false && typeof readingTime === 'number';
+const href = localizedPath(lang, `/blog/${slug}`);
+const displayTags = tags.slice(0, 3).map((tag) => `#${tag}`).join(' · ');
 ---
 
-<article class:list={['article-card', `variant-${variant}`]}>
-  <div class="card-meta">
-    <time datetime={post.data.pubDate.toISOString()}>{formattedDate}</time>
-    {isFallback && (
-      <span class="lang-fallback-badge" title={LANGUAGE_META[parsed.lang].label}>
-        {LANGUAGE_META[parsed.lang].shortLabel}
-      </span>
+<a href={href} class="ledger-row grid-12">
+  <span class="ledger-row__date note">
+    <time datetime={pubDate.toISOString()}>{formattedDate}</time>
+    {showReadingTime && (
+      <span class="ledger-row__read"> {readingTime} {t.minRead}</span>
     )}
-    {showTags && post.data.tags && post.data.tags.length > 0 && (
-      <span class="tags">
-        {post.data.tags.map((tag) => (
-          <a href={localizedPath(lang, `/tags/${tag}`)} class="tag">
-            #{tag}
-          </a>
-        ))}
+  </span>
+
+  <div class="ledger-row__main">
+    <h3 class="ledger-row__title">{title}</h3>
+    {(series || isFallback) && (
+      <span class="ledger-row__sub note">
+        {series && <span class="note--accent">{series}</span>}
+        {isFallback && <span class="ledger-row__fallback"> [EN]</span>}
       </span>
     )}
   </div>
 
-  <h2 class="card-title">
-    <a href={localizedPath(lang, `/blog/${resolvedSlug}`)}>
-      {post.data.title}
-    </a>
-  </h2>
+  <span class="ledger-row__tags note">
+    {showTags ? displayTags : ''}
+  </span>
 
-  <p class="card-desc">
-    {post.data.description}
-  </p>
-</article>
+  <span class="ledger-row__arrow note" aria-hidden="true">→</span>
+</a>
 
 <style>
-  .article-card.variant-list {
-    padding: 1.5rem 0;
-    border-bottom: 1px solid var(--border);
+  .ledger-row {
+    align-items: baseline;
+    row-gap: 0.35rem;
+    padding-block: 1.05rem;
+    padding-inline: 0.25rem;
+    color: inherit;
+    text-decoration: none;
+    transition: background-color var(--dur-1) var(--ease-out);
   }
 
-  .article-card.variant-list:last-child {
-    border-bottom: none;
+  .ledger-row:hover {
+    background-color: color-mix(in oklab, var(--ink) 3.5%, transparent);
   }
 
-  .article-card.variant-card {
+  .ledger-row:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+
+  .ledger-row__date {
+    grid-column: 1 / span 2;
     display: flex;
     flex-direction: column;
-    height: 100%;
-    padding: 1.25rem 1.4rem;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    background-color: var(--bg-surface);
-    transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.15s ease;
+    gap: 0.15rem;
+    font-variant-numeric: tabular-nums;
+    transition: color var(--dur-1) var(--ease-out);
   }
 
-  .article-card.variant-card:hover {
-    border-color: var(--accent);
-    background-color: var(--bg-subtle);
-    transform: translateY(-2px);
+  .ledger-row__read {
+    color: var(--muted);
+    opacity: 0.85;
   }
 
-  .card-meta {
+  .ledger-row__main {
+    grid-column: 3 / span 6;
     display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    font-size: 0.82rem;
-    color: var(--text-muted);
-    margin-bottom: 0.4rem;
-    flex-wrap: wrap;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-width: 0;
   }
 
-  .lang-fallback-badge {
-    font-family: var(--font-mono);
-    font-size: 0.7rem;
-    font-weight: 700;
-    padding: 0.08rem 0.4rem;
-    border-radius: 4px;
-    background-color: var(--bg-surface);
-    border: 1px solid var(--border);
-    color: var(--text-muted);
-  }
-
-  .tags {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    flex-wrap: wrap;
-  }
-
-  .tag {
-    display: inline-flex;
-    align-items: center;
-    color: var(--accent);
-    font-weight: 500;
-    font-size: 0.8rem;
-    text-decoration: none;
-    padding: 0.12rem 0.45rem;
-    border-radius: 4px;
-    background-color: transparent;
-    border: 1px solid transparent;
-    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-  }
-
-  .tag:hover {
-    color: var(--accent);
-    background-color: var(--bg-subtle);
-    border-color: var(--accent);
-    transform: translateY(-1.5px) scale(1.04);
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-  }
-
-  .tag:active {
-    transform: translateY(0) scale(0.98);
-  }
-
-  .card-title {
-    margin: 0 0 0.5rem 0;
-    font-size: 1.35rem;
-    border-bottom: none;
-    padding-bottom: 0;
-  }
-
-  .card-title a {
-    color: var(--text);
-  }
-
-  .card-title a:hover {
-    color: var(--accent);
-  }
-
-  .card-desc {
+  .ledger-row__title {
     margin: 0;
-    color: var(--text-muted);
-    font-size: 0.95rem;
-    line-height: 1.6;
+    font-size: clamp(1.05rem, 1rem + 0.3vw, 1.25rem);
+    font-weight: 500;
+    line-height: 1.3;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    overflow-wrap: break-word;
+    transition: color var(--dur-1) var(--ease-out), transform var(--dur-1) var(--ease-out);
   }
 
-  .article-card.variant-list .card-desc {
-    max-width: 75ch;
+  .ledger-row__sub {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.65rem;
+  }
+
+  .ledger-row__tags {
+    grid-column: 9 / span 3;
+    justify-self: end;
+    text-align: right;
+    min-width: 0;
+    overflow-wrap: break-word;
+    color: var(--muted);
+  }
+
+  .ledger-row__arrow {
+    grid-column: 12 / span 1;
+    justify-self: end;
+    color: var(--muted);
+    transition: color var(--dur-1) var(--ease-out), transform var(--dur-1) var(--ease-out);
+  }
+
+  .ledger-row:hover .ledger-row__date time,
+  .ledger-row:hover .ledger-row__title,
+  .ledger-row:hover .ledger-row__arrow {
+    color: var(--accent-text);
+  }
+
+  .ledger-row:hover .ledger-row__title {
+    transform: translateX(0.25rem);
+  }
+
+  .ledger-row:hover .ledger-row__arrow {
+    transform: translateX(0.25rem);
+  }
+
+  @media (max-width: 860px) {
+    .ledger-row {
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 0.3rem 0.75rem;
+      padding-block: 1rem;
+      padding-inline: 0;
+    }
+
+    .ledger-row__date {
+      grid-column: 1;
+      flex-direction: row;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 0.3rem 0.75rem;
+    }
+
+    .ledger-row__arrow {
+      grid-column: 2;
+      grid-row: 1;
+    }
+
+    .ledger-row__main,
+    .ledger-row__tags {
+      grid-column: 1 / -1;
+      justify-self: start;
+      text-align: left;
+    }
+
+    .ledger-row:hover .ledger-row__title {
+      transform: none;
+    }
   }
 </style>

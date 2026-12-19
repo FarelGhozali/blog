@@ -11,37 +11,43 @@
 <style>
   #back-to-top {
     position: fixed;
-    bottom: 2.5rem;
-    right: 2rem;
+    bottom: calc(2rem + env(safe-area-inset-bottom, 0px));
+    right: calc(1.75rem + env(safe-area-inset-right, 0px));
     z-index: 99;
     width: 40px;
     height: 40px;
-    border-radius: 8px;
-    border: 1px solid var(--border);
+    border-radius: 999px;
+    border: 1px solid var(--line-strong);
     background-color: var(--bg-surface);
-    color: var(--text-muted);
+    color: var(--ink);
     cursor: pointer;
     display: flex;
     align-items: center;
     justify-content: center;
     opacity: 0;
     pointer-events: none;
-    transition: opacity 0.25s ease, color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    transition: opacity var(--dur-1) var(--ease-out), color var(--dur-1) var(--ease-out), background-color var(--dur-1) var(--ease-out), border-color var(--dur-1) var(--ease-out), transform var(--dur-1) var(--ease-out);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
   }
 
   #back-to-top.visible {
-    opacity: 0.85;
+    opacity: 0.92;
     pointer-events: auto;
   }
 
   #back-to-top.visible:hover {
     opacity: 1;
-    color: var(--accent);
-    border-color: var(--accent);
-    background-color: var(--bg-subtle);
-    transform: translateY(-3px);
-    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.15);
+    color: var(--accent-text);
+    border-color: var(--accent-text);
+    background-color: var(--bg-raised);
+    transform: translateY(-2px);
+  }
+
+  @media (max-width: 767px) {
+    #back-to-top {
+      bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));
+      right: calc(1rem + env(safe-area-inset-right, 0px));
+    }
   }
 </style>
 
@@ -83,7 +89,11 @@
     btn.addEventListener(
       'click',
       () => {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        if (window.__lenis) {
+          window.__lenis.scrollTo(0);
+        } else {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
       },
       { signal }
     );

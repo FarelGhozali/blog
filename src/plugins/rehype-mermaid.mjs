@@ -1,5 +1,5 @@
 /**
- * 🪨 Minrock — Native Mermaid Diagram Plugin for Sätteri (Astro 7)
+ * Farel's Notes — Native Mermaid Diagram Plugin for Sätteri (Astro 7)
  * Converts fenced ```mermaid code blocks into semantic `<div class="mermaid-wrapper"><div class="mermaid">`
  * containers ready for client-side SVG rendering without triggering CopyCode overlays.
  */

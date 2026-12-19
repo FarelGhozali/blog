@@ -1,122 +1,72 @@
 # Farel's Notes
 
-> Technical notes on systems architecture, Linux workflows, and local AI engineering.
+Bilingual (`en` / `id`) technical blog by Muhammad Farel Al Ghozali — covering systems architecture, Linux workflows, and local AI engineering. Built on **Astro 7** with the **Contour** visual system (warm off-white paper, hairline grid, Geist typography, Light/Dark modes, and Blue/Orange/Lime accents), synchronized with the `FG.` monogram branding from [farelghozali.dev](https://farelghozali.dev).
 
-[Live Site](https://blog.farelghozali.dev) • [GitHub](https://github.com/FarelGhozali) • [License (MIT)](LICENSE)
+## Features
 
-Personal technical blog and engineering knowledge base by **[Muhammad Farel Al Ghozali](https://github.com/FarelGhozali)**, published at **[blog.farelghozali.dev](https://blog.farelghozali.dev)**.
+- **Bilingual routing (`en` / `id`)**: folder-based page bundles (`src/content/blog/<slug>/{en,id}.md`) with localized UI strings, hreflang alternates, and per-language RSS feeds
+- **Contour design system**: bundled Geist & Geist Mono WOFF2 fonts (zero Google Fonts requests), Light/Dark toggle, Blue/Orange/Lime accent switcher, and blueprint ruler reading progress
+- **Technical authoring**: KaTeX math, client-side Mermaid diagrams, GitHub/Obsidian callouts, wikilinks, responsive tables, and heading anchor links
+- **Reader tooling**: `⌘K` search modal, Table of Contents, Web Speech audio reader, QR code & share bar, PhotoSwipe image zoom, series navigation, and related posts
+- **SEO & social**: dynamic Satori + Resvg OG image generation with the `FG.` monogram, sitemap, `robots.txt`, `llms.txt`, and `llms-full.txt`
+- **Built-in QA**: automated WCAG, security headers/source, and Google Search indexability audits
 
-This repository houses practical experiments, debugging logs, infrastructure notes, and guides across Linux administration, Model Context Protocol (MCP) tooling, local LLM workflows, and systems programming.
+## Quick Start
 
----
+Requires **Node.js `>=22.12.0`**.
 
-## Architecture & Key Features
-
-- **Pure Static Site Generation (SSG):** Built with [Astro 7](https://astro.build) and TypeScript for fast delivery and zero runtime server overhead.
-- **Bilingual Publishing (`en` & `id`):** Folder-based article localization (`src/content/blog/<slug>/{en,id}.md`) with automatic fallback handling, localized RSS feeds (`/en/rss.xml`, `/id/rss.xml`), and filtered sitemaps.
-- **Obsidian-First Workflow:** `src/content/` operates directly as an Obsidian vault with custom Rehype plugins for Obsidian callouts, wikilinks, Mermaid diagrams, KaTeX math, and heading anchor links.
-- **Dynamic Open Graph & LLM Endpoints:** Build-time OG image generation using Satori and `@resvg/resvg-js`, alongside `/llms.txt` and `/llms-full.txt` routes for structured AI/LLM indexing.
-- **Reader Controls:** Four calibrated color themes (`cream` default, `white`, `slate`, `midnight`), client-side search (`Ctrl/Cmd + K`), sticky table of contents, series navigation, Web Speech audio reader, and PhotoSwipe image zoom.
-- **Automated Quality Audits:** Built-in checks for TypeScript/Astro diagnostics, WCAG 2.1/2.2 AA accessibility, Google Search structured metadata, and static security scanning.
-
----
+```sh
+npm install
+npm run dev       # http://localhost:4321
+npm run check     # astro sync + TypeScript check
+npm run build     # static site in dist/
+npm run preview   # preview dist/ locally
+npm run qa        # check + build + WCAG, security, and Google Search audits
+```
 
 ## Project Structure
 
 ```text
-blog/
-├── .github/workflows/
-│   ├── astro-checks.yml       # CI typecheck and build verification
-│   └── deploy.yml             # Automated build and deployment to GitHub Pages
-├── scripts/
-│   ├── audit-google-search.mjs
-│   ├── audit-security.mjs
-│   └── audit-wcag.mjs
-├── src/
-│   ├── components/            # UI components (Header, Footer, TOC, SearchModal, etc.)
-│   ├── config/
-│   │   └── site.ts            # Site metadata, navigation, social links, and feature flags
-│   ├── content/
-│   │   ├── .obsidian/         # Vault configuration and editor plugins
-│   │   └── blog/              # Bilingual Markdown articles (<slug>/en.md, <slug>/id.md)
-│   ├── layouts/               # BaseLayout and PostLayout
-│   ├── pages/                 # Root, localized [lang] routes, RSS, OG images, and llms.txt
-│   ├── plugins/               # Custom Rehype plugins (callouts, mermaid, katex, wikilinks)
-│   ├── styles/                # Design tokens and theme palettes
-│   └── utils/                 # i18n routing, OG rendering, speech reader, and helpers
-├── astro.config.mjs
-├── package.json
-└── tsconfig.json
+public/
+  fonts/          # Bundled Geist & Geist Mono WOFF2 + OFL license
+  favicon.svg     # FG. monogram favicon (synchronized with portfolio)
+  favicon.ico     # Multi-size favicon (16/32/48)
+  favicon-*.png   # PNG favicons (48, 96)
+  apple-touch-icon.png
+  web-app-manifest-*.png
+  site.webmanifest
+  _headers        # Cloudflare Pages caching & security headers
+  robots.txt
+  scatterleaf.js
+scripts/
+  audit-wcag.mjs
+  audit-security.mjs
+  audit-google-search.mjs
+  parse-lighthouse.mjs
+  sign-native-bindings.js
+src/
+  components/     # Header, Footer, TOC, SearchModal, Mermaid, AudioPlayer, etc.
+  config/site.ts  # Site metadata, URLs, theme defaults, and feature flags
+  content/blog/   # Folder-based bilingual Markdown articles
+  layouts/        # BaseLayout.astro
+  pages/          # Localized routes, tag archives, RSS, llms.txt, OG PNG routes
+  plugins/        # Rehype plugins (callouts, KaTeX, Mermaid, wikilinks, tables)
+  styles/         # global.css (Contour visual DNA tokens & reading typography)
+  utils/          # i18n, og, markdown, qrcode, speechReader, techIcons, url
 ```
 
----
+## Branding & Configuration
 
-## Authoring Content
-
-Articles live under `src/content/blog/<slug>/` with separate files per language (`en.md` and `id.md`):
-
-```markdown
----
-title: "Article Title"
-description: "Concise summary for article cards, SEO metadata, and OG image generation."
-pubDate: 2026-12-01
-tags: ["linux", "mcp", "systems"]
----
-
-Article content in Markdown...
-```
-
----
-
-## Local Development
-
-Requires **Node.js >= 22.12.0**.
-
-```bash
-git clone https://github.com/FarelGhozali/blog.git
-cd blog
-npm install
-npm run dev
-```
-
-The development server runs at `http://localhost:4321`.
-
-> [!NOTE]
-> `npm install` configures a Husky pre-commit hook that executes `npm run check`.
-
-### Environment Variables
-
-Copy `.env.example` to `.env` if you need to override the production site URL locally:
-
-```bash
-cp .env.example .env
-```
-
-- `SITE_URL` — Canonical base URL used for sitemaps, RSS feeds, canonical tags, and `llms.txt` (defaults to `https://blog.farelghozali.dev`).
-
-### Available Scripts
-
-| Command | Description |
-| :--- | :--- |
-| `npm run dev` | Start local Astro development server at `http://localhost:4321` |
-| `npm run check` | Run Astro and TypeScript diagnostics |
-| `npm run build` | Build static production output into `dist/` |
-| `npm run preview` | Preview the production build locally |
-| `npm run qa` | Run full verification (`check`, `build`, `audit:wcag`, `audit:security`, `audit:google`) |
-| `npm run audit:wcag` | Audit generated HTML for WCAG 2.1/2.2 AA accessibility and semantics |
-| `npm run audit:security` | Scan project files and build output for exposed secrets or security issues |
-| `npm run audit:google` | Validate structured data, SERP snippets, and discovery endpoints |
-
----
+- Primary site configuration lives in `src/config/site.ts` (`siteUrl`, `portfolioUrl`, feature flags, default theme/accent).
+- Brand mark (`FG.` SVG monogram with cobalt accent dot) is shared across `src/components/Header.astro`, `public/favicon.svg` (plus generated PNG/ICO assets), and `src/utils/og.ts`.
+- Web app manifest colors match the Contour palette: `theme_color: "#0e0e0d"`, `background_color: "#f4f4f0"`.
 
 ## Deployment
 
-Pushes to the `main` branch automatically trigger [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml), which runs `npm run check`, builds the static site with `SITE_URL=https://blog.farelghozali.dev`, and deploys `dist/` to GitHub Pages.
+- Build command: `npm run build`
+- Output directory: `dist`
+- Deployed to GitHub Pages (`blog.farelghozali.dev`) via `.github/workflows/deploy.yml` and `public/CNAME` (also works on Cloudflare Pages, Netlify, Vercel, or any static host).
 
----
+## License
 
-## Credits & License
-
-- **Theme Foundation:** Based on [Minrock](https://github.com/rnt-rez/minrock), created by [Renato Rezende](https://github.com/rnt-rez).
-- **Software License:** The theme and codebase are licensed under the [MIT License](LICENSE) (`Copyright (c) 2026 Renato Rezende`, with modifications by Muhammad Farel Al Ghozali). See [`LICENSE`](LICENSE) for full terms.
-- **Blog Content:** Articles and notes under `src/content/blog/` are authored by Muhammad Farel Al Ghozali.
+MIT © Muhammad Farel Al Ghozali. Visual DNA adapted from Contour (MIT © Formgong). Bundled fonts Geist & Geist Mono are licensed under SIL Open Font License 1.1 (`public/fonts/OFL-Geist.txt`).
