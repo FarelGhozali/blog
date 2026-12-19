@@ -2,7 +2,7 @@
 title: "Hubungkan AI Web ke Codebase Lokal via Serena MCP"
 description: "Panduan menghubungkan AI berbasis web (Gemini Web, ChatGPT Web, Claude Web) ke filesystem dan LSP lokal via Serena MCP, Streamable HTTP, dan Cloudflare Tunnel tanpa kuota API."
 pubDate: 2026-12-03
-updatedDate: 2026-12-09
+updatedDate: 2026-12-19
 lang: "id"
 tags: ["mcp", "gemini", "chatgpt", "claude", "serena", "lsp", "cloudflare-tunnel", "fedora"]
 draft: false
@@ -60,18 +60,28 @@ Panduan ini menggunakan **Fedora Linux** sebagai lingkungan referensi utama, den
 
 ### 1. Instalasi dan Verifikasi `uv`
 
-Serena dikelola dan dijalankan menggunakan `uv` dari Astral. Instal `uv` melalui repositori resmi Fedora atau skrip instalasi universal:
+Serena dikelola dan dijalankan menggunakan `uv` dari Astral. Gunakan skrip instalasi resmi Astral agar perilaku manajemen Python konsisten lintas distribusi, atau gunakan paket repositori Fedora dengan konfigurasi *override* di bawah:
 
 ```bash
-# Fedora Linux
-sudo dnf install uv
-
-# Distribusi Linux lainnya (Ubuntu/Debian/Arch/dll.)
+# Direkomendasikan (semua distro Linux, termasuk Fedora)
 curl -LsSf https://astral.sh/uv/install.sh | sh
+
+# Alternatif via repositori RPM Fedora
+sudo dnf install uv
 
 # Verifikasi instalasi
 uv --version
 ```
+
+> [!IMPORTANT] Kebijakan Paket RPM `uv` di Fedora (`/etc/uv/uv.toml`)
+> Paket RPM resmi Fedora (`sudo dnf install uv`) menyertakan `/etc/uv/uv.toml` dengan `python-preference = "system"` dan `python-downloads = "manual"`. Akibatnya, *tool* yang dipasang akan menautkan *venv* ke `/usr/bin/python3` milik sistem (yang berisiko rusak saat *upgrade* distro menaikkan versi minor Python, misalnya Fedora 44 → 45 / Python 3.14 → 3.15) serta menolak mengunduh Python terkelola secara otomatis.
+>
+> Agar semua *tool* `uv` terisolasi dari siklus pembaruan DNF (baik memakai versi RPM maupun *standalone*), buat konfigurasi *override* di `~/.config/uv/uv.toml`:
+>
+> ```toml
+> python-preference = "only-managed"
+> python-downloads = "automatic"
+> ```
 
 ### 2. Instalasi Binary Language Server (LSP)
 
@@ -164,13 +174,21 @@ Perlu dicatat juga bahwa **Cloudflare Edge menerapkan batas *timeout* HTTP sekit
 
 ### 1. Instalasi Permanen via `uv`
 
-Pasang paket `serena-agent` secara global sebagai *tool* terisolasi:
+Paket `serena-agent` membatasi kompatibilitas interpreter di rentang `Requires-Python: >=3.11, <3.15`. Pada sistem modern dengan Python default `3.15+` (seperti Fedora 45), instalasi tanpa pin versi akan gagal di *dependency resolver*. Selain itu, mengikat *venv* ke `/usr/bin/python3` akan membuat Serena pecah saat distro menaikkan versi minor Python berikutnya.
+
+Pasang interpreter Python 3.14 terkelola milik `uv`, lalu instal `serena-agent` dengan *pinning* eksplisit:
 
 ```bash
-uv tool install --from git+https://github.com/oraios/serena serena-agent
+uv python install 3.14
+uv tool install --python 3.14 --managed-python --from git+https://github.com/oraios/serena serena-agent
 ```
 
-Pastikan perintah `serena --help` dapat dipanggil dari terminal.
+Verifikasi bahwa *entry point* berjalan dan *symlink* interpreter mengarah ke direktori terkelola `~/.local/share/uv/python/` (bukan `/usr/bin/python3`):
+
+```bash
+serena --help
+readlink -f ~/.local/share/uv/tools/serena-agent/bin/python
+```
 
 ### 2. Inisialisasi Proyek
 
@@ -287,5 +305,6 @@ Kamu terhubung ke codebase lokal saya melalui Serena MCP Server. Ikuti aturan op
 | **File berubah di log Serena, tapi tampilan di *code editor* tidak berubah** | File yang bersangkutan memiliki perubahan manual yang belum disimpan (*dirty buffer*) di editor. | Simpan atau *revert* file di *code editor* (`Ctrl+S` atau *Reload from Disk*), lalu aktifkan fitur *auto-reload* file eksternal. |
 | **`502 Bad Gateway` dari Cloudflare** | Kontainer `cloudflared` aktif, tetapi proses Serena belum berjalan atau tidak menggunakan `network_mode: host`. | Pastikan proses `serena start-mcp-server` aktif di `127.0.0.1:8001` dan kontainer `cloudflared` dikonfigurasi dengan `network_mode: host`. |
 | **`Failed to start 1 language server(s): astro` (`IsADirectoryError`)** | `_find_all_astro_files()` di Serena memakai `rglob("*.astro")` yang ikut membaca direktori *cache* `.astro/` di sub-proyek. | Tambahkan pengecekan `is_file()` pada `astro_language_server.py` (lihat panduan lengkap [mengatasi error Astro LSP di Serena MCP](/id/blog/mengatasi-error-astro-lsp-serena-mcp/)). |
+| **`ModuleNotFoundError: No module named 'serena'` pasca-upgrade OS / gagal `Requires-Python` di Python 3.15+** | *Venv* Serena tertaut ke `/usr/bin/python3` yang naik versi minor (misalnya 3.14 → 3.15 saat upgrade Fedora), atau `uv` RPM Fedora menolak mengunduh Python `<3.15`. | Pasang interpreter terkelola `uv python install 3.14` dan bangun ulang dengan `uv tool install --force --python 3.14 --managed-python` (lihat post-mortem lengkap [memperbaiki Serena MCP rusak setelah upgrade Fedora](/id/blog/memperbaiki-serena-mcp-rusak-upgrade-fedora-python/)). |
 
 Dengan pola ini, Anda mendapatkan kapabilitas *agentic coding* berbasis LSP penuh di atas mesin lokal sambil memaksimalkan kuota langganan **Gemini Web**, **ChatGPT Web**, **Claude Web**—serta secara teoretis klien AI web lain yang mendukung *custom MCP*—tanpa kompleksitas infrastruktur tambahan dan tanpa biaya API per token. Apabila Anda menggunakan konfigurasi ini pada proyek berbasis **Astro** dan menemui kegagalan inisialisasi *language server* akibat direktori *cache* `.astro/`, lanjutkan ke pembahasan teknis di [Mengatasi Error Astro LSP Saat Menjalankan Serena MCP Server](/id/blog/mengatasi-error-astro-lsp-serena-mcp/).

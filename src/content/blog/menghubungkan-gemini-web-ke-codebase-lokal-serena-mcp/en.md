@@ -2,7 +2,7 @@
 title: "Connect Web AI to Local Codebase via Serena MCP"
 description: "Connect web-based AI clients (Gemini Web, ChatGPT Web, Claude Web) to your local filesystem and LSP via Serena MCP, Streamable HTTP, and Cloudflare Tunnel without extra API costs."
 pubDate: 2026-12-03
-updatedDate: 2026-12-09
+updatedDate: 2026-12-19
 lang: "en"
 slug: "connect-web-ai-local-codebase-serena-mcp"
 tags: ["mcp", "gemini", "chatgpt", "claude", "serena", "lsp", "cloudflare-tunnel", "fedora"]
@@ -61,18 +61,28 @@ This runbook uses **Fedora Linux** as the primary reference environment, with no
 
 ### 1. Install and Verify `uv`
 
-Serena is managed and executed using Astral's `uv`. Install `uv` via Fedora's official repositories or the universal installer script:
+Serena is managed and executed using Astral's `uv`. Prefer Astral's official installer script for consistent Python management across distributions, or use Fedora's repository package with the user-level override below:
 
 ```bash
-# Fedora Linux
-sudo dnf install uv
-
-# Other Linux distributions (Ubuntu/Debian/Arch/etc.)
+# Recommended (all Linux distros, including Fedora)
 curl -LsSf https://astral.sh/uv/install.sh | sh
+
+# Alternative via Fedora RPM repositories
+sudo dnf install uv
 
 # Verify installation
 uv --version
 ```
+
+> [!IMPORTANT] Fedora RPM `uv` Policy (`/etc/uv/uv.toml`)
+> Fedora's RPM package (`sudo dnf install uv`) ships `/etc/uv/uv.toml` configured with `python-preference = "system"` and `python-downloads = "manual"`. As a result, installed tools symlink their venvs directly to `/usr/bin/python3` (breaking when a distro upgrade bumps the system Python minor version, such as Fedora 44 → 45 / Python 3.14 → 3.15) and refuse to auto-download managed Python builds.
+>
+> To decouple all `uv` tools from DNF upgrade cycles—whether you use the RPM or standalone binary—create a user-level override at `~/.config/uv/uv.toml`:
+>
+> ```toml
+> python-preference = "only-managed"
+> python-downloads = "automatic"
+> ```
 
 ### 2. Install Language Server (LSP) Binaries
 
@@ -165,13 +175,21 @@ Note also that **Cloudflare Edge enforces an ~100-second HTTP timeout** on stand
 
 ### 1. Persistent Installation via `uv`
 
-Install `serena-agent` globally as an isolated CLI tool:
+`serena-agent` enforces `Requires-Python: >=3.11, <3.15`. On modern distros shipping Python `3.15+` by default (such as Fedora 45), installing without a version pin fails during dependency resolution. Moreover, binding the venv to `/usr/bin/python3` causes Serena to break on the next system Python minor upgrade.
+
+Install a `uv`-managed Python 3.14 interpreter and pin `serena-agent` explicitly to it:
 
 ```bash
-uv tool install --from git+https://github.com/oraios/serena serena-agent
+uv python install 3.14
+uv tool install --python 3.14 --managed-python --from git+https://github.com/oraios/serena serena-agent
 ```
 
-Verify that `serena --help` runs cleanly from your terminal.
+Verify that the entry point works and that the interpreter symlink resolves inside `~/.local/share/uv/python/` (not `/usr/bin/python3`):
+
+```bash
+serena --help
+readlink -f ~/.local/share/uv/tools/serena-agent/bin/python
+```
 
 ### 2. Initialize Your Project
 
@@ -288,5 +306,6 @@ You are connected to my local codebase via the Serena MCP Server. Follow these o
 | **Files update in Serena logs, but code editor view stays stale** | The file has unsaved manual edits (dirty buffer) inside your editor. | Save or revert the file (`Ctrl+S` or *Reload from Disk*) and enable external file auto-reload. |
 | **`502 Bad Gateway` from Cloudflare** | `cloudflared` is running, but Serena is stopped or `cloudflared` lacks `network_mode: host`. | Verify `serena start-mcp-server` is listening on `127.0.0.1:8001` and `cloudflared` uses `network_mode: host`. |
 | **`Failed to start 1 language server(s): astro` (`IsADirectoryError`)** | Serena's `_find_all_astro_files()` uses `rglob("*.astro")`, which tries to open generated `.astro/` cache directories as files. | Add an `is_file()` guard in `astro_language_server.py` (see the full walkthrough on [fixing Astro LSP startup failure in Serena MCP](/en/blog/fixing-astro-lsp-startup-failure-serena-mcp/)). |
+| **`ModuleNotFoundError: No module named 'serena'` after OS upgrade / `Requires-Python` failure on Python 3.15+** | Serena's venv symlinked to `/usr/bin/python3` shifted minor versions (e.g., 3.14 → 3.15 on Fedora upgrade), or Fedora's RPM `uv` refused to download Python `<3.15`. | Install a managed interpreter via `uv python install 3.14` and rebuild with `uv tool install --force --python 3.14 --managed-python` (see the full post-mortem on [fixing broken Serena MCP after Fedora upgrade](/en/blog/fixing-broken-serena-mcp-after-fedora-python-upgrade/)). |
 
 With this setup, you gain full LSP-backed agentic coding directly over your local machine while utilizing the **Gemini Web**, **ChatGPT Web**, or **Claude Web** quotas you already pay for—and in theory any other web AI client supporting custom MCP—without extra infrastructure complexity or per-token API costs. If you apply this setup to an **Astro** repository and encounter language server startup failures caused by the `.astro/` cache directory, continue with the technical deep dive in [Fixing Astro LSP Startup Failure in Serena MCP Server](/en/blog/fixing-astro-lsp-startup-failure-serena-mcp/).
