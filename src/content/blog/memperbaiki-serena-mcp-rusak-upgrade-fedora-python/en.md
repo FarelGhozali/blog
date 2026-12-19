@@ -3,6 +3,7 @@ title: "Fixing Broken Serena MCP After Upgrading Fedora 44 to 45 (Python 3.14 �
 seoTitle: "Fix Serena MCP After Fedora 44→45 Upgrade"
 description: "Technical post-mortem on Serena MCP breaking after Fedora 44 to 45 upgrade: PEP 405 pyvenv.cfg mechanics, Python 3.14 vs 3.15 site-packages mismatch, and uv pinning."
 pubDate: 2026-12-13
+updatedDate: 2026-12-19
 lang: "en"
 slug: "fixing-broken-serena-mcp-after-fedora-python-upgrade"
 tags: ["mcp", "serena", "fedora", "linux", "python", "uv", "pipx", "debugging"]
@@ -317,13 +318,37 @@ Whenever `cfg` (`version_info` in `pyvenv.cfg`) differs from `actual` (`bin/pyth
 
 ### 2. Five Architectural Principles Against Snowflake Systems
 
-1. **Prefer `uv`-Managed Standalone Python Builds When Available:** Where prebuilt `python-build-standalone` binaries exist for your architecture (`uv python install 3.14`), `uv` stores self-contained interpreters under `~/.local/share/uv/python/` completely decoupled from Fedora's DNF lifecycle. When a standalone build is unavailable—as in this incident—pinning to DNF's versioned `/usr/bin/python3.14` binary is still far safer than relying on `/usr/bin/python3`.
+1. **Use `uv`-Managed Standalone Python Builds and Override Fedora's `/etc/uv/uv.toml`:** Fedora's RPM `uv` package (`sudo dnf install uv`) ships `/etc/uv/uv.toml` with `python-preference = "system"` and `python-downloads = "manual"`. That policy forces `uv` to bind venvs to `/usr/bin/python3` and prevents automatic `python-build-standalone` downloads. To decouple all `uv` tools permanently from DNF upgrade cycles, create a user-level override in `~/.config/uv/uv.toml`:
+
+   ```toml
+   python-preference = "only-managed"
+   python-downloads = "automatic"
+   ```
+
+   Then migrate Serena's venv from `/usr/bin/python3.14` to a self-contained interpreter under `~/.local/share/uv/python/`:
+
+   ```bash
+   uv python install 3.14
+   uv tool install --force --python 3.14 --managed-python \
+     "git+https://github.com/oraios/serena@ea2578fd3a9e4c6e4ecd6ecabca5b303a5621950"
+   ```
+
+   Confirm that `readlink -f ~/.local/share/uv/tools/serena-agent/bin/python` resolves to `~/.local/share/uv/python/cpython-3.14.../bin/python3.14`. Once migrated, Fedora's parallel `python3.14` DNF package is no longer required and future Fedora 45 → 46 upgrades will not disturb Serena.
 2. **Never Rely on "Latest Python" for Pinned Tools:** Any CLI tool declaring an upper `Requires-Python` bound must be installed with an explicit `--python <major.minor>` flag.
 3. **Maintain a Declarative Tool Inventory:** Record tool names, repository URLs, exact Git commit hashes (`ea2578fd...`), and pinned Python versions in version-controlled dotfiles so workstations remain reproducible rather than bespoke snowflakes.
 4. **Separate `PATH` Errors from `sys.path` Mismatches:** Always distinguish executable lookup failures (`command not found`) from interpreter module resolution failures (`ModuleNotFoundError`).
 5. **Use Container Isolation for Long-Lived Services:** For persistent MCP deployments, packaging Serena inside a Podman or Docker container pinned to `python:3.14-slim` eliminates host OS Python upgrade coupling altogether.
 
-### 3. Diagnostic Red-Flag Matrix
+### 3. Why Two Fedora 44 → 45 Machines Can Behave Differently
+
+Notably, upgrading two Fedora 44 workstations to Fedora 45 does not always produce the same breakage. The difference comes down to **how `uv` was installed** and **whether a local managed Python cache already existed**:
+
+1. **Standalone `uv` (`curl -LsSf https://astral.sh/uv/install.sh | sh`):** Defaults to `python-preference = "managed"` (with no `/etc/uv/uv.toml`). When `uv tool install` runs without `--python`, `uv` first reuses any **already-installed managed interpreter under `~/.local/share/uv/python/`** that satisfies `Requires-Python`. If another tool previously downloaded a managed interpreter (for example, Python 3.12), `serena-agent` automatically binds to `~/.local/share/uv/python/cpython-3.12...` and **survives the Fedora 44 → 45 upgrade completely unscathed**.
+2. **Fresh cache or Fedora RPM `uv`:** When `~/.local/share/uv/python/` is empty (or `/etc/uv/uv.toml` enforces `python-preference = "system"`), `uv` falls back to Fedora 44's `/usr/bin/python3` (`3.14`), immediately triggering `ModuleNotFoundError` once Fedora 45 flips `/usr/bin/python3` to `3.15`.
+
+Relying on that implicit fallback creates subtle configuration drift between machines. Setting `python-preference = "only-managed"` in `~/.config/uv/uv.toml` guarantees identical, deterministic behavior across both laptops and desktops.
+
+### 4. Diagnostic Red-Flag Matrix
 
 | Symptom / Terminal Output | Root Cause Diagnosis | Corrective Action |
 | :--- | :--- | :--- |
@@ -381,3 +406,6 @@ No. `serena-agent` metadata across PyPI (`2.1.0`) and upstream `main` specifies 
 
 ### Does this issue also affect `pipx` or other Python virtual environments?
 Yes. Any virtual environment created with `uv tool`, `pipx`, or `python -m venv` (without `--copies`) whose `bin/python` symlink resolves to `/usr/bin/python3` will suffer the exact same `site-packages` path mismatch whenever an OS upgrade increments the system Python minor version.
+
+### Should I use `sudo dnf install python3.14` or `uv python install 3.14`?
+For immediate post-upgrade recovery on a machine still using Fedora RPM `uv`'s default `/etc/uv/uv.toml`, `sudo dnf install python3.14` works reliably by restoring `/usr/bin/python3.14`. For long-term resilience across future Fedora releases, however, **`uv python install 3.14` paired with `python-preference = "only-managed"` in `~/.config/uv/uv.toml` is superior**, because the interpreter lives inside `~/.local/share/uv/python/` and is completely decoupled from DNF package upgrades or removals.

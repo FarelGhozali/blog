@@ -3,6 +3,7 @@ title: "Memperbaiki Serena MCP Rusak Setelah Upgrade Fedora 44 ke 45 (Python 3.1
 seoTitle: "Perbaiki Serena MCP Pasca Upgrade Fedora 44→45"
 description: "Post-mortem teknis kerusakan Serena MCP setelah upgrade Fedora 44 ke 45: analisis PEP 405 pyvenv.cfg, mismatch site-packages Python 3.14 vs 3.15, dan solusi pin uv."
 pubDate: 2026-12-13
+updatedDate: 2026-12-19
 lang: "id"
 tags: ["mcp", "serena", "fedora", "linux", "python", "uv", "pipx", "debugging"]
 draft: false
@@ -320,13 +321,37 @@ Apabila nilai `cfg` (`version_info` di `pyvenv.cfg`) tidak cocok dengan `actual`
 
 ### 2. Lima Prinsip Arsitektural Mencegah Snowflake System
 
-1. **Gunakan Build Python Terkelola `uv` Bila Tersedia:** Jika arsitektur dan *libc* mesin didukung oleh `python-build-standalone` milik Astral (`uv python install 3.14`), `uv` akan menyimpan interpreter mandiri di `~/.local/share/uv/python/` yang sepenuhnya terisolasi dari siklus pembaruan `dnf` Fedora. Pada saat insiden ini, build mandiri `3.14` belum digunakan sehingga dipakai paket DNF `python3.14`; mengaitkan ke `/usr/bin/python3.14` (bukan `/usr/bin/python3`) tetap jauh lebih aman daripada bergantung pada *symlink* generik sistem.
+1. **Gunakan Build Python Terkelola `uv` dan Override `/etc/uv/uv.toml` Fedora:** Paket RPM `uv` bawaan Fedora (`sudo dnf install uv`) menyertakan `/etc/uv/uv.toml` dengan `python-preference = "system"` dan `python-downloads = "manual"`. Konfigurasi itulah yang membuat `uv` menautkan *venv* ke `/usr/bin/python3` dan menolak mengunduh build `python-build-standalone` secara otomatis. Untuk memutus ketergantungan dari siklus DNF secara permanen, buat *override* level pengguna di `~/.config/uv/uv.toml`:
+
+   ```toml
+   python-preference = "only-managed"
+   python-downloads = "automatic"
+   ```
+
+   Setelah itu, migrasikan *venv* Serena dari `/usr/bin/python3.14` ke interpreter mandiri di `~/.local/share/uv/python/`:
+
+   ```bash
+   uv python install 3.14
+   uv tool install --force --python 3.14 --managed-python \
+     "git+https://github.com/oraios/serena@ea2578fd3a9e4c6e4ecd6ecabca5b303a5621950"
+   ```
+
+   Pastikan `readlink -f ~/.local/share/uv/tools/serena-agent/bin/python` mengarah ke `~/.local/share/uv/python/cpython-3.14.../bin/python3.14`. Dengan begitu, paket paralel `python3.14` dari DNF tidak lagi dibutuhkan dan upgrade Fedora 45 → 46 tidak akan memengaruhi Serena.
 2. **Jangan Pernah Mengandalkan "Latest Python" untuk Tool Produksi:** Setiap perkakas yang memiliki batas atas `Requires-Python` wajib dipin ke versi *minor* yang didukung secara eksplisit saat instalasi.
 3. **Dokumentasikan Inventaris Tool & Commit Hash:** Simpan daftar *tool*, URL repositori, *commit hash* persis (`ea2578fd...`), serta versi Python *pin*-nya di dalam repositori konfigurasi/dotfiles. Setup yang terdokumentasi dan dapat direproduksi dari nol tidak akan berubah menjadi *snowflake system*.
 4. **Bedakan Kegagalan `PATH` dari Kegagalan `sys.path`:** Saat menghadapi galat eksekusi perintah, pisahkan diagnosa antara resolusi lokasi biner (`command not found`) dan resolusi modul interpreter (`ModuleNotFoundError`).
 5. **Pertimbangkan Isolasi Kontainer untuk Layanan Jangka Panjang:** Untuk server MCP yang dijalankan secara rutin di *workstation* maupun *home server*, membungkus Serena di dalam kontainer Podman/Docker berbasis *image* `python:3.14-slim` memutus total ketergantungan terhadap perubahan paket Python di sistem operasi *host*.
 
-### 3. Matriks Tanda Bahaya (*Red Flags*) Diagnostik
+### 3. Mengapa Dua Mesin Fedora 44 → 45 Bisa Berperilaku Berbeda?
+
+Menariknya, insiden ini tidak selalu terjadi secara seragam pada dua mesin Fedora yang sama-sama di-upgrade dari 44 ke 45. Perbedaan perilaku tersebut ditentukan oleh **sumber biner `uv`** dan **keberadaan cache interpreter terkelola lokal**:
+
+1. **Pada `uv` versi *standalone* (`curl -LsSf https://astral.sh/uv/install.sh | sh`):** Nilai defaultnya adalah `python-preference = "managed"` (tanpa `/etc/uv/uv.toml`). Saat `uv tool install` dijalankan tanpa flag `--python`, `uv` memprioritaskan interpreter terkelola yang **sudah ada di `~/.local/share/uv/python/`** jika cocok dengan `Requires-Python`. Bila sebelumnya mesin tersebut pernah memasang *tool* lain yang mengunduh Python terkelola (misalnya Python 3.12 untuk *tool* lain), Serena otomatis ikut menaut ke `~/.local/share/uv/python/cpython-3.12...` dan **tetap aman saat upgrade Fedora 44 → 45**.
+2. **Pada mesin tanpa cache Python terkelola atau memakai `uv` RPM Fedora:** Jika `~/.local/share/uv/python/` masih kosong (atau `/etc/uv/uv.toml` memaksa `python-preference = "system"`), `uv` jatuh ke `/usr/bin/python3` milik Fedora 44 (`3.14`), sehingga langsung mengalami `ModuleNotFoundError` begitu Fedora 45 menggeser `/usr/bin/python3` ke `3.15`.
+
+Mengandalkan perilaku *fallback* bawaan tersebut menimbulkan *config drift* antar mesin. Menetapkan `python-preference = "only-managed"` di `~/.config/uv/uv.toml` memastikan seluruh *workstation* (laptop maupun desktop) memiliki perilaku deterministik yang identik.
+
+### 4. Matriks Tanda Bahaya (*Red Flags*) Diagnostik
 
 | Gejala / Output Terminal | Diagnosis Akar Masalah | Tindakan Korektif |
 | :--- | :--- | :--- |
@@ -384,3 +409,6 @@ Tidak. Metadata paket `serena-agent` (baik di PyPI `2.1.0` maupun cabang `main` 
 
 ### Apakah masalah ini juga memengaruhi `pipx` atau *virtual environment* Python lainnya?
 Ya. Setiap *virtual environment* yang dibuat menggunakan `uv tool`, `pipx`, maupun `python -m venv` tanpa flag `--copies` yang tertaut ke `/usr/bin/python3` akan mengalami pemutusan *site-packages* yang identik setiap kali pembaruan distribusi menaikkan versi *minor* Python sistem.
+
+### Lebih baik memakai `sudo dnf install python3.14` atau `uv python install 3.14`?
+Untuk pemulihan cepat pasca-upgrade saat `uv` RPM Fedora masih menggunakan kebijakan default `/etc/uv/uv.toml`, `sudo dnf install python3.14` efektif karena langsung menyediakan `/usr/bin/python3.14`. Namun untuk jangka panjang lintas rilis Fedora, **`uv python install 3.14` dengan `python-preference = "only-managed"` di `~/.config/uv/uv.toml` lebih unggul** karena interpreter terisolasi di `~/.local/share/uv/python/` dan tidak lagi terpengaruh penghapusan atau pembaruan paket Python oleh DNF.
