@@ -31,7 +31,17 @@ const allPosts = getLocalizedPosts(rawPosts, lang);
 const getReadingTime = (body?: string) =>
   Math.max(1, Math.ceil((body ?? '').split(/\s+/).filter(Boolean).length / 200));
 
-const allTags = Array.from(new Set(allPosts.flatMap((p) => p.entry.data.tags || []))).sort();
+const tagCountMap = new Map<string, number>();
+for (const post of allPosts) {
+  for (const tag of post.entry.data.tags || []) {
+    tagCountMap.set(tag, (tagCountMap.get(tag) ?? 0) + 1);
+  }
+}
+const allTags = [...tagCountMap.entries()].sort(
+  (a, b) => b[1] - a[1] || a[0].localeCompare(b[0])
+);
+const topFilterTags = allTags.slice(0, 8);
+const seriesPostCount = allPosts.filter((p) => Boolean(p.entry.data.series?.trim())).length;
 const showTags = siteConfig.features?.tags !== false;
 ---
 
@@ -42,12 +52,33 @@ const showTags = siteConfig.features?.tags !== false;
       <h1 class="page-heading">{t.blogPageTitle}</h1>
       <p class="page-desc">{t.blogPageDesc}</p>
 
-      {showTags && allTags.length > 0 && (
-        <div class="tags-filter">
+      {showTags && topFilterTags.length > 0 && (
+        <div class="tags-filter" role="group" aria-label={t.topicsLabel}>
           <span class="note tags-label">{t.topicsLabel}</span>
-          {allTags.map((tag) => (
-            <a href={localizedPath(lang, `/tags/${tag}`)} class="tag-pill">#{tag}</a>
+          <button
+            type="button"
+            class="tag-pill is-active"
+            data-tag-filter=""
+            aria-pressed="true"
+          >
+            {t.filterAllPosts}
+          </button>
+          {topFilterTags.map(([tag, count]) => (
+            <button
+              type="button"
+              class="tag-pill"
+              data-tag-filter={tag.toLowerCase()}
+              aria-pressed="false"
+            >
+              <span>#{tag}</span>
+              <span class="tag-count">{count}</span>
+            </button>
           ))}
+          {allTags.length > topFilterTags.length && (
+            <a href={localizedPath(lang, '/tags')} class="note link tags-more">
+              {t.allTags} ({allTags.length}) →
+            </a>
+          )}
         </div>
       )}
     </header>
@@ -59,6 +90,27 @@ const showTags = siteConfig.features?.tags !== false;
           <span class="note filter-count" id="filter-count" aria-live="polite" aria-atomic="true">
             {allPosts.length} / {allPosts.length}
           </span>
+          {seriesPostCount > 0 && (
+            <div class="mode-toggle" role="group" aria-label={t.seriesLabel}>
+              <button
+                type="button"
+                class="mode-btn is-active"
+                data-mode-filter="all"
+                aria-pressed="true"
+              >
+                {t.filterAllPosts}
+              </button>
+              <button
+                type="button"
+                class="mode-btn"
+                data-mode-filter="series"
+                aria-pressed="false"
+              >
+                <span>{t.filterSeriesOnly}</span>
+                <span class="mode-count">{seriesPostCount}</span>
+              </button>
+            </div>
+          )}
         </div>
 
         <div class="search-wrap">
@@ -86,6 +138,8 @@ const showTags = siteConfig.features?.tags !== false;
             data-title={item.entry.data.title.toLowerCase()}
             data-description={item.entry.data.description.toLowerCase()}
             data-tags={item.entry.data.tags.join(' ').toLowerCase()}
+            data-tag-list={item.entry.data.tags.map((tag) => tag.toLowerCase()).join('|')}
+            data-series={item.entry.data.series ? item.entry.data.series.trim().toLowerCase() : ''}
           >
             <ArticleCard
               title={item.entry.data.title}
@@ -119,8 +173,15 @@ const showTags = siteConfig.features?.tags !== false;
 </BaseLayout>
 
 <script>
+  let blogFilterController: AbortController | null = null;
+
   function setupArticlePagination() {
+    blogFilterController?.abort();
+    blogFilterController = null;
+
     const searchInput = document.getElementById('search-input') as HTMLInputElement | null;
+    const tagButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-tag-filter]'));
+    const modeButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-mode-filter]'));
     const articleWrappers = Array.from(document.querySelectorAll<HTMLElement>('li.article-wrapper'));
     const noResults = document.getElementById('no-results');
     const filterCount = document.getElementById('filter-count');
@@ -132,9 +193,61 @@ const showTags = siteConfig.features?.tags !== false;
 
     if (articleWrappers.length === 0) return;
 
+    blogFilterController = new AbortController();
+    const { signal } = blogFilterController;
+
     const PAGE_SIZE = 12;
+    const urlMode = new URLSearchParams(window.location.search).get('mode');
     let currentPage = 1;
+    let activeTag = '';
+    let activeMode: 'all' | 'series' = urlMode === 'series' && modeButtons.length > 0 ? 'series' : 'all';
     let matchingItems: HTMLElement[] = [...articleWrappers];
+
+    function syncTagButtons() {
+      tagButtons.forEach((btn) => {
+        const value = btn.dataset.tagFilter || '';
+        const isSelected = value === activeTag;
+        btn.classList.toggle('is-active', isSelected);
+        btn.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+      });
+    }
+
+    function syncModeButtons() {
+      modeButtons.forEach((btn) => {
+        const value = btn.dataset.modeFilter === 'series' ? 'series' : 'all';
+        const isSelected = value === activeMode;
+        btn.classList.toggle('is-active', isSelected);
+        btn.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+      });
+    }
+
+    function applyFilters() {
+      const query = (searchInput?.value ?? '').trim().toLowerCase();
+      matchingItems = articleWrappers.filter((wrapper) => {
+        if (activeMode === 'series' && !wrapper.dataset.series) {
+          return false;
+        }
+        if (activeTag) {
+          const tagList = (wrapper.dataset.tagList || '').split('|').filter(Boolean);
+          if (!tagList.includes(activeTag)) return false;
+        }
+        if (!query) return true;
+        const slug = wrapper.dataset.slug || '';
+        const title = wrapper.dataset.title || '';
+        const desc = wrapper.dataset.description || '';
+        const tags = wrapper.dataset.tags || '';
+        const series = wrapper.dataset.series || '';
+        return (
+          title.includes(query) ||
+          desc.includes(query) ||
+          tags.includes(query) ||
+          slug.includes(query) ||
+          series.includes(query)
+        );
+      });
+      currentPage = 1;
+      renderPagination();
+    }
 
     function renderPagination() {
       if (filterCount) {
@@ -198,52 +311,67 @@ const showTags = siteConfig.features?.tags !== false;
       if (bottomNext) bottomNext.disabled = currentPage >= totalPages;
     }
 
-    function handlePrev() {
-      if (currentPage > 1) {
-        currentPage--;
-        renderPagination();
-      }
-    }
+    bottomPrev?.addEventListener(
+      'click',
+      () => {
+        if (currentPage > 1) {
+          currentPage--;
+          renderPagination();
+        }
+      },
+      { signal }
+    );
 
-    function handleNext() {
-      const totalPages = Math.ceil(matchingItems.length / PAGE_SIZE);
-      if (currentPage < totalPages) {
-        currentPage++;
-        renderPagination();
-      }
-    }
+    bottomNext?.addEventListener(
+      'click',
+      () => {
+        const totalPages = Math.ceil(matchingItems.length / PAGE_SIZE);
+        if (currentPage < totalPages) {
+          currentPage++;
+          renderPagination();
+        }
+      },
+      { signal }
+    );
 
-    if (bottomPrev && bottomPrev.dataset.bound !== '1') {
-      bottomPrev.dataset.bound = '1';
-      bottomPrev.addEventListener('click', handlePrev);
-    }
+    searchInput?.addEventListener('input', applyFilters, { signal });
 
-    if (bottomNext && bottomNext.dataset.bound !== '1') {
-      bottomNext.dataset.bound = '1';
-      bottomNext.addEventListener('click', handleNext);
-    }
+    tagButtons.forEach((btn) => {
+      btn.addEventListener(
+        'click',
+        () => {
+          const clickedTag = btn.dataset.tagFilter || '';
+          activeTag = clickedTag && activeTag === clickedTag ? '' : clickedTag;
+          syncTagButtons();
+          applyFilters();
+        },
+        { signal }
+      );
+    });
 
-    if (searchInput && searchInput.dataset.bound !== '1') {
-      searchInput.dataset.bound = '1';
-      searchInput.addEventListener('input', (e) => {
-        const query = (e.target as HTMLInputElement).value.trim().toLowerCase();
-        matchingItems = articleWrappers.filter((wrapper) => {
-          const slug = wrapper.dataset.slug || '';
-          const title = wrapper.dataset.title || '';
-          const desc = wrapper.dataset.description || '';
-          const tags = wrapper.dataset.tags || '';
-          return !query || title.includes(query) || desc.includes(query) || tags.includes(query) || slug.includes(query);
-        });
-        currentPage = 1;
-        renderPagination();
-      });
-    }
+    modeButtons.forEach((btn) => {
+      btn.addEventListener(
+        'click',
+        () => {
+          activeMode = btn.dataset.modeFilter === 'series' ? 'series' : 'all';
+          syncModeButtons();
+          applyFilters();
+        },
+        { signal }
+      );
+    });
 
-    renderPagination();
+    syncTagButtons();
+    syncModeButtons();
+    applyFilters();
   }
 
   setupArticlePagination();
   document.addEventListener('astro:after-swap', setupArticlePagination);
+  document.addEventListener('astro:before-swap', () => {
+    blogFilterController?.abort();
+    blogFilterController = null;
+  });
 </script>
 
 <style>
@@ -279,6 +407,16 @@ const showTags = siteConfig.features?.tags !== false;
     margin-right: 0.2rem;
   }
 
+  .tag-count {
+    opacity: 0.7;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tags-more {
+    margin-left: 0.35rem;
+    white-space: nowrap;
+  }
+
   .blog-section-head {
     align-items: center;
     flex-wrap: wrap;
@@ -289,8 +427,48 @@ const showTags = siteConfig.features?.tags !== false;
 
   .blog-section-title {
     display: inline-flex;
-    align-items: baseline;
-    gap: 0.65rem;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.65rem 0.85rem;
+  }
+
+  .mode-toggle {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.14rem;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    background-color: var(--bg-surface);
+  }
+
+  .mode-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.22rem 0.65rem;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    transition: background-color var(--dur-1) var(--ease-out), color var(--dur-1) var(--ease-out);
+  }
+
+  .mode-btn:hover {
+    color: var(--ink);
+  }
+
+  .mode-btn.is-active {
+    background-color: var(--ink);
+    color: var(--bg);
+  }
+
+  .mode-count {
+    opacity: 0.75;
+    font-variant-numeric: tabular-nums;
   }
 
   .filter-count {
