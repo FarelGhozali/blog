@@ -27,6 +27,7 @@ const rssLangHref = withBase(`/${lang}/rss.xml`);
 const rssRootHref = withBase('/rss.xml');
 const llmsHref = withBase('/llms.txt');
 const llmsFullHref = withBase('/llms-full.txt');
+const siteDomain = siteConfig.siteUrl.replace(/^https?:\/\//, '').replace(/\/$/, '');
 ---
 
 <footer class="site-footer">
@@ -82,20 +83,33 @@ const llmsFullHref = withBase('/llms-full.txt');
       <span class="footer-mark" aria-hidden="true">{siteConfig.title}<span class="footer-mark__dot">.</span></span>
 
       <!-- Contour Title Block Metadata -->
-      <dl class="title-block">
-        <div class="title-block__cell">
-          <dt class="note">{isId ? 'ARTIKEL' : 'NOTES'}</dt>
-          <dd class="title-block__val">{String(postCount).padStart(2, '0')}</dd>
-        </div>
-        <div class="title-block__cell">
-          <dt class="note">{isId ? 'BAHASA' : 'LANG'}</dt>
-          <dd class="title-block__val">{lang.toUpperCase()}</dd>
-        </div>
-        <div class="title-block__cell">
-          <dt class="note">SPEC</dt>
-          <dd class="title-block__val">SSG</dd>
-        </div>
-      </dl>
+      <div class="title-block">
+        <dl class="title-block__cells">
+          <div class="title-block__cell">
+            <dt class="note">{isId ? 'ARTIKEL' : 'NOTES'}</dt>
+            <dd class="title-block__val">{String(postCount).padStart(2, '0')}</dd>
+          </div>
+          <div class="title-block__cell">
+            <dt class="note">{isId ? 'BAHASA' : 'LANG'}</dt>
+            <dd class="title-block__val">{lang.toUpperCase()}</dd>
+          </div>
+          <div class="title-block__cell">
+            <dt class="note">SPEC</dt>
+            <dd class="title-block__val">SSG</dd>
+          </div>
+        </dl>
+        <p class="title-block__cap note">
+          <span>{siteDomain}</span>
+          <a
+            class="link title-block__link"
+            href={siteConfig.portfolioUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Portfolio ↗
+          </a>
+        </p>
+      </div>
     </div>
 
     <div class="footer-bottom note">
@@ -201,12 +215,37 @@ const llmsFullHref = withBase('/llms-full.txt');
 
   .title-block {
     position: relative;
-    display: grid;
-    grid-template-columns: repeat(3, auto);
+    width: max-content;
     max-width: 100%;
-    margin: 0;
     border: 1px solid var(--line-strong);
     background: var(--bg-surface);
+    transition: border-color var(--dur-1) var(--ease-out);
+  }
+
+  .title-block:hover {
+    border-color: var(--ink);
+  }
+
+  .title-block__cells {
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+    margin: 0;
+  }
+
+  .title-block__cap {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1.5rem;
+    margin: 0;
+    padding: 0.45rem 0.9rem;
+    border-top: 1px solid var(--line-strong);
+    color: var(--muted);
+  }
+
+  .title-block__link {
+    color: var(--accent-text);
+    white-space: nowrap;
   }
 
   .title-block::before,
@@ -333,6 +372,12 @@ const llmsFullHref = withBase('/llms-full.txt');
 
     .title-block__val {
       font-size: 1.05rem;
+    }
+
+    .title-block__cap {
+      padding: 0.4rem 0.65rem;
+      gap: 0.75rem;
+      flex-wrap: wrap;
     }
   }
 </style>

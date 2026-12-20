@@ -62,7 +62,7 @@ const rssHref = withBase(`/${lang}/rss.xml`);
         <path class="monogram__g" d="M56 9V3H34v34h22V20H45" />
         <circle class="monogram__dot" cx="64" cy="36" r="2.6" />
       </svg>
-      <span class="brand__name">{siteConfig.title}</span>
+      <span class="brand__name note note--ink">{siteConfig.title}</span>
     </a>
 
     <!-- Primary Numbered Nav -->
@@ -368,8 +368,7 @@ const rssHref = withBase(`/${lang}/rss.xml`);
   }
 
   .brand__name {
-    font-size: 0.96rem;
-    color: var(--ink);
+    font-weight: 500;
     overflow: hidden;
     text-overflow: ellipsis;
   }
