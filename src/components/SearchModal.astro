@@ -294,8 +294,8 @@ const showAccentAction = siteConfig.features?.accentSwitcher !== false;
       return;
     }
     if (action === 'grid') {
-      root.dataset.grid = root.dataset.grid === 'on' ? 'off' : 'on';
       closeSearchModal();
+      document.dispatchEvent(new CustomEvent('contour:grid-toggle'));
     }
   }
 
