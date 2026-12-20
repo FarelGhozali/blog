@@ -1,16 +1,99 @@
 ---
-// Lazy-loaded client-side Mermaid renderer synced with Contour Light/Dark & Accent tokens
+// Lazy-loaded client-side Mermaid renderer synced with Contour Light/Dark & Accent tokens,
+// enhanced with a hairline toolbar and interactive Zoom/Pan native <dialog> lightbox.
 ---
 
+<dialog
+  id="mermaid-lightbox"
+  class="mermaid-lightbox"
+  closedby="any"
+  data-lenis-prevent
+  aria-label="Diagram viewer"
+>
+  <div class="mermaid-lightbox__shell">
+    <div class="mermaid-lightbox__bar">
+      <div class="mermaid-lightbox__title-group">
+        <span class="note note--accent" id="mermaid-lightbox-type">DIAGRAM</span>
+        <span class="note mermaid-lightbox__hint" id="mermaid-lightbox-hint">Drag to pan · Scroll to zoom</span>
+      </div>
+
+      <div class="mermaid-lightbox__controls">
+        <button
+          type="button"
+          id="mermaid-zoom-out"
+          class="mermaid-ctrl-btn"
+          aria-label="Zoom out diagram"
+          title="Zoom out (−)"
+        >
+          −
+        </button>
+        <button
+          type="button"
+          id="mermaid-zoom-reset"
+          class="mermaid-ctrl-btn mermaid-ctrl-btn--pct"
+          aria-label="Reset diagram zoom to 100%"
+          title="Reset zoom (0)"
+        >
+          100%
+        </button>
+        <button
+          type="button"
+          id="mermaid-zoom-in"
+          class="mermaid-ctrl-btn"
+          aria-label="Zoom in diagram"
+          title="Zoom in (+)"
+        >
+          +
+        </button>
+        <button
+          type="button"
+          id="mermaid-lightbox-close"
+          class="mermaid-ctrl-btn mermaid-ctrl-btn--close"
+          aria-label="Close diagram viewer"
+          title="Close (Esc)"
+        >
+          ESC
+        </button>
+      </div>
+    </div>
+
+    <div class="mermaid-lightbox__stage" id="mermaid-lightbox-stage" tabindex="0">
+      <div class="mermaid-lightbox__canvas" id="mermaid-lightbox-canvas"></div>
+    </div>
+  </div>
+</dialog>
+
 <script>
+  const EXPAND_ICON = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>`;
+
   let renderSeq = 0;
   let mermaidModulePromise: Promise<typeof import('mermaid')> | null = null;
+  let mermaidUiController: AbortController | null = null;
+  let activeLightboxSourceEl: HTMLElement | null = null;
 
   function loadMermaid() {
     if (!mermaidModulePromise) {
       mermaidModulePromise = import('mermaid');
     }
     return mermaidModulePromise;
+  }
+
+  function detectDiagramType(source: string): string {
+    const firstLine = source
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .find((l) => l.length > 0 && !l.startsWith('%%')) || '';
+    const token = firstLine.split(/[\s{(:]/)[0]?.toLowerCase() || '';
+    if (token === 'flowchart' || token === 'graph') return 'FLOWCHART';
+    if (token === 'sequencediagram') return 'SEQUENCE';
+    if (token === 'classdiagram') return 'CLASS DIAGRAM';
+    if (token === 'statediagram' || token === 'statediagram-v2') return 'STATE DIAGRAM';
+    if (token === 'erdiagram') return 'ER DIAGRAM';
+    if (token === 'gantt') return 'GANTT';
+    if (token === 'architecture-beta') return 'ARCHITECTURE';
+    if (token === 'mindmap') return 'MINDMAP';
+    if (token === 'timeline') return 'TIMELINE';
+    return 'DIAGRAM';
   }
 
   function getContourMermaidConfig() {
@@ -54,6 +137,24 @@
     };
   }
 
+  function syncLightboxSvgFromSource(sourceEl: HTMLElement) {
+    const canvas = document.getElementById('mermaid-lightbox-canvas');
+    const svg = sourceEl.querySelector('svg');
+    if (!canvas || !svg) return;
+    const clone = svg.cloneNode(true) as SVGSVGElement;
+    clone.removeAttribute('style');
+    const viewBox = clone.getAttribute('viewBox');
+    if (viewBox) {
+      const parts = viewBox.trim().split(/[\s,]+/).map(Number);
+      if (parts.length === 4 && Number.isFinite(parts[2]) && parts[2] > 0) {
+        clone.setAttribute('width', String(Math.round(parts[2])));
+        clone.setAttribute('height', String(Math.round(parts[3])));
+      }
+    }
+    canvas.innerHTML = '';
+    canvas.appendChild(clone);
+  }
+
   async function renderDiagram(el: HTMLElement) {
     const source = el.getAttribute('data-mermaid-source') || el.textContent?.trim() || '';
     if (!source) return;
@@ -69,19 +170,231 @@
       const { svg } = await mermaid.render(`contour-mermaid-${renderSeq}`, source);
       el.innerHTML = svg;
       el.setAttribute('data-rendered', 'true');
+
+      const wrapper = el.closest('.mermaid-wrapper');
+      const expandBtn = wrapper?.querySelector<HTMLButtonElement>('.mermaid-expand-btn');
+      if (expandBtn) expandBtn.disabled = false;
+
+      if (activeLightboxSourceEl === el) {
+        const dialog = document.getElementById('mermaid-lightbox') as HTMLDialogElement | null;
+        if (dialog?.open) {
+          syncLightboxSvgFromSource(el);
+        }
+      }
     } catch (err) {
       console.error('[Contour Mermaid] Failed to render diagram:', err);
     }
   }
 
+  function setupMermaidLightbox(signal: AbortSignal) {
+    const dialog = document.getElementById('mermaid-lightbox') as HTMLDialogElement | null;
+    const stage = document.getElementById('mermaid-lightbox-stage');
+    const canvas = document.getElementById('mermaid-lightbox-canvas');
+    const typeLabel = document.getElementById('mermaid-lightbox-type');
+    const hintLabel = document.getElementById('mermaid-lightbox-hint');
+    const zoomInBtn = document.getElementById('mermaid-zoom-in');
+    const zoomOutBtn = document.getElementById('mermaid-zoom-out');
+    const zoomResetBtn = document.getElementById('mermaid-zoom-reset');
+    const closeBtn = document.getElementById('mermaid-lightbox-close');
+
+    if (!dialog || !stage || !canvas) return null;
+
+    const isId = document.documentElement.lang?.toLowerCase().startsWith('id');
+    dialog.setAttribute('aria-label', isId ? 'Penampil diagram penuh' : 'Diagram viewer');
+    if (hintLabel) {
+      hintLabel.textContent = isId ? 'Seret untuk geser · Gulir untuk zoom' : 'Drag to pan · Scroll to zoom';
+    }
+
+    let scale = 1;
+    let tx = 0;
+    let ty = 0;
+    let isDragging = false;
+    let startX = 0;
+    let startY = 0;
+
+    const MIN_SCALE = 0.5;
+    const MAX_SCALE = 3.5;
+
+    const applyTransform = () => {
+      canvas.style.transform = `translate3d(${tx}px, ${ty}px, 0) scale(${scale})`;
+      if (zoomResetBtn) {
+        zoomResetBtn.textContent = `${Math.round(scale * 100)}%`;
+      }
+    };
+
+    const setScale = (next: number) => {
+      scale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, Number(next.toFixed(2))));
+      applyTransform();
+    };
+
+    const resetView = () => {
+      scale = 1;
+      tx = 0;
+      ty = 0;
+      applyTransform();
+    };
+
+    zoomInBtn?.addEventListener('click', () => setScale(scale + 0.25), { signal });
+    zoomOutBtn?.addEventListener('click', () => setScale(scale - 0.25), { signal });
+    zoomResetBtn?.addEventListener('click', resetView, { signal });
+    closeBtn?.addEventListener('click', () => dialog.close(), { signal });
+
+    stage.addEventListener(
+      'wheel',
+      (e) => {
+        e.preventDefault();
+        const delta = e.deltaY < 0 ? 0.15 : -0.15;
+        setScale(scale + delta);
+      },
+      { passive: false, signal }
+    );
+
+    stage.addEventListener(
+      'pointerdown',
+      (e) => {
+        if (e.button !== 0) return;
+        isDragging = true;
+        startX = e.clientX - tx;
+        startY = e.clientY - ty;
+        stage.classList.add('is-dragging');
+        stage.setPointerCapture(e.pointerId);
+      },
+      { signal }
+    );
+
+    stage.addEventListener(
+      'pointermove',
+      (e) => {
+        if (!isDragging) return;
+        tx = e.clientX - startX;
+        ty = e.clientY - startY;
+        applyTransform();
+      },
+      { signal }
+    );
+
+    const endDrag = () => {
+      isDragging = false;
+      stage.classList.remove('is-dragging');
+    };
+
+    stage.addEventListener('pointerup', endDrag, { signal });
+    stage.addEventListener('pointercancel', endDrag, { signal });
+
+    dialog.addEventListener(
+      'keydown',
+      (e) => {
+        if (e.key === '+' || e.key === '=') {
+          e.preventDefault();
+          setScale(scale + 0.25);
+        } else if (e.key === '-' || e.key === '_') {
+          e.preventDefault();
+          setScale(scale - 0.25);
+        } else if (e.key === '0') {
+          e.preventDefault();
+          resetView();
+        }
+      },
+      { signal }
+    );
+
+    dialog.addEventListener(
+      'close',
+      () => {
+        activeLightboxSourceEl = null;
+        canvas.innerHTML = '';
+        resetView();
+      },
+      { signal }
+    );
+
+    if (!('closedBy' in HTMLDialogElement.prototype)) {
+      let startedOutside = false;
+      dialog.addEventListener(
+        'pointerdown',
+        (e) => {
+          startedOutside = e.target === dialog;
+        },
+        { signal }
+      );
+      dialog.addEventListener(
+        'pointerup',
+        (e) => {
+          if (startedOutside && e.target === dialog) {
+            dialog.close();
+          }
+          startedOutside = false;
+        },
+        { signal }
+      );
+    }
+
+    return async (sourceEl: HTMLElement, diagramType: string) => {
+      if (sourceEl.getAttribute('data-rendered') !== 'true') {
+        await renderDiagram(sourceEl);
+      }
+      if (!sourceEl.querySelector('svg')) return;
+      activeLightboxSourceEl = sourceEl;
+      if (typeLabel) typeLabel.textContent = diagramType;
+      syncLightboxSvgFromSource(sourceEl);
+      resetView();
+      if (!dialog.open) {
+        dialog.showModal();
+      }
+      stage.focus({ preventScroll: true });
+    };
+  }
+
   function setupMermaid() {
+    mermaidUiController?.abort();
+    mermaidUiController = new AbortController();
+    const { signal } = mermaidUiController;
+
     const nodes = Array.from(document.querySelectorAll<HTMLElement>('.mermaid'));
     if (nodes.length === 0) return;
 
-    // Preserve raw source early before lazy rendering
+    const isId = document.documentElement.lang?.toLowerCase().startsWith('id');
+    const expandLabel = isId ? 'Perbesar' : 'Expand';
+    const expandAria = isId ? 'Perbesar diagram untuk zoom dan geser' : 'Expand diagram for zoom and pan';
+
+    const openLightbox = setupMermaidLightbox(signal);
+
+    // Preserve raw source & attach hairline toolbar
     nodes.forEach((el) => {
+      const source = el.getAttribute('data-mermaid-source') || el.textContent?.trim() || '';
       if (!el.getAttribute('data-mermaid-source')) {
-        el.setAttribute('data-mermaid-source', el.textContent?.trim() || '');
+        el.setAttribute('data-mermaid-source', source);
+      }
+
+      const diagramType = detectDiagramType(source);
+      const wrapper = el.closest<HTMLElement>('.mermaid-wrapper');
+      if (wrapper && !wrapper.querySelector('.mermaid-toolbar')) {
+        const toolbar = document.createElement('div');
+        toolbar.className = 'mermaid-toolbar';
+
+        const badge = document.createElement('span');
+        badge.className = 'mermaid-type-badge';
+        badge.textContent = diagramType;
+
+        const expandBtn = document.createElement('button');
+        expandBtn.type = 'button';
+        expandBtn.className = 'mermaid-expand-btn';
+        expandBtn.setAttribute('aria-label', expandAria);
+        expandBtn.title = expandAria;
+        expandBtn.disabled = el.getAttribute('data-rendered') !== 'true';
+        expandBtn.innerHTML = `${EXPAND_ICON}<span>${expandLabel}</span>`;
+
+        expandBtn.addEventListener(
+          'click',
+          () => {
+            void openLightbox?.(el, diagramType);
+          },
+          { signal }
+        );
+
+        toolbar.appendChild(badge);
+        toolbar.appendChild(expandBtn);
+        wrapper.insertBefore(toolbar, el);
       }
     });
 
@@ -98,6 +411,7 @@
         { rootMargin: '320px 0px' }
       );
       nodes.forEach((el) => io.observe(el));
+      signal.addEventListener('abort', () => io.disconnect(), { once: true });
     } else {
       nodes.forEach((el) => void renderDiagram(el));
     }
@@ -124,6 +438,13 @@
 
   setupMermaid();
   document.addEventListener('astro:after-swap', setupMermaid);
+  document.addEventListener('astro:before-swap', () => {
+    const dialog = document.getElementById('mermaid-lightbox') as HTMLDialogElement | null;
+    if (dialog?.open) dialog.close();
+    mermaidUiController?.abort();
+    mermaidUiController = null;
+    activeLightboxSourceEl = null;
+  });
 </script>
 
 <style is:global>
@@ -132,19 +453,70 @@
     max-width: 100%;
     min-width: 0;
     margin: 1.75rem 0;
-    padding: 1.25rem;
+    padding: 0;
     background-color: var(--bg-surface);
     border: 1px solid var(--line);
     border-radius: 0;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    text-align: center;
+    overflow: hidden;
+  }
+
+  .mermaid-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.42rem 0.65rem 0.42rem 0.95rem;
+    background-color: var(--bg-raised);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .mermaid-type-badge {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+    user-select: none;
+  }
+
+  .mermaid-expand-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 26px;
+    padding: 0.2rem 0.58rem;
+    border-radius: 0;
+    border: 1px solid var(--line-strong);
+    background-color: transparent;
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    line-height: 1;
+    transition: background-color var(--dur-1) var(--ease-out), border-color var(--dur-1) var(--ease-out), color var(--dur-1) var(--ease-out);
+  }
+
+  .mermaid-expand-btn:hover:not(:disabled) {
+    background-color: var(--ink);
+    border-color: var(--ink);
+    color: var(--bg);
+  }
+
+  .mermaid-expand-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
   }
 
   .mermaid {
     display: block;
     width: 100%;
     min-width: 0;
+    padding: 1.25rem;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    text-align: center;
   }
 
   .mermaid[data-rendered="true"] svg {
@@ -179,5 +551,165 @@
     white-space: pre-wrap;
     overflow-wrap: anywhere;
     text-align: left;
+  }
+
+  /* Native Lightbox Dialog */
+  .mermaid-lightbox {
+    margin: auto;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    width: min(1240px, calc(100vw - 2rem));
+    height: min(86dvh, 880px);
+    max-width: none;
+    max-height: none;
+    color: var(--ink);
+    overflow: visible;
+  }
+
+  .mermaid-lightbox[open] {
+    display: flex;
+  }
+
+  .mermaid-lightbox::backdrop {
+    background: color-mix(in oklab, var(--bg) 78%, transparent);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+
+  html:has(.mermaid-lightbox:modal) {
+    overflow: hidden;
+  }
+
+  .mermaid-lightbox__shell {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--line-strong);
+    background-color: var(--bg-surface);
+    box-shadow: 0 24px 64px -20px rgba(0, 0, 0, 0.28);
+    overflow: hidden;
+  }
+
+  .mermaid-lightbox__bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.55rem 0.9rem;
+    border-bottom: 1px solid var(--line-strong);
+    background-color: var(--bg-raised);
+    flex-shrink: 0;
+  }
+
+  .mermaid-lightbox__title-group {
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+    min-width: 0;
+  }
+
+  .mermaid-lightbox__hint {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mermaid-lightbox__controls {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    flex-shrink: 0;
+  }
+
+  .mermaid-ctrl-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2rem;
+    height: 1.85rem;
+    padding: 0 0.5rem;
+    border: 1px solid var(--line-strong);
+    border-radius: 0;
+    background-color: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    font-variant-numeric: tabular-nums;
+    transition: background-color var(--dur-1) var(--ease-out), border-color var(--dur-1) var(--ease-out), color var(--dur-1) var(--ease-out);
+  }
+
+  .mermaid-ctrl-btn:hover {
+    background-color: var(--ink);
+    border-color: var(--ink);
+    color: var(--bg);
+  }
+
+  .mermaid-ctrl-btn--pct {
+    min-width: 3.4rem;
+  }
+
+  .mermaid-ctrl-btn--close {
+    margin-left: 0.35rem;
+    font-size: 0.68rem;
+  }
+
+  .mermaid-lightbox__stage {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    padding: 1.5rem;
+    cursor: grab;
+    touch-action: none;
+    background-image:
+      linear-gradient(var(--line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    background-size: 28px 28px;
+    background-position: center center;
+  }
+
+  .mermaid-lightbox__stage.is-dragging {
+    cursor: grabbing;
+  }
+
+  .mermaid-lightbox__stage:focus {
+    outline: none;
+  }
+
+  .mermaid-lightbox__canvas {
+    transform-origin: center center;
+    will-change: transform;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    max-width: 100%;
+    max-height: 100%;
+  }
+
+  .mermaid-lightbox__canvas svg {
+    display: block;
+    max-width: 92vw;
+    max-height: 74dvh;
+    width: auto;
+    height: auto;
+    background: var(--bg-surface);
+    padding: 1rem;
+    border: 1px solid var(--line);
+  }
+
+  @media (max-width: 640px) {
+    .mermaid-lightbox {
+      width: calc(100vw - 1rem);
+      height: calc(100dvh - 2rem);
+    }
+
+    .mermaid-lightbox__hint {
+      display: none;
+    }
   }
 </style>
