@@ -220,9 +220,19 @@ const rssHref = withBase(`/${lang}/rss.xml`);
     if (bg) meta.setAttribute('content', bg);
   }
 
+  function syncSearchShortcutLabel() {
+    const label = document.querySelector<HTMLElement>('#search-trigger-btn .kbd-label');
+    if (!label) return;
+    const nav = navigator as Navigator & { userAgentData?: { platform?: string } };
+    const platform = nav.userAgentData?.platform || navigator.platform || navigator.userAgent || '';
+    const isApple = /mac|iphone|ipad|ipod/i.test(platform);
+    label.textContent = isApple ? '⌘K' : 'Ctrl K';
+  }
+
   function setupContourHeaderControls() {
     const root = document.documentElement;
     syncThemeColor();
+    syncSearchShortcutLabel();
 
     document.querySelectorAll<HTMLButtonElement>('[data-action="theme"]').forEach((btn) => {
       if (btn.dataset.bound === '1') return;
@@ -488,6 +498,7 @@ const rssHref = withBase(`/${lang}/rss.xml`);
     padding-inline: 0.65rem;
     font-size: 0.7rem;
     color: var(--ink);
+    white-space: nowrap;
   }
 
   .tool-btn--menu {

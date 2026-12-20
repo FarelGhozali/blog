@@ -73,7 +73,34 @@ const cleanText = (text: string) => text.replace(/\s*#$/, '').trim();
 
     if (targets.length === 0) return;
 
+    let currentActiveId = '';
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const keepActiveLinkVisible = (activeLink: HTMLAnchorElement) => {
+      if (tocNav.scrollHeight <= tocNav.clientHeight) return;
+      const navRect = tocNav.getBoundingClientRect();
+      const linkRect = activeLink.getBoundingClientRect();
+      const linkTop = linkRect.top - navRect.top + tocNav.scrollTop;
+      const linkBottom = linkTop + linkRect.height;
+      const pad = 24;
+      const visibleTop = tocNav.scrollTop + pad;
+      const visibleBottom = tocNav.scrollTop + tocNav.clientHeight - pad;
+
+      if (linkTop < visibleTop || linkBottom > visibleBottom) {
+        const targetScrollTop = Math.max(
+          0,
+          linkTop - tocNav.clientHeight / 2 + linkRect.height / 2
+        );
+        tocNav.scrollTo({
+          top: targetScrollTop,
+          behavior: prefersReducedMotion ? 'auto' : 'smooth',
+        });
+      }
+    };
+
     const setActive = (id: string) => {
+      if (id === currentActiveId) return;
+      currentActiveId = id;
       links.forEach((link) => {
         const active = link.dataset.tocLink === id;
         link.classList.toggle('is-active', active);
@@ -83,6 +110,10 @@ const cleanText = (text: string) => text.replace(/\s*#$/, '').trim();
           link.removeAttribute('aria-current');
         }
       });
+      const activeLink = headingMap.get(id);
+      if (activeLink) {
+        keepActiveLinkVisible(activeLink);
+      }
     };
 
     setActive(targets[0].id);
