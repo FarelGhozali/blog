@@ -92,6 +92,9 @@ const topTags = [...tagsMap.entries()].sort((a, b) => b[1] - a[1]);
                 {item.isFallback && <span> [EN]</span>}
               </span>
               <h3 class="note-card__title">{item.entry.data.title}</h3>
+              {item.entry.data.description && (
+                <p class="note-card__desc">{item.entry.data.description}</p>
+              )}
               <span class="note-card__foot">
                 <span class="note note-card__cat">{metaLabel}</span>
                 <span class="note note-card__arrow" aria-hidden="true">→</span>
@@ -127,23 +130,25 @@ const topTags = [...tagsMap.entries()].sort((a, b) => b[1] - a[1]);
 
 <style>
   .hero {
-    padding: clamp(2rem, 5vw, 4rem) 0 clamp(2.25rem, 4.5vw, 3.5rem);
-    margin-bottom: clamp(2rem, 4vw, 3rem);
+    padding: clamp(1rem, 2.4vw, 1.9rem) 0 clamp(1.35rem, 2.8vw, 2.15rem);
+    margin-bottom: clamp(1.25rem, 2.5vw, 1.9rem);
     border-bottom: 1px solid var(--line);
   }
 
   .hero__eyebrow {
-    margin: 0 0 1rem;
+    margin: 0 0 0.7rem;
   }
 
   .hero__title {
-    max-width: 18ch;
-    margin-bottom: 1.1rem;
+    font-size: clamp(1.95rem, 1.4rem + 2.4vw, 3.35rem);
+    max-width: 24ch;
+    line-height: 1.05;
+    margin-bottom: 0.9rem;
     overflow-wrap: break-word;
   }
 
   .hero__subtitle {
-    margin: 0 0 2rem;
+    margin: 0 0 1.35rem;
     max-width: 60ch;
     font-size: clamp(1rem, 0.96rem + 0.25vw, 1.16rem);
     line-height: 1.62;
@@ -157,13 +162,13 @@ const topTags = [...tagsMap.entries()].sort((a, b) => b[1] - a[1]);
   }
 
   .home-section {
-    margin-top: clamp(2.5rem, 5vw, 3.75rem);
+    margin-top: clamp(1.5rem, 3vw, 2.5rem);
   }
 
   .notes__head {
     flex-wrap: wrap;
     row-gap: 0.4rem;
-    margin-bottom: clamp(1.75rem, 3.5vw, 2.75rem);
+    margin-bottom: clamp(1.15rem, 2.2vw, 1.75rem);
   }
 
   .notes__archive {
@@ -229,7 +234,7 @@ const topTags = [...tagsMap.entries()].sort((a, b) => b[1] - a[1]);
   }
 
   .note-card__title {
-    margin: 0.75rem 0 2rem;
+    margin: 0.75rem 0 0.65rem;
     font-size: var(--step-1);
     line-height: 1.24;
     letter-spacing: -0.02em;
@@ -237,6 +242,18 @@ const topTags = [...tagsMap.entries()].sort((a, b) => b[1] - a[1]);
     color: var(--ink);
     overflow-wrap: break-word;
     transition: color var(--dur-1) var(--ease-out);
+  }
+
+  .note-card__desc {
+    margin: 0 0 1.45rem;
+    font-size: 0.88rem;
+    line-height: 1.55;
+    color: var(--muted);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
   }
 
   .note-card__foot {

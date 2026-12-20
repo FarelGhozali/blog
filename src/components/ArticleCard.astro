@@ -22,6 +22,7 @@ export interface Props {
 
 const {
   title,
+  description,
   pubDate,
   slug,
   tags = [],
@@ -50,6 +51,9 @@ const displayTags = tags.slice(0, 3).map((tag) => `#${tag}`).join(' · ');
 
   <div class="ledger-row__main">
     <h3 class="ledger-row__title">{title}</h3>
+    {description && (
+      <p class="ledger-row__desc">{description}</p>
+    )}
     {(series || isFallback) && (
       <span class="ledger-row__sub note">
         {series && <span class="note--accent">{series}</span>}
@@ -103,7 +107,7 @@ const displayTags = tags.slice(0, 3).map((tag) => `#${tag}`).join(' · ');
     grid-column: 3 / span 6;
     display: flex;
     flex-direction: column;
-    gap: 0.25rem;
+    gap: 0.3rem;
     min-width: 0;
   }
 
@@ -118,10 +122,23 @@ const displayTags = tags.slice(0, 3).map((tag) => `#${tag}`).join(' · ');
     transition: color var(--dur-1) var(--ease-out), transform var(--dur-1) var(--ease-out);
   }
 
+  .ledger-row__desc {
+    margin: 0;
+    font-size: 0.88rem;
+    line-height: 1.5;
+    color: var(--muted);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
   .ledger-row__sub {
     display: flex;
     flex-wrap: wrap;
     gap: 0.25rem 0.65rem;
+    margin-top: 0.1rem;
   }
 
   .ledger-row__tags {
