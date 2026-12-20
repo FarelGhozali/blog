@@ -247,6 +247,10 @@ export const uiStrings = {
     specUpdated: 'PEMBARUAN TERAKHIR',
     specFocus: 'FOKUS UTAMA',
     specSearchCta: 'Cari catatan & perintah',
+    tagsFilterPlaceholder: 'Filter topik atau judul...',
+    tagsBrowseTopic: 'Lihat topik',
+    tagsMoreInTopic: '+{count} lainnya',
+    tagsNoMatch: 'Tidak ada topik yang cocok dengan pencarian Anda.',
   },
   en: {
     navHome: 'Home',
@@ -343,5 +347,9 @@ export const uiStrings = {
     specUpdated: 'LAST UPDATED',
     specFocus: 'CORE FOCUS',
     specSearchCta: 'Search notes & commands',
+    tagsFilterPlaceholder: 'Filter topics or titles...',
+    tagsBrowseTopic: 'Browse topic',
+    tagsMoreInTopic: '+{count} more',
+    tagsNoMatch: 'No topics match your filter.',
   },
 } as const;

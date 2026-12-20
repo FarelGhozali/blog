@@ -4,6 +4,7 @@ import { siteConfig } from '../../../config/site';
 import { getCollection } from 'astro:content';
 import {
   LANGUAGES,
+  formatPostDate,
   getLocalizedPosts,
   localizedPath,
   uiStrings,
@@ -27,14 +28,24 @@ const t = uiStrings[lang];
 const rawPosts = await getCollection('blog', ({ data }) => !data.draft);
 const localizedPosts = getLocalizedPosts(rawPosts, lang);
 
-const tagCounts: Record<string, number> = {};
-localizedPosts.forEach((item) => {
-  item.entry.data.tags?.forEach((tag) => {
-    tagCounts[tag] = (tagCounts[tag] || 0) + 1;
-  });
-});
+const tagPostsMap = new Map<string, typeof localizedPosts>();
+for (const item of localizedPosts) {
+  for (const tag of item.entry.data.tags || []) {
+    const list = tagPostsMap.get(tag) ?? [];
+    list.push(item);
+    tagPostsMap.set(tag, list);
+  }
+}
 
-const sortedTags = Object.entries(tagCounts).sort((a, b) => b[1] - a[1]);
+const topicGroups = [...tagPostsMap.entries()]
+  .map(([tag, posts]) => ({
+    tag,
+    count: posts.length,
+    posts,
+    previewPosts: posts.slice(0, 2),
+    extraCount: Math.max(0, posts.length - 2),
+  }))
+  .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag));
 ---
 
 <BaseLayout
@@ -44,27 +55,147 @@ const sortedTags = Object.entries(tagCounts).sort((a, b) => b[1] - a[1]);
   wide={true}
 >
   <header class="tags-header">
-    <p class="note note--accent tags-eyebrow">{t.navTags} · {sortedTags.length}</p>
+    <p class="note note--accent tags-eyebrow">{t.navTags} · {topicGroups.length}</p>
     <h1 class="page-heading">{t.tagsHeaderTitle}</h1>
     <p class="tags-subtitle">{t.tagsHeaderSubtitle}</p>
   </header>
 
   <section class="tags-section">
-    <div class="section-head">
-      <h2>{t.exploreByTopics}</h2>
-      <span class="note">{sortedTags.length}</span>
+    <div class="section-head tags-section-head">
+      <div class="tags-section-title">
+        <h2>{t.exploreByTopics}</h2>
+        <span class="note tags-count" id="tags-filter-count" aria-live="polite" aria-atomic="true">
+          {topicGroups.length} / {topicGroups.length}
+        </span>
+      </div>
+
+      <div class="tags-search-wrap">
+        <div class="tags-search-box">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle>
+            <path d="m21 21-4.3-4.3"></path>
+          </svg>
+          <input
+            type="text"
+            id="tags-filter-input"
+            placeholder={t.tagsFilterPlaceholder}
+            aria-label={t.tagsFilterPlaceholder}
+            autocomplete="off"
+          />
+        </div>
+      </div>
     </div>
 
-    <div class="tags-cloud">
-      {sortedTags.map(([tag, count]) => (
-        <a href={localizedPath(lang, `/tags/${tag}`)} class="tag-pill">
-          <span>#{tag}</span>
-          <span class="tag-count">{count}</span>
-        </a>
-      ))}
+    <div class="topic-matrix" id="topic-matrix">
+      {topicGroups.map((group, idx) => {
+        const unitLabel = group.count === 1 ? t.articleSingular : t.articlePlural;
+        const searchableTitles = group.posts
+          .map((p) => p.entry.data.title.toLowerCase())
+          .join(' ');
+        return (
+          <article
+            class="topic-card"
+            data-topic-card
+            data-tag={group.tag.toLowerCase()}
+            data-titles={searchableTitles}
+          >
+            <div class="topic-card__meta">
+              <span class="note note--accent">{String(idx + 1).padStart(2, '0')}</span>
+              <span class="note topic-card__badge">
+                {group.count} {unitLabel}
+              </span>
+            </div>
+
+            <h3 class="topic-card__title">
+              <a href={localizedPath(lang, `/tags/${group.tag}`)} class="topic-card__title-link">
+                #{group.tag}
+              </a>
+            </h3>
+
+            <ul class="topic-card__posts">
+              {group.previewPosts.map((item) => (
+                <li class="topic-card__post">
+                  <a href={localizedPath(lang, `/blog/${item.slug}`)} class="topic-card__post-link">
+                    <span class="topic-card__post-title">{item.entry.data.title}</span>
+                    <time class="note topic-card__post-date" datetime={item.entry.data.pubDate.toISOString()}>
+                      {formatPostDate(item.entry.data.pubDate, lang, 'short')}
+                    </time>
+                  </a>
+                </li>
+              ))}
+            </ul>
+
+            <div class="topic-card__foot">
+              {group.extraCount > 0 ? (
+                <span class="note topic-card__more">
+                  {t.tagsMoreInTopic.replace('{count}', String(group.extraCount))}
+                </span>
+              ) : (
+                <span aria-hidden="true"></span>
+              )}
+              <a href={localizedPath(lang, `/tags/${group.tag}`)} class="note link topic-card__browse">
+                {t.tagsBrowseTopic} <span class="topic-card__arrow" aria-hidden="true">→</span>
+              </a>
+            </div>
+          </article>
+        );
+      })}
+    </div>
+
+    <div id="tags-no-results" class="tags-no-results" style="display: none;">
+      <p class="note">{t.tagsNoMatch}</p>
     </div>
   </section>
 </BaseLayout>
+
+<script>
+  let tagsFilterController: AbortController | null = null;
+
+  function setupTagsMatrixFilter() {
+    tagsFilterController?.abort();
+    tagsFilterController = null;
+
+    const input = document.getElementById('tags-filter-input') as HTMLInputElement | null;
+    const cards = Array.from(document.querySelectorAll<HTMLElement>('[data-topic-card]'));
+    const countEl = document.getElementById('tags-filter-count');
+    const noResults = document.getElementById('tags-no-results');
+
+    if (!input || cards.length === 0) return;
+
+    tagsFilterController = new AbortController();
+    const { signal } = tagsFilterController;
+
+    const applyFilter = () => {
+      const q = input.value.trim().toLowerCase().replace(/^#/, '');
+      let visible = 0;
+
+      for (const card of cards) {
+        const tag = card.dataset.tag || '';
+        const titles = card.dataset.titles || '';
+        const match = !q || tag.includes(q) || titles.includes(q);
+        card.style.display = match ? '' : 'none';
+        if (match) visible += 1;
+      }
+
+      if (countEl) {
+        countEl.textContent = `${visible} / ${cards.length}`;
+      }
+      if (noResults) {
+        noResults.style.display = visible === 0 ? 'block' : 'none';
+      }
+    };
+
+    input.addEventListener('input', applyFilter, { signal });
+    applyFilter();
+  }
+
+  setupTagsMatrixFilter();
+  document.addEventListener('astro:after-swap', setupTagsMatrixFilter);
+  document.addEventListener('astro:before-swap', () => {
+    tagsFilterController?.abort();
+    tagsFilterController = null;
+  });
+</script>
 
 <style>
   .tags-header {
@@ -87,14 +218,208 @@ const sortedTags = Object.entries(tagCounts).sort((a, b) => b[1] - a[1]);
     margin-top: 1.5rem;
   }
 
-  .tags-cloud {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.6rem;
+  .tags-section-head {
+    align-items: center;
+    row-gap: 0.75rem;
+    margin-bottom: 1.35rem;
   }
 
-  .tag-count {
-    opacity: 0.7;
+  .tags-section-title {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.75rem;
+  }
+
+  .tags-count {
     font-variant-numeric: tabular-nums;
+  }
+
+  .tags-search-wrap {
+    width: 100%;
+    max-width: 320px;
+  }
+
+  .tags-search-box {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.42rem 0.75rem;
+    border: 1px solid var(--line-strong);
+    border-radius: 0;
+    background-color: var(--bg-surface);
+    color: var(--muted);
+    transition: border-color var(--dur-1) var(--ease-out), color var(--dur-1) var(--ease-out);
+  }
+
+  .tags-search-box:focus-within {
+    border-color: var(--accent);
+    color: var(--accent-text);
+  }
+
+  .tags-search-box input {
+    width: 100%;
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    font-size: 0.86rem;
+    font-family: var(--font-sans);
+    outline: none;
+  }
+
+  .tags-search-box input::placeholder {
+    color: var(--muted);
+  }
+
+  .topic-matrix {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(1rem, 1.8vw, 1.45rem);
+  }
+
+  .topic-card {
+    display: flex;
+    flex-direction: column;
+    padding: 1.1rem 1.2rem;
+    border: 1px solid var(--line);
+    border-top: 2px solid var(--line-strong);
+    border-radius: 0;
+    background-color: var(--bg-surface);
+    transition: border-color var(--dur-1) var(--ease-out);
+  }
+
+  .topic-card:hover {
+    border-color: var(--line-strong);
+    border-top-color: var(--accent);
+  }
+
+  .topic-card__meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.65rem;
+  }
+
+  .topic-card__badge {
+    padding: 0.1rem 0.45rem;
+    border: 1px solid var(--line);
+    background-color: var(--bg);
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .topic-card__title {
+    margin: 0 0 0.85rem;
+    font-size: clamp(1.08rem, 1rem + 0.3vw, 1.24rem);
+    font-weight: 500;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    overflow-wrap: anywhere;
+  }
+
+  .topic-card__title-link {
+    font-family: var(--font-mono);
+    transition: color var(--dur-1) var(--ease-out);
+  }
+
+  .topic-card__title-link:hover {
+    color: var(--accent-text);
+  }
+
+  .topic-card__posts {
+    list-style: none;
+    margin: 0 0 0.95rem;
+    padding: 0;
+    border-top: 1px solid var(--line);
+  }
+
+  .topic-card__post {
+    border-bottom: 1px solid var(--line);
+  }
+
+  .topic-card__post-link {
+    display: flex;
+    flex-direction: column;
+    gap: 0.18rem;
+    padding: 0.55rem 0;
+    color: var(--muted);
+    transition: color var(--dur-1) var(--ease-out);
+  }
+
+  .topic-card__post-link:hover {
+    color: var(--accent-text);
+  }
+
+  .topic-card__post-title {
+    font-size: 0.85rem;
+    line-height: 1.42;
+    color: var(--ink);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    transition: color var(--dur-1) var(--ease-out);
+  }
+
+  .topic-card__post-link:hover .topic-card__post-title {
+    color: var(--accent-text);
+  }
+
+  .topic-card__post-date {
+    font-size: 0.68rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .topic-card__foot {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-top: auto;
+    padding-top: 0.2rem;
+  }
+
+  .topic-card__more {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .topic-card__browse {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.28rem;
+    color: var(--accent-text);
+    white-space: nowrap;
+  }
+
+  .topic-card__arrow {
+    display: inline-block;
+    transition: transform var(--dur-1) var(--ease-out);
+  }
+
+  .topic-card__browse:hover .topic-card__arrow {
+    transform: translateX(3px);
+  }
+
+  .tags-no-results {
+    padding: 3rem 0;
+    text-align: center;
+  }
+
+  @media (max-width: 1024px) {
+    .topic-matrix {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 640px) {
+    .tags-search-wrap {
+      max-width: none;
+    }
+
+    .topic-matrix {
+      grid-template-columns: 1fr;
+    }
   }
 </style>
