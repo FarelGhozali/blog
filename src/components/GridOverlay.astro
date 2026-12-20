@@ -1,0 +1,1705 @@
+---
+// Contour X-Ray Layout Inspector & Architectural CAD Blueprint Overlay (Shortcut: G)
+// Multi-layer structural grid, modular rhythm, viewport rulers, live DOM X-Ray inspector,
+// telemetry HUD, and 4-phase GSAP choreography. Zero runtime overhead while inactive.
+const columns = Array.from({ length: 12 }, (_, idx) => String(idx + 1).padStart(2, '0'));
+const regNodePositions = [
+  { x: '0%', y: '25%' },
+  { x: '25%', y: '25%' },
+  { x: '50%', y: '25%' },
+  { x: '75%', y: '25%' },
+  { x: '100%', y: '25%' },
+  { x: '0%', y: '50%' },
+  { x: '25%', y: '50%' },
+  { x: '75%', y: '50%' },
+  { x: '100%', y: '50%' },
+  { x: '0%', y: '75%' },
+  { x: '25%', y: '75%' },
+  { x: '50%', y: '75%' },
+  { x: '75%', y: '75%' },
+  { x: '100%', y: '75%' },
+];
+---
+
+<div
+  class="grid-overlay"
+  data-grid-overlay
+  aria-hidden="true"
+  transition:persist="contour-grid"
+>
+  <!-- Layer 1: Calibration Laser Scan Beams -->
+  <div class="gx-scan" data-gx-scan>
+    <div class="gx-scan__h" data-gx-scan-h></div>
+    <div class="gx-scan__v" data-gx-scan-v></div>
+  </div>
+
+  <!-- Layer 2: Horizontal Modular Rhythm, Header Datum & 72ch Measure Corridor -->
+  <div class="gx-guides" data-gx-guides>
+    <div class="gx-baseline" data-gx-baseline></div>
+
+    <div class="gx-datum gx-datum--header" data-gx-datum-header>
+      <span class="gx-datum__tag">HDR_H</span>
+    </div>
+
+    <div class="gx-measure" data-gx-measure>
+      <span class="gx-measure__tag gx-measure__tag--top">MEASURE · 72CH</span>
+      <span class="gx-measure__tag gx-measure__tag--bot">READING CORRIDOR</span>
+    </div>
+
+    <div class="gx-axis gx-axis--x" data-gx-axis-x></div>
+    <div class="gx-axis gx-axis--y" data-gx-axis-y></div>
+
+    <div class="gx-reticle" data-gx-reticle>
+      <span class="gx-reticle__ring"></span>
+      <span class="gx-reticle__cross"></span>
+    </div>
+  </div>
+
+  <!-- Layer 3: Viewport Edge Rulers -->
+  <div class="gx-rulers" data-gx-rulers>
+    <div class="gx-ruler gx-ruler--top" data-gx-ruler-top>
+      <div class="gx-ruler__ticks" data-gx-ruler-top-ticks></div>
+    </div>
+    <div class="gx-ruler gx-ruler--left" data-gx-ruler-left>
+      <div class="gx-ruler__ticks" data-gx-ruler-left-ticks></div>
+    </div>
+  </div>
+
+  <!-- Layer 4: 12-Column Architectural Stage + Corner Brackets + Registration Marks -->
+  <div class="gx-stage" data-gx-stage>
+    <div class="gx-frame" data-gx-frame>
+      <span class="gx-bracket gx-bracket--tl" data-gx-bracket></span>
+      <span class="gx-bracket gx-bracket--tr" data-gx-bracket></span>
+      <span class="gx-bracket gx-bracket--bl" data-gx-bracket></span>
+      <span class="gx-bracket gx-bracket--br" data-gx-bracket></span>
+      <span class="gx-frame__spec" data-gx-frame-spec>WRAP 90REM · 12-COL</span>
+    </div>
+
+    <div class="gx-nodes" data-gx-nodes>
+      {regNodePositions.map((pos) => (
+        <span
+          class="gx-node"
+          data-gx-node
+          style={`left:${pos.x};top:${pos.y};`}
+        ></span>
+      ))}
+    </div>
+
+    <div class="grid-12 gx-columns" data-gx-columns>
+      {columns.map((num, idx) => (
+        <div class="gx-col" data-gx-col data-col-index={idx + 1}>
+          <span class="gx-col__flash" data-gx-col-flash></span>
+          <span class="gx-col__mid"></span>
+          <span class="gx-col__badge gx-col__badge--top" data-gx-col-badge>{num}</span>
+          <span class="gx-col__badge gx-col__badge--bot" data-gx-col-badge>{num}</span>
+        </div>
+      ))}
+    </div>
+  </div>
+
+  <!-- Layer 5: X-Ray Live DOM Layout Inspector Wireframe Pool -->
+  <div class="gx-xray" data-gx-xray></div>
+
+  <!-- Layer 6: Live CAD Telemetry HUD -->
+  <aside class="gx-hud" data-gx-hud>
+    <div class="gx-hud__head">
+      <span class="gx-hud__status">
+        <span class="gx-hud__dot"></span>
+        <span>X-RAY // CAD</span>
+      </span>
+      <span class="gx-hud__hint">[G] EXIT</span>
+    </div>
+    <div class="gx-hud__grid">
+      <div class="gx-hud__cell">
+        <span class="gx-hud__key">VIEWPORT</span>
+        <span class="gx-hud__val" data-gx-hud-vp>0000×0000</span>
+      </div>
+      <div class="gx-hud__cell">
+        <span class="gx-hud__key">GRID SPEC</span>
+        <span class="gx-hud__val" data-gx-hud-col>12C · 00PX</span>
+      </div>
+      <div class="gx-hud__cell">
+        <span class="gx-hud__key">POINTER / SCR</span>
+        <span class="gx-hud__val" data-gx-hud-ptr>X0000 Y0000 · 00%</span>
+      </div>
+      <div class="gx-hud__cell">
+        <span class="gx-hud__key">X-RAY NODE</span>
+        <span class="gx-hud__val gx-hud__val--accent" data-gx-hud-node>SCANNING…</span>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<script>
+  import gsap from 'gsap';
+
+  interface InspectedTarget {
+    el: HTMLElement;
+    label: string;
+    tier: 'primary' | 'secondary';
+    rect: DOMRect;
+  }
+
+  interface PoolSlot {
+    el: HTMLDivElement;
+    tagEl: HTMLSpanElement;
+    dimEl: HTMLSpanElement;
+    target: HTMLElement | null;
+    visible: boolean;
+    lastKey: string;
+  }
+
+  const XRAY_SELECTORS: Array<{ selector: string; label?: string; tier: 'primary' | 'secondary' }> = [
+    { selector: 'header.site-header', label: 'HEADER', tier: 'primary' },
+    { selector: 'section.hero', label: 'HERO.GRID-12', tier: 'primary' },
+    { selector: '.hero__intro', label: 'HERO.INTRO', tier: 'secondary' },
+    { selector: 'aside.hero-spec', label: 'SPEC.CARD', tier: 'primary' },
+    { selector: 'section.home-section', label: 'SECTION', tier: 'primary' },
+    { selector: 'li.note-card', label: 'NOTE.CARD', tier: 'secondary' },
+    { selector: '.series-card', label: 'SERIES.CARD', tier: 'secondary' },
+    { selector: '.article-wrapper > .ledger-row', label: 'LEDGER.ROW', tier: 'secondary' },
+    { selector: '.blog-controls, .tags-section-head', label: 'CONTROLS', tier: 'secondary' },
+    { selector: 'article.topic-card', label: 'TOPIC.CARD', tier: 'secondary' },
+    { selector: '.post-header', label: 'POST.HEADER', tier: 'primary' },
+    { selector: '.audio-player-card', label: 'AUDIO.DECK', tier: 'secondary' },
+    { selector: '.post-content', label: 'PROSE.72CH', tier: 'primary' },
+    { selector: 'aside.post-sidebar .toc', label: 'TOC.RAIL', tier: 'primary' },
+    { selector: '.series-nav', label: 'SERIES.NAV', tier: 'secondary' },
+    { selector: '.share-bar', label: 'SHARE.BAR', tier: 'secondary' },
+    { selector: '.author-strip', label: 'AUTHOR', tier: 'secondary' },
+    { selector: '.related-posts', label: 'RELATED', tier: 'secondary' },
+    { selector: 'footer.site-footer', label: 'FOOTER', tier: 'primary' },
+    { selector: '.title-block', label: 'TITLE.BLOCK', tier: 'secondary' },
+  ];
+
+  const MAX_POOL_SLOTS = 28;
+  const SCRAMBLE_CHARS = '0123456789ABCDEF×·/';
+
+  function initGridOverlay() {
+    if (window.__contourGridBound) return;
+    window.__contourGridBound = true;
+
+    const root = document.documentElement;
+    const overlayNode = document.querySelector<HTMLElement>('[data-grid-overlay]');
+    if (!overlayNode) return;
+    const overlay: HTMLElement = overlayNode;
+
+    const scanH = overlay.querySelector<HTMLElement>('[data-gx-scan-h]');
+    const scanV = overlay.querySelector<HTMLElement>('[data-gx-scan-v]');
+    const baseline = overlay.querySelector<HTMLElement>('[data-gx-baseline]');
+    const datumHeader = overlay.querySelector<HTMLElement>('[data-gx-datum-header]');
+    const measureEl = overlay.querySelector<HTMLElement>('[data-gx-measure]');
+    const axisX = overlay.querySelector<HTMLElement>('[data-gx-axis-x]');
+    const axisY = overlay.querySelector<HTMLElement>('[data-gx-axis-y]');
+    const reticle = overlay.querySelector<HTMLElement>('[data-gx-reticle]');
+    const rulerTop = overlay.querySelector<HTMLElement>('[data-gx-ruler-top]');
+    const rulerLeft = overlay.querySelector<HTMLElement>('[data-gx-ruler-left]');
+    const rulerTopTicks = overlay.querySelector<HTMLElement>('[data-gx-ruler-top-ticks]');
+    const rulerLeftTicks = overlay.querySelector<HTMLElement>('[data-gx-ruler-left-ticks]');
+    const frameSpec = overlay.querySelector<HTMLElement>('[data-gx-frame-spec]');
+    const brackets = Array.from(overlay.querySelectorAll<HTMLElement>('[data-gx-bracket]'));
+    const nodes = Array.from(overlay.querySelectorAll<HTMLElement>('[data-gx-node]'));
+    const cols = Array.from(overlay.querySelectorAll<HTMLElement>('[data-gx-col]'));
+    const xrayLayer = overlay.querySelector<HTMLElement>('[data-gx-xray]');
+    const hud = overlay.querySelector<HTMLElement>('[data-gx-hud]');
+    const hudVp = overlay.querySelector<HTMLElement>('[data-gx-hud-vp]');
+    const hudCol = overlay.querySelector<HTMLElement>('[data-gx-hud-col]');
+    const hudPtr = overlay.querySelector<HTMLElement>('[data-gx-hud-ptr]');
+    const hudNode = overlay.querySelector<HTMLElement>('[data-gx-hud-node]');
+
+    // Pre-allocate X-Ray DOM slot pool once to prevent allocation churn during scroll
+    const pool: PoolSlot[] = [];
+    if (xrayLayer) {
+      const frag = document.createDocumentFragment();
+      for (let i = 0; i < MAX_POOL_SLOTS; i++) {
+        const box = document.createElement('div');
+        box.className = 'gx-box';
+        const labelBar = document.createElement('div');
+        labelBar.className = 'gx-box__bar';
+        const tagEl = document.createElement('span');
+        tagEl.className = 'gx-box__tag';
+        const dimEl = document.createElement('span');
+        dimEl.className = 'gx-box__dim';
+        labelBar.append(tagEl, dimEl);
+        box.append(labelBar);
+        frag.append(box);
+        pool.push({
+          el: box,
+          tagEl,
+          dimEl,
+          target: null,
+          visible: false,
+          lastKey: '',
+        });
+      }
+      xrayLayer.append(frag);
+    }
+
+    let isOpen = root.dataset.grid === 'on';
+    let activeTl: gsap.core.Timeline | null = null;
+    let xrayCascadeTween: gsap.core.Tween | null = null;
+    let rafId = 0;
+    let pointerX = Math.round(window.innerWidth / 2);
+    let pointerY = Math.round(window.innerHeight / 2);
+    let hoveredSlotIndex = -1;
+    let activeTargetsCount = 0;
+    let trackedElements: Array<{ el: HTMLElement; label: string; tier: 'primary' | 'secondary' }> = [];
+    let resizeObserver: ResizeObserver | null = null;
+    let scrambleTimers: number[] = [];
+    let isDecodingHud = false;
+    let lastRulerW = 0;
+    let lastRulerH = 0;
+
+    const prefersReducedMotion = () =>
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    function clearScrambleTimers() {
+      for (const id of scrambleTimers) {
+        window.clearInterval(id);
+      }
+      scrambleTimers = [];
+      isDecodingHud = false;
+    }
+
+    function scrambleText(el: HTMLElement | null, targetText: string, durationMs = 280) {
+      if (!el) return;
+      if (prefersReducedMotion()) {
+        el.textContent = targetText;
+        return;
+      }
+      const start = performance.now();
+      const len = targetText.length;
+      const timer = window.setInterval(() => {
+        const progress = Math.min(1, (performance.now() - start) / durationMs);
+        const locked = Math.floor(progress * len);
+        let out = '';
+        for (let i = 0; i < len; i++) {
+          const ch = targetText[i];
+          if (i < locked || ch === ' ' || ch === '·' || ch === '×') {
+            out += ch;
+          } else {
+            out += SCRAMBLE_CHARS[(Math.random() * SCRAMBLE_CHARS.length) | 0];
+          }
+        }
+        el.textContent = out;
+        if (progress >= 1) {
+          window.clearInterval(timer);
+          el.textContent = targetText;
+        }
+      }, 28);
+      scrambleTimers.push(timer);
+    }
+
+    function buildRulerLabels() {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      if (vw === lastRulerW && vh === lastRulerH) return;
+      lastRulerW = vw;
+      lastRulerH = vh;
+
+      const step = vw < 768 ? 100 : 200;
+      if (rulerTopTicks) {
+        rulerTopTicks.textContent = '';
+        const frag = document.createDocumentFragment();
+        for (let x = step; x < vw - 40; x += step) {
+          const span = document.createElement('span');
+          span.className = 'gx-ruler__num';
+          span.style.left = `${x}px`;
+          span.textContent = String(x);
+          frag.append(span);
+        }
+        rulerTopTicks.append(frag);
+      }
+
+      if (rulerLeftTicks) {
+        rulerLeftTicks.textContent = '';
+        const frag = document.createDocumentFragment();
+        for (let y = 100; y < vh - 40; y += 100) {
+          const span = document.createElement('span');
+          span.className = 'gx-ruler__num';
+          span.style.top = `${y}px`;
+          span.textContent = String(y);
+          frag.append(span);
+        }
+        rulerLeftTicks.append(frag);
+      }
+    }
+
+    function deriveElementLabel(el: HTMLElement, fallbackLabel?: string): string {
+      if (fallbackLabel) return fallbackLabel;
+      const tag = el.tagName.toUpperCase();
+      const firstClass = Array.from(el.classList).find((c) => !c.startsWith('astro-'));
+      return firstClass ? `${tag}.${firstClass.toUpperCase()}` : tag;
+    }
+
+    function collectPageElements() {
+      const seen = new Set<HTMLElement>();
+      const collected: Array<{ el: HTMLElement; label: string; tier: 'primary' | 'secondary' }> = [];
+
+      for (const spec of XRAY_SELECTORS) {
+        const matches = document.querySelectorAll<HTMLElement>(spec.selector);
+        for (const el of matches) {
+          if (seen.has(el) || el.closest('[data-grid-overlay]')) continue;
+          seen.add(el);
+          collected.push({
+            el,
+            label: deriveElementLabel(el, spec.label),
+            tier: spec.tier,
+          });
+        }
+      }
+
+      // Fallback for simpler pages (e.g., 404 or tag detail)
+      if (collected.length < 4) {
+        const fallbackNodes = document.querySelectorAll<HTMLElement>(
+          'main > section, main > article, main > header, main > div'
+        );
+        for (const el of fallbackNodes) {
+          if (seen.has(el)) continue;
+          seen.add(el);
+          collected.push({
+            el,
+            label: deriveElementLabel(el),
+            tier: 'primary',
+          });
+        }
+      }
+
+      trackedElements = collected;
+    }
+
+    function getVisibleTargets(): InspectedTarget[] {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const candidates: InspectedTarget[] = [];
+
+      for (const item of trackedElements) {
+        if (!item.el.isConnected) continue;
+        const rect = item.el.getBoundingClientRect();
+        if (rect.width < 28 || rect.height < 24) continue;
+        if (rect.bottom < -20 || rect.top > vh + 20) continue;
+        if (rect.right < -20 || rect.left > vw + 20) continue;
+        candidates.push({
+          el: item.el,
+          label: item.label,
+          tier: item.tier,
+          rect,
+        });
+      }
+
+      // Deduplicate near-identical overlapping rects so wireframes stay clean
+      const filtered: InspectedTarget[] = [];
+      for (const cand of candidates) {
+        const duplicate = filtered.some(
+          (existing) =>
+            Math.abs(existing.rect.left - cand.rect.left) < 10 &&
+            Math.abs(existing.rect.top - cand.rect.top) < 10 &&
+            Math.abs(existing.rect.width - cand.rect.width) < 12 &&
+            Math.abs(existing.rect.height - cand.rect.height) < 12
+        );
+        if (!duplicate) {
+          filtered.push(cand);
+        }
+        if (filtered.length >= MAX_POOL_SLOTS) break;
+      }
+
+      filtered.sort((a, b) => a.rect.top - b.rect.top || a.rect.left - b.rect.left);
+      return filtered;
+    }
+
+    function computeHudMetrics() {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const colCount = vw <= 767 ? 4 : 12;
+      const firstCol = cols[0];
+      const secondCol = cols[1];
+      const colRect = firstCol?.getBoundingClientRect();
+      const colWidth = colRect ? Math.round(colRect.width) : 0;
+      let colGap = 0;
+      if (colRect && secondCol) {
+        const nextRect = secondCol.getBoundingClientRect();
+        colGap = Math.max(0, Math.round(nextRect.left - colRect.right));
+      }
+
+      const maxScroll = Math.max(1, document.documentElement.scrollHeight - vh);
+      const scrollPct = Math.min(100, Math.max(0, Math.round((window.scrollY / maxScroll) * 100)));
+
+      return {
+        vpText: `${vw}×${vh}`,
+        colText: `${colCount}C · ${colWidth}PX / G${colGap}`,
+        ptrText: `X${String(pointerX).padStart(4, '0')} Y${String(pointerY).padStart(4, '0')} · ${String(scrollPct).padStart(2, '0')}%`,
+        frameText: `WRAP ${Math.min(vw, 1440)}PX · ${colCount}-COL`,
+      };
+    }
+
+    function updateHoveredSlot(x: number, y: number) {
+      let bestIndex = -1;
+      let bestArea = Infinity;
+
+      for (let i = 0; i < pool.length; i++) {
+        const slot = pool[i];
+        if (!slot.visible || !slot.target) continue;
+        const r = slot.target.getBoundingClientRect();
+        if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) {
+          const area = r.width * r.height;
+          if (area < bestArea) {
+            bestArea = area;
+            bestIndex = i;
+          }
+        }
+      }
+
+      if (bestIndex !== hoveredSlotIndex) {
+        if (hoveredSlotIndex >= 0 && pool[hoveredSlotIndex]) {
+          pool[hoveredSlotIndex].el.classList.remove('is-active');
+        }
+        hoveredSlotIndex = bestIndex;
+        if (hoveredSlotIndex >= 0 && pool[hoveredSlotIndex]) {
+          pool[hoveredSlotIndex].el.classList.add('is-active');
+        }
+      }
+
+      if (!isDecodingHud && hudNode) {
+        if (hoveredSlotIndex >= 0 && pool[hoveredSlotIndex]) {
+          const slot = pool[hoveredSlotIndex];
+          hudNode.textContent = `${slot.tagEl.textContent} · ${slot.dimEl.textContent}`;
+        } else {
+          hudNode.textContent = `${String(activeTargetsCount).padStart(2, '0')} BLOCKS LOCKED`;
+        }
+      }
+    }
+
+    function syncXRayLayout() {
+      if (!isOpen) return;
+
+      const targets = getVisibleTargets();
+      activeTargetsCount = targets.length;
+
+      for (let i = 0; i < pool.length; i++) {
+        const slot = pool[i];
+        const target = targets[i];
+        if (!target) {
+          if (slot.visible) {
+            slot.visible = false;
+            slot.target = null;
+            slot.lastKey = '';
+            slot.el.classList.remove('is-visible', 'is-active', 'is-primary', 'is-secondary');
+          }
+          continue;
+        }
+
+        const x = Math.round(target.rect.left);
+        const y = Math.round(target.rect.top);
+        const w = Math.round(target.rect.width);
+        const h = Math.round(target.rect.height);
+        const dim = `${w}×${h}`;
+        const key = `${x},${y},${w},${h},${target.label}`;
+
+        slot.target = target.el;
+        if (slot.lastKey !== key) {
+          slot.lastKey = key;
+          slot.el.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+          slot.el.style.width = `${w}px`;
+          slot.el.style.height = `${h}px`;
+          if (slot.tagEl.textContent !== target.label) {
+            slot.tagEl.textContent = target.label;
+          }
+          if (slot.dimEl.textContent !== dim) {
+            slot.dimEl.textContent = dim;
+          }
+        }
+
+        slot.el.classList.toggle('is-primary', target.tier === 'primary');
+        slot.el.classList.toggle('is-secondary', target.tier === 'secondary');
+
+        // Keep label inside viewport when top edge scrolls above viewport
+        const pinLabelInside = y < 22;
+        slot.el.classList.toggle('is-label-inside', pinLabelInside);
+
+        if (!slot.visible) {
+          slot.visible = true;
+          slot.el.classList.add('is-visible');
+        }
+      }
+
+      const metrics = computeHudMetrics();
+      if (frameSpec) frameSpec.textContent = metrics.frameText;
+      if (!isDecodingHud) {
+        if (hudVp) hudVp.textContent = metrics.vpText;
+        if (hudCol) hudCol.textContent = metrics.colText;
+        if (hudPtr) hudPtr.textContent = metrics.ptrText;
+      }
+
+      updateHoveredSlot(pointerX, pointerY);
+    }
+
+    function scheduleSync() {
+      if (!isOpen || rafId) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = 0;
+        syncXRayLayout();
+      });
+    }
+
+    function onScroll() {
+      scheduleSync();
+    }
+
+    function onResize() {
+      buildRulerLabels();
+      scheduleSync();
+    }
+
+    function onPointerMove(e: PointerEvent) {
+      if (!isOpen || e.pointerType === 'touch') return;
+      pointerX = Math.round(e.clientX);
+      pointerY = Math.round(e.clientY);
+      if (!isDecodingHud && hudPtr) {
+        const vh = window.innerHeight;
+        const maxScroll = Math.max(1, document.documentElement.scrollHeight - vh);
+        const scrollPct = Math.min(100, Math.max(0, Math.round((window.scrollY / maxScroll) * 100)));
+        hudPtr.textContent = `X${String(pointerX).padStart(4, '0')} Y${String(pointerY).padStart(4, '0')} · ${String(scrollPct).padStart(2, '0')}%`;
+      }
+      updateHoveredSlot(pointerX, pointerY);
+    }
+
+    function attachObservers() {
+      window.addEventListener('scroll', onScroll, { passive: true });
+      window.addEventListener('resize', onResize, { passive: true });
+      window.addEventListener('pointermove', onPointerMove, { passive: true });
+
+      if (typeof ResizeObserver !== 'undefined') {
+        resizeObserver?.disconnect();
+        resizeObserver = new ResizeObserver(() => scheduleSync());
+        const mainEl = document.querySelector('main');
+        if (mainEl) resizeObserver.observe(mainEl);
+        resizeObserver.observe(document.body);
+      }
+    }
+
+    function detachObservers() {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onResize);
+      window.removeEventListener('pointermove', onPointerMove);
+      if (rafId) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      resizeObserver?.disconnect();
+      resizeObserver = null;
+    }
+
+    function animateVisibleXRayBoxes(delay = 0.2) {
+      const visibleBoxes = pool.filter((s) => s.visible).map((s) => s.el);
+      if (!visibleBoxes.length) return;
+      xrayCascadeTween?.kill();
+
+      if (prefersReducedMotion()) {
+        gsap.set(visibleBoxes, { opacity: 1 });
+        return;
+      }
+
+      xrayCascadeTween = gsap.fromTo(
+        visibleBoxes,
+        { opacity: 0 },
+        {
+          opacity: 1,
+          duration: 0.34,
+          delay,
+          stagger: { amount: 0.26, from: 'start' },
+          ease: 'power3.out',
+          overwrite: 'auto',
+          clearProps: 'opacity',
+        }
+      );
+    }
+
+    function playEnter() {
+      activeTl?.kill();
+      xrayCascadeTween?.kill();
+      clearScrambleTimers();
+
+      isOpen = true;
+      root.dataset.grid = 'on';
+      overlay.classList.add('is-mounted');
+
+      buildRulerLabels();
+      collectPageElements();
+      syncXRayLayout();
+      attachObservers();
+
+      const metrics = computeHudMetrics();
+      const visibleCols = cols.filter((c) => getComputedStyle(c).display !== 'none');
+      const visibleFlashes = visibleCols
+        .map((c) => c.querySelector<HTMLElement>('[data-gx-col-flash]'))
+        .filter((el): el is HTMLElement => Boolean(el));
+      const visibleBadges = visibleCols.flatMap((c) =>
+        Array.from(c.querySelectorAll<HTMLElement>('[data-gx-col-badge]'))
+      );
+
+      if (prefersReducedMotion()) {
+        gsap.set(overlay, { autoAlpha: 1 });
+        gsap.set(visibleCols, { scaleY: 1, opacity: 1 });
+        gsap.set([baseline, measureEl, datumHeader, axisX, axisY], {
+          clipPath: 'inset(0 0 0% 0)',
+          opacity: 1,
+          scaleX: 1,
+          scaleY: 1,
+        });
+        gsap.set([rulerTop, rulerLeft], { x: 0, y: 0, opacity: 1 });
+        gsap.set(brackets, { x: 0, y: 0, opacity: 1 });
+        gsap.set([reticle, ...nodes], { scale: 1, rotation: 0, opacity: 1 });
+        gsap.set(visibleBadges, { y: 0, opacity: 1 });
+        if (hud) gsap.set(hud, { y: 0, autoAlpha: 1 });
+        if (hudVp) hudVp.textContent = metrics.vpText;
+        if (hudCol) hudCol.textContent = metrics.colText;
+        if (hudPtr) hudPtr.textContent = metrics.ptrText;
+        if (hudNode) hudNode.textContent = `${String(activeTargetsCount).padStart(2, '0')} BLOCKS LOCKED`;
+        animateVisibleXRayBoxes(0);
+        return;
+      }
+
+      isDecodingHud = true;
+
+      const tl = gsap.timeline({
+        defaults: { overwrite: 'auto' },
+        onComplete: () => {
+          isDecodingHud = false;
+          syncXRayLayout();
+        },
+      });
+      activeTl = tl;
+
+      // Initial animation states
+      gsap.set(overlay, { autoAlpha: 1 });
+      gsap.set(visibleCols, { scaleY: 0, transformOrigin: 'top center', opacity: 1 });
+      gsap.set(visibleFlashes, { opacity: 0 });
+      gsap.set(visibleBadges, { opacity: 0, y: -6 });
+      if (scanH) gsap.set(scanH, { y: '-8vh', scaleX: 0.2, opacity: 0 });
+      if (scanV) gsap.set(scanV, { scaleY: 0, opacity: 0, transformOrigin: 'center center' });
+      if (baseline) gsap.set(baseline, { clipPath: 'inset(0 0 100% 0)', opacity: 1 });
+      if (measureEl) gsap.set(measureEl, { clipPath: 'inset(0 0 100% 0)', opacity: 1 });
+      if (datumHeader) gsap.set(datumHeader, { scaleX: 0, transformOrigin: 'left center', opacity: 0 });
+      if (axisX) gsap.set(axisX, { scaleX: 0, transformOrigin: 'center center', opacity: 0 });
+      if (axisY) gsap.set(axisY, { scaleY: 0, transformOrigin: 'center center', opacity: 0 });
+      if (rulerTop) gsap.set(rulerTop, { y: -14, opacity: 0 });
+      if (rulerLeft) gsap.set(rulerLeft, { x: -14, opacity: 0 });
+      if (frameSpec) gsap.set(frameSpec, { opacity: 0, y: -6 });
+      if (reticle) gsap.set(reticle, { scale: 0.25, rotation: 90, opacity: 0 });
+      gsap.set(nodes, { scale: 0.2, rotation: 45, opacity: 0 });
+      if (hud) gsap.set(hud, { y: 16, autoAlpha: 0 });
+
+      // Bracket outward offsets so they snap inward sharply
+      brackets.forEach((b) => {
+        const isLeft = b.classList.contains('gx-bracket--tl') || b.classList.contains('gx-bracket--bl');
+        const isTop = b.classList.contains('gx-bracket--tl') || b.classList.contains('gx-bracket--tr');
+        gsap.set(b, { x: isLeft ? -14 : 14, y: isTop ? -14 : 14, opacity: 0 });
+      });
+
+      // Phase 1: Laser Calibration Sweep (0.00s -> 0.50s)
+      if (scanH) {
+        tl.to(scanH, { scaleX: 1, opacity: 1, duration: 0.14, ease: 'power2.out' }, 0)
+          .to(scanH, { y: '108vh', duration: 0.52, ease: 'power3.inOut' }, 0.04)
+          .to(scanH, { opacity: 0, duration: 0.16, ease: 'power2.in' }, 0.44);
+      }
+      if (scanV) {
+        tl.to(scanV, { scaleY: 1, opacity: 0.9, duration: 0.24, ease: 'expo.out' }, 0)
+          .to(scanV, { opacity: 0, duration: 0.28, ease: 'power2.out' }, 0.22);
+      }
+
+      // Phase 2: Staggered 12-Column Draw-In + Electric Wave + Rhythm Wipe
+      tl.to(
+        visibleCols,
+        {
+          scaleY: 1,
+          duration: 0.48,
+          stagger: { amount: 0.22, from: 'center' },
+          ease: 'expo.out',
+        },
+        0.04
+      );
+
+      tl.fromTo(
+        visibleFlashes,
+        { opacity: 0.34 },
+        {
+          opacity: 0,
+          duration: 0.46,
+          stagger: { amount: 0.22, from: 'center' },
+          ease: 'power2.out',
+        },
+        0.08
+      );
+
+      if (baseline) {
+        tl.to(baseline, { clipPath: 'inset(0 0 0% 0)', duration: 0.5, ease: 'power3.inOut' }, 0.06);
+      }
+      if (measureEl) {
+        tl.to(measureEl, { clipPath: 'inset(0 0 0% 0)', duration: 0.46, ease: 'power3.inOut' }, 0.1);
+      }
+      if (datumHeader) {
+        tl.to(datumHeader, { scaleX: 1, opacity: 1, duration: 0.36, ease: 'expo.out' }, 0.12);
+      }
+      if (axisX) {
+        tl.to(axisX, { scaleX: 1, opacity: 1, duration: 0.42, ease: 'expo.out' }, 0.14);
+      }
+      if (axisY) {
+        tl.to(axisY, { scaleY: 1, opacity: 1, duration: 0.42, ease: 'expo.out' }, 0.14);
+      }
+      if (rulerTop) {
+        tl.to(rulerTop, { y: 0, opacity: 1, duration: 0.32, ease: 'power3.out' }, 0.14);
+      }
+      if (rulerLeft) {
+        tl.to(rulerLeft, { x: 0, opacity: 1, duration: 0.32, ease: 'power3.out' }, 0.16);
+      }
+
+      // Phase 3: Registration Lock-On + X-Ray DOM Wireframe Cascade
+      tl.to(
+        brackets,
+        {
+          x: 0,
+          y: 0,
+          opacity: 1,
+          duration: 0.34,
+          stagger: 0.03,
+          ease: 'expo.out',
+        },
+        0.16
+      );
+
+      if (reticle) {
+        tl.to(reticle, { scale: 1, rotation: 0, opacity: 1, duration: 0.42, ease: 'back.out(1.6)' }, 0.18);
+      }
+
+      tl.to(
+        nodes,
+        {
+          scale: 1,
+          rotation: 0,
+          opacity: 1,
+          duration: 0.32,
+          stagger: { amount: 0.18, from: 'center' },
+          ease: 'back.out(1.5)',
+        },
+        0.2
+      );
+
+      if (frameSpec) {
+        tl.to(frameSpec, { opacity: 1, y: 0, duration: 0.28, ease: 'power2.out' }, 0.24);
+      }
+
+      tl.to(
+        visibleBadges,
+        {
+          opacity: 1,
+          y: 0,
+          duration: 0.26,
+          stagger: { amount: 0.16, from: 'center' },
+          ease: 'power2.out',
+        },
+        0.24
+      );
+
+      // Phase 4: Telemetry HUD Snap-In & Monospace Decode
+      if (hud) {
+        tl.to(hud, { y: 0, autoAlpha: 1, duration: 0.34, ease: 'expo.out' }, 0.22);
+      }
+
+      tl.call(
+        () => {
+          const live = computeHudMetrics();
+          scrambleText(hudVp, live.vpText, 240);
+          scrambleText(hudCol, live.colText, 280);
+          scrambleText(hudPtr, live.ptrText, 260);
+          scrambleText(hudNode, `${String(activeTargetsCount).padStart(2, '0')} BLOCKS LOCKED`, 320);
+        },
+        undefined,
+        0.24
+      );
+
+      // Cascade X-Ray DOM wireframes right behind the scanline
+      animateVisibleXRayBoxes(0.18);
+    }
+
+    function playExit() {
+      activeTl?.kill();
+      xrayCascadeTween?.kill();
+      clearScrambleTimers();
+      detachObservers();
+
+      isOpen = false;
+      hoveredSlotIndex = -1;
+
+      const visibleCols = cols.filter((c) => getComputedStyle(c).display !== 'none');
+      const visibleBoxes = pool.filter((s) => s.visible).map((s) => s.el);
+
+      const finishClose = () => {
+        root.dataset.grid = 'off';
+        overlay.classList.remove('is-mounted');
+        gsap.set(overlay, { autoAlpha: 0 });
+        for (const slot of pool) {
+          slot.visible = false;
+          slot.target = null;
+          slot.lastKey = '';
+          slot.el.classList.remove('is-visible', 'is-active', 'is-primary', 'is-secondary');
+        }
+      };
+
+      if (prefersReducedMotion()) {
+        finishClose();
+        return;
+      }
+
+      const tl = gsap.timeline({
+        defaults: { overwrite: 'auto' },
+        onComplete: finishClose,
+      });
+      activeTl = tl;
+
+      if (hud) {
+        tl.to(hud, { y: 12, autoAlpha: 0, duration: 0.18, ease: 'power2.in' }, 0);
+      }
+      if (visibleBoxes.length) {
+        tl.to(
+          visibleBoxes,
+          { opacity: 0, duration: 0.16, stagger: { amount: 0.08, from: 'end' }, ease: 'power2.in' },
+          0
+        );
+      }
+      if (reticle) {
+        tl.to(reticle, { scale: 0.3, rotation: -60, opacity: 0, duration: 0.2, ease: 'power2.in' }, 0.02);
+      }
+      tl.to(
+        nodes,
+        { scale: 0.2, rotation: -45, opacity: 0, duration: 0.18, ease: 'power2.in' },
+        0.02
+      );
+      tl.to(
+        [...brackets, rulerTop, rulerLeft, frameSpec, datumHeader, axisX, axisY].filter(Boolean),
+        { opacity: 0, duration: 0.18, ease: 'power2.in' },
+        0.02
+      );
+      if (baseline) {
+        tl.to(baseline, { clipPath: 'inset(0 0 100% 0)', duration: 0.24, ease: 'power3.in' }, 0.04);
+      }
+      if (measureEl) {
+        tl.to(measureEl, { clipPath: 'inset(0 0 100% 0)', duration: 0.22, ease: 'power3.in' }, 0.04);
+      }
+      tl.to(
+        visibleCols,
+        {
+          scaleY: 0,
+          transformOrigin: 'top center',
+          duration: 0.26,
+          stagger: { amount: 0.12, from: 'edges' },
+          ease: 'power3.in',
+        },
+        0.05
+      );
+    }
+
+    function toggleGridOverlay(force?: boolean) {
+      const next = typeof force === 'boolean' ? force : !isOpen;
+      if (next === isOpen) return;
+      if (next) {
+        playEnter();
+      } else {
+        playExit();
+      }
+    }
+
+    // Unified event & input bindings
+    document.addEventListener('contour:grid-toggle', (e) => {
+      const custom = e as CustomEvent<{ force?: boolean } | undefined>;
+      toggleGridOverlay(custom.detail?.force);
+    });
+
+    document.addEventListener('click', (e) => {
+      const target = e.target as Element | null;
+      if (target?.closest('[data-action="grid"]')) {
+        toggleGridOverlay();
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.code !== 'KeyG') return;
+      if (document.querySelector('dialog[open], .pswp.pswp--open')) return;
+
+      const path = (typeof e.composedPath === 'function' ? e.composedPath() : []) as HTMLElement[];
+      const isEditable = path.some((el) => {
+        if (!el || !el.tagName) return false;
+        const tag = el.tagName.toLowerCase();
+        return tag === 'input' || tag === 'textarea' || tag === 'select' || el.isContentEditable;
+      });
+      if (isEditable) return;
+
+      e.preventDefault();
+      toggleGridOverlay();
+    });
+
+    // Re-scan new page DOM smoothly on Astro View Transitions
+    document.addEventListener('astro:after-swap', () => {
+      if (!isOpen) return;
+      hoveredSlotIndex = -1;
+      for (const slot of pool) {
+        slot.visible = false;
+        slot.target = null;
+        slot.lastKey = '';
+        slot.el.classList.remove('is-visible', 'is-active', 'is-primary', 'is-secondary');
+      }
+      detachObservers();
+      collectPageElements();
+      buildRulerLabels();
+      syncXRayLayout();
+      attachObservers();
+      animateVisibleXRayBoxes(0.05);
+    });
+
+    // If persisted open on initial hydration
+    if (isOpen) {
+      playEnter();
+    }
+  }
+
+  initGridOverlay();
+</script>
+
+<style is:global>
+  /* ==========================================================================
+     Contour X-Ray Layout Inspector & CAD Blueprint Grid
+     All selectors are strictly scoped under .grid-overlay / .gx-*
+     ========================================================================== */
+  .grid-overlay {
+    --gx-line: color-mix(in oklab, var(--accent) 26%, transparent);
+    --gx-line-soft: color-mix(in oklab, var(--accent) 12%, transparent);
+    --gx-line-strong: color-mix(in oklab, var(--accent) 62%, transparent);
+    --gx-fill: color-mix(in oklab, var(--accent) 5%, transparent);
+    --gx-fill-flash: color-mix(in oklab, var(--accent) 24%, transparent);
+    --gx-hud-bg: color-mix(in oklab, var(--bg-surface) 88%, transparent);
+    --gx-ink: var(--accent-text);
+    --gx-xray-border: color-mix(in oklab, var(--accent-text) 48%, transparent);
+    --gx-xray-active: var(--accent);
+    --gx-xray-tag-bg: color-mix(in oklab, var(--bg-surface) 92%, transparent);
+
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    pointer-events: none;
+    overflow: hidden;
+    visibility: hidden;
+    opacity: 0;
+    font-family: var(--font-mono);
+    contain: layout style;
+    view-transition-name: contour-grid;
+  }
+
+  ::view-transition-group(contour-grid),
+  ::view-transition-old(contour-grid),
+  ::view-transition-new(contour-grid) {
+    animation: none;
+  }
+
+  ::view-transition-old(contour-grid) {
+    display: none;
+  }
+
+  ::view-transition-group(contour-grid) {
+    z-index: 90;
+  }
+
+  :root[data-theme="dark"] .grid-overlay {
+    --gx-line: color-mix(in oklab, var(--accent) 28%, transparent);
+    --gx-line-soft: color-mix(in oklab, var(--accent) 13%, transparent);
+    --gx-line-strong: color-mix(in oklab, var(--accent) 68%, transparent);
+    --gx-fill: color-mix(in oklab, var(--accent) 6%, transparent);
+    --gx-hud-bg: color-mix(in oklab, var(--bg-surface) 86%, transparent);
+    --gx-xray-border: color-mix(in oklab, var(--accent) 52%, transparent);
+  }
+
+  .grid-overlay.is-mounted {
+    visibility: visible;
+  }
+
+  /* ---------- Layer 1: Laser Calibration Sweep ---------- */
+  .gx-scan {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+  }
+
+  .gx-scan__h {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: var(--accent);
+    box-shadow:
+      0 0 12px color-mix(in oklab, var(--accent) 80%, transparent),
+      0 0 28px color-mix(in oklab, var(--accent) 45%, transparent);
+    will-change: transform, opacity;
+  }
+
+  .gx-scan__h::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 2px;
+    height: 88px;
+    background: linear-gradient(
+      to top,
+      color-mix(in oklab, var(--accent) 22%, transparent),
+      transparent
+    );
+  }
+
+  .gx-scan__v {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    width: 1px;
+    background: var(--accent);
+    box-shadow: 0 0 14px color-mix(in oklab, var(--accent) 75%, transparent);
+    will-change: transform, opacity;
+  }
+
+  /* ---------- Layer 2: Horizontal Modular Rhythm & Measure Guides ---------- */
+  .gx-guides {
+    position: absolute;
+    inset: 0;
+  }
+
+  .gx-baseline {
+    position: absolute;
+    inset: 0;
+    background-image:
+      repeating-linear-gradient(
+        to bottom,
+        var(--gx-line-soft) 0 1px,
+        transparent 1px 24px
+      ),
+      repeating-linear-gradient(
+        to bottom,
+        var(--gx-line) 0 1px,
+        transparent 1px 120px
+      );
+    opacity: 0.72;
+    will-change: clip-path;
+  }
+
+  .gx-datum--header {
+    position: absolute;
+    top: var(--header-h);
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: repeating-linear-gradient(
+      to right,
+      var(--gx-line-strong) 0 6px,
+      transparent 6px 11px
+    );
+  }
+
+  .gx-datum__tag {
+    position: absolute;
+    right: var(--gutter);
+    top: 4px;
+    font-size: 0.625rem;
+    line-height: 1;
+    letter-spacing: 0.08em;
+    color: var(--gx-ink);
+    background: var(--gx-hud-bg);
+    padding: 0.16rem 0.35rem;
+    border: 1px solid var(--gx-line);
+  }
+
+  .gx-measure {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    width: min(var(--measure), calc(100vw - var(--gutter) * 2));
+    transform: translateX(-50%);
+    border-inline: 1px dashed color-mix(in oklab, var(--accent) 34%, transparent);
+  }
+
+  .gx-measure__tag {
+    position: absolute;
+    left: 6px;
+    font-size: 0.6rem;
+    line-height: 1;
+    letter-spacing: 0.08em;
+    color: var(--gx-ink);
+    opacity: 0.82;
+    background: var(--gx-hud-bg);
+    padding: 0.14rem 0.3rem;
+    border: 1px solid var(--gx-line-soft);
+  }
+
+  .gx-measure__tag--top {
+    top: calc(var(--header-h) + 0.5rem);
+  }
+
+  .gx-measure__tag--bot {
+    bottom: 0.65rem;
+  }
+
+  .gx-axis {
+    position: absolute;
+    opacity: 0.55;
+  }
+
+  .gx-axis--x {
+    top: 50%;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: repeating-linear-gradient(
+      to right,
+      var(--gx-line) 0 4px,
+      transparent 4px 10px
+    );
+  }
+
+  .gx-axis--y {
+    left: 50%;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: repeating-linear-gradient(
+      to bottom,
+      var(--gx-line) 0 4px,
+      transparent 4px 10px
+    );
+  }
+
+  .gx-reticle {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 34px;
+    height: 34px;
+    margin-left: -17px;
+    margin-top: -17px;
+    will-change: transform, opacity;
+  }
+
+  .gx-reticle__ring {
+    position: absolute;
+    inset: 4px;
+    border-radius: 999px;
+    border: 1px solid var(--gx-line-strong);
+  }
+
+  .gx-reticle__cross::before,
+  .gx-reticle__cross::after {
+    content: "";
+    position: absolute;
+    background: var(--gx-line-strong);
+  }
+
+  .gx-reticle__cross::before {
+    left: 50%;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    transform: translateX(-50%);
+  }
+
+  .gx-reticle__cross::after {
+    top: 50%;
+    left: 0;
+    right: 0;
+    height: 1px;
+    transform: translateY(-50%);
+  }
+
+  /* ---------- Layer 3: Viewport Edge Rulers ---------- */
+  .gx-rulers {
+    position: absolute;
+    inset: 0;
+  }
+
+  .gx-ruler {
+    position: absolute;
+    background-repeat: repeat;
+  }
+
+  .gx-ruler--top {
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 14px;
+    border-bottom: 1px solid var(--gx-line-soft);
+    background-image:
+      repeating-linear-gradient(
+        to right,
+        var(--gx-line-strong) 0 1px,
+        transparent 1px 100px
+      ),
+      repeating-linear-gradient(
+        to right,
+        var(--gx-line) 0 1px,
+        transparent 1px 20px
+      );
+    background-size: 100% 10px, 100% 5px;
+    background-position: top left, top left;
+    background-repeat: no-repeat;
+  }
+
+  .gx-ruler--left {
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 14px;
+    border-right: 1px solid var(--gx-line-soft);
+    background-image:
+      repeating-linear-gradient(
+        to bottom,
+        var(--gx-line-strong) 0 1px,
+        transparent 1px 100px
+      ),
+      repeating-linear-gradient(
+        to bottom,
+        var(--gx-line) 0 1px,
+        transparent 1px 20px
+      );
+    background-size: 10px 100%, 5px 100%;
+    background-position: top left, top left;
+    background-repeat: no-repeat;
+  }
+
+  .gx-ruler__ticks {
+    position: relative;
+    width: 100%;
+    height: 100%;
+  }
+
+  .gx-ruler__num {
+    position: absolute;
+    font-size: 0.5625rem;
+    line-height: 1;
+    color: var(--gx-ink);
+    opacity: 0.72;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .gx-ruler--top .gx-ruler__num {
+    top: 3px;
+    transform: translateX(4px);
+  }
+
+  .gx-ruler--left .gx-ruler__num {
+    left: 3px;
+    transform: translateY(3px);
+    writing-mode: vertical-rl;
+  }
+
+  /* ---------- Layer 4: 12-Column Stage + Registration Marks ---------- */
+  .gx-stage {
+    position: relative;
+    height: 100%;
+    max-width: 90rem;
+    margin-inline: auto;
+    padding-inline: var(--gutter);
+  }
+
+  .gx-frame {
+    position: absolute;
+    inset: 18px var(--gutter);
+  }
+
+  .gx-bracket {
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    border-color: var(--gx-line-strong);
+    border-style: solid;
+    border-width: 0;
+    will-change: transform, opacity;
+  }
+
+  .gx-bracket--tl {
+    top: 0;
+    left: 0;
+    border-top-width: 1.5px;
+    border-left-width: 1.5px;
+  }
+
+  .gx-bracket--tr {
+    top: 0;
+    right: 0;
+    border-top-width: 1.5px;
+    border-right-width: 1.5px;
+  }
+
+  .gx-bracket--bl {
+    bottom: 0;
+    left: 0;
+    border-bottom-width: 1.5px;
+    border-left-width: 1.5px;
+  }
+
+  .gx-bracket--br {
+    bottom: 0;
+    right: 0;
+    border-bottom-width: 1.5px;
+    border-right-width: 1.5px;
+  }
+
+  .gx-frame__spec {
+    position: absolute;
+    top: 2px;
+    left: 20px;
+    font-size: 0.625rem;
+    line-height: 1;
+    letter-spacing: 0.08em;
+    color: var(--gx-ink);
+    background: var(--gx-hud-bg);
+    padding: 0.16rem 0.38rem;
+    border: 1px solid var(--gx-line);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .gx-nodes {
+    position: absolute;
+    inset: 0 var(--gutter);
+  }
+
+  .gx-node {
+    position: absolute;
+    width: 9px;
+    height: 9px;
+    margin-left: -4.5px;
+    margin-top: -4.5px;
+    will-change: transform, opacity;
+  }
+
+  .gx-node::before,
+  .gx-node::after {
+    content: "";
+    position: absolute;
+    background: var(--gx-line-strong);
+  }
+
+  .gx-node::before {
+    top: 4px;
+    left: 0;
+    right: 0;
+    height: 1px;
+  }
+
+  .gx-node::after {
+    left: 4px;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+  }
+
+  .gx-columns {
+    height: 100%;
+  }
+
+  .gx-col {
+    position: relative;
+    height: 100%;
+    background: var(--gx-fill);
+    border-inline: 1px solid var(--gx-line);
+    will-change: transform;
+  }
+
+  .gx-col__flash {
+    position: absolute;
+    inset: 0;
+    background: var(--gx-fill-flash);
+    opacity: 0;
+    will-change: opacity;
+  }
+
+  .gx-col__mid {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    width: 1px;
+    border-left: 1px dashed var(--gx-line-soft);
+  }
+
+  .gx-col__badge {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 0.625rem;
+    line-height: 1;
+    letter-spacing: 0.06em;
+    color: var(--gx-ink);
+    background: var(--gx-hud-bg);
+    border: 1px solid var(--gx-line);
+    padding: 0.15rem 0.28rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .gx-col__badge--top {
+    top: 20px;
+  }
+
+  .gx-col__badge--bot {
+    bottom: 20px;
+  }
+
+  /* ---------- Layer 5: X-Ray Live DOM Inspector Wireframes ---------- */
+  .gx-xray {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+  }
+
+  .gx-box {
+    position: fixed;
+    top: 0;
+    left: 0;
+    visibility: hidden;
+    opacity: 0;
+    border: 1px dashed var(--gx-xray-border);
+    background: transparent;
+    will-change: transform, opacity;
+    transition:
+      border-color 0.16s var(--ease-out),
+      background-color 0.16s var(--ease-out),
+      box-shadow 0.16s var(--ease-out);
+  }
+
+  .gx-box.is-visible {
+    visibility: visible;
+    opacity: 1;
+  }
+
+  .gx-box.is-primary {
+    border-style: solid;
+    border-color: color-mix(in oklab, var(--gx-xray-border) 88%, transparent);
+  }
+
+  .gx-box.is-secondary {
+    border-style: dashed;
+    border-color: color-mix(in oklab, var(--gx-xray-border) 62%, transparent);
+  }
+
+  .gx-box::before,
+  .gx-box::after {
+    content: "";
+    position: absolute;
+    width: 6px;
+    height: 6px;
+    border-color: var(--gx-line-strong);
+    border-style: solid;
+    border-width: 0;
+  }
+
+  .gx-box::before {
+    top: -1px;
+    left: -1px;
+    border-top-width: 1.5px;
+    border-left-width: 1.5px;
+  }
+
+  .gx-box::after {
+    bottom: -1px;
+    right: -1px;
+    border-bottom-width: 1.5px;
+    border-right-width: 1.5px;
+  }
+
+  .gx-box.is-active {
+    border-style: solid;
+    border-color: var(--gx-xray-active);
+    background: repeating-linear-gradient(
+      -45deg,
+      color-mix(in oklab, var(--accent) 9%, transparent) 0 4px,
+      transparent 4px 10px
+    );
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 32%, transparent);
+    z-index: 2;
+  }
+
+  .gx-box__bar {
+    position: absolute;
+    top: -1px;
+    left: -1px;
+    transform: translateY(-100%);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.12rem 0.36rem;
+    background: var(--gx-xray-tag-bg);
+    border: 1px solid var(--gx-xray-border);
+    font-size: 0.58rem;
+    line-height: 1.15;
+    letter-spacing: 0.05em;
+    white-space: nowrap;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .gx-box.is-label-inside .gx-box__bar {
+    transform: translateY(0);
+    top: 3px;
+    left: 3px;
+  }
+
+  .gx-box.is-active .gx-box__bar {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-ink);
+  }
+
+  .gx-box__tag {
+    font-weight: 600;
+    color: var(--gx-ink);
+  }
+
+  .gx-box.is-active .gx-box__tag,
+  .gx-box.is-active .gx-box__dim {
+    color: var(--accent-ink);
+  }
+
+  .gx-box__dim {
+    color: var(--muted);
+  }
+
+  /* ---------- Layer 6: Live CAD Telemetry HUD ---------- */
+  .gx-hud {
+    position: fixed;
+    left: max(1.1rem, var(--gutter));
+    bottom: max(1.1rem, env(safe-area-inset-bottom, 0px));
+    width: min(360px, calc(100vw - 2.2rem));
+    background: var(--gx-hud-bg);
+    border: 1px solid var(--gx-line-strong);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    z-index: 5;
+    will-change: transform, opacity;
+  }
+
+  .gx-hud__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.38rem 0.6rem;
+    border-bottom: 1px solid var(--gx-line);
+    font-size: 0.64rem;
+    letter-spacing: 0.09em;
+    color: var(--ink);
+  }
+
+  .gx-hud__status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.42rem;
+    font-weight: 600;
+  }
+
+  .gx-hud__dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--accent);
+    box-shadow: 0 0 8px var(--accent);
+    animation: gxPulse 1.8s ease-in-out infinite;
+  }
+
+  .gx-hud__hint {
+    color: var(--muted);
+    font-size: 0.6rem;
+  }
+
+  .gx-hud__grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .gx-hud__cell {
+    display: flex;
+    flex-direction: column;
+    gap: 0.16rem;
+    padding: 0.42rem 0.6rem;
+    border-right: 1px solid var(--gx-line-soft);
+    border-bottom: 1px solid var(--gx-line-soft);
+    min-width: 0;
+  }
+
+  .gx-hud__cell:nth-child(2n) {
+    border-right: none;
+  }
+
+  .gx-hud__cell:nth-last-child(-n + 2) {
+    border-bottom: none;
+  }
+
+  .gx-hud__key {
+    font-size: 0.55rem;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+  }
+
+  .gx-hud__val {
+    font-size: 0.67rem;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .gx-hud__val--accent {
+    color: var(--gx-ink);
+    font-weight: 600;
+  }
+
+  @keyframes gxPulse {
+    0%, 100% {
+      opacity: 1;
+      transform: scale(1);
+    }
+    50% {
+      opacity: 0.4;
+      transform: scale(0.75);
+    }
+  }
+
+  /* ---------- Responsive Adjustments ---------- */
+  @media (max-width: 767px) {
+    .grid-overlay .gx-columns {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .grid-overlay .gx-col:nth-child(n + 5) {
+      display: none;
+    }
+
+    .gx-measure,
+    .gx-ruler--left,
+    .gx-frame__spec {
+      display: none;
+    }
+
+    .gx-hud {
+      left: 0.75rem;
+      bottom: 0.75rem;
+      width: calc(100vw - 5.2rem);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .gx-hud__dot {
+      animation: none;
+    }
+
+    .gx-box {
+      transition: none;
+    }
+  }
+</style>
