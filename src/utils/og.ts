@@ -24,15 +24,16 @@ let cachedFonts: Font[] | null = null;
 function loadOgFonts(): Font[] {
   if (cachedFonts) return cachedFonts;
 
-  const fontDir = path.resolve(process.cwd(), 'node_modules/katex/dist/fonts');
-  const sansRegular = fs.readFileSync(path.join(fontDir, 'KaTeX_SansSerif-Regular.ttf'));
-  const sansBold = fs.readFileSync(path.join(fontDir, 'KaTeX_SansSerif-Bold.ttf'));
-  const monoRegular = fs.readFileSync(path.join(fontDir, 'KaTeX_Typewriter-Regular.ttf'));
+  const fontDir = path.resolve(process.cwd(), 'public/fonts');
+  const geistSans = fs.readFileSync(path.join(fontDir, 'geist-latin.woff2'));
+  const geistMono = fs.readFileSync(path.join(fontDir, 'geist-mono-latin.woff2'));
 
   cachedFonts = [
-    { name: 'ContourSans', data: sansRegular, weight: 400, style: 'normal' },
-    { name: 'ContourSans', data: sansBold, weight: 700, style: 'normal' },
-    { name: 'ContourMono', data: monoRegular, weight: 400, style: 'normal' },
+    { name: 'Geist', data: geistSans, weight: 400, style: 'normal' },
+    { name: 'Geist', data: geistSans, weight: 600, style: 'normal' },
+    { name: 'Geist', data: geistSans, weight: 700, style: 'normal' },
+    { name: 'Geist Mono', data: geistMono, weight: 400, style: 'normal' },
+    { name: 'Geist Mono', data: geistMono, weight: 700, style: 'normal' },
   ];
 
   return cachedFonts;
@@ -73,10 +74,10 @@ export async function generateOgImagePng(input: OgImageInput): Promise<Buffer> {
         backgroundColor: '#ecece6',
         color: '#0e0e0d',
         border: '1px solid #b8b8b0',
-        borderRadius: '4px',
+        borderRadius: '0px',
         padding: '6px 12px',
         fontSize: '17px',
-        fontFamily: 'ContourMono',
+        fontFamily: 'Geist Mono',
         textTransform: 'uppercase',
       },
       children: `#${tag}`,
@@ -130,7 +131,7 @@ export async function generateOgImagePng(input: OgImageInput): Promise<Buffer> {
         flexDirection: 'column',
         justifyContent: 'space-between',
         backgroundColor: '#f4f4f0',
-        fontFamily: 'ContourSans',
+        fontFamily: 'Geist',
         position: 'relative',
       },
       children: [
@@ -256,7 +257,7 @@ export async function generateOgImagePng(input: OgImageInput): Promise<Buffer> {
                               style: {
                                 display: 'flex',
                                 fontSize: '16px',
-                                fontFamily: 'ContourMono',
+                                fontFamily: 'Geist Mono',
                                 color: '#5a5a54',
                                 textTransform: 'uppercase',
                               },
@@ -274,11 +275,11 @@ export async function generateOgImagePng(input: OgImageInput): Promise<Buffer> {
                           alignItems: 'center',
                           border: '1px solid #2f5bff',
                           color: '#2046db',
-                          borderRadius: '9999px',
+                          borderRadius: '0px',
                           padding: '5px 14px',
                           fontSize: '15px',
                           fontWeight: 700,
-                          fontFamily: 'ContourMono',
+                          fontFamily: 'Geist Mono',
                         },
                         children: badgeLabel,
                       },
@@ -324,7 +325,7 @@ export async function generateOgImagePng(input: OgImageInput): Promise<Buffer> {
                           display: 'flex',
                           alignItems: 'center',
                           gap: '14px',
-                          fontFamily: 'ContourMono',
+                          fontFamily: 'Geist Mono',
                           fontSize: '17px',
                           color: '#0e0e0d',
                           textTransform: 'uppercase',
