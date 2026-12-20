@@ -12,6 +12,7 @@ import ReadingProgress from '../../../components/ReadingProgress.astro';
 import HeadingAnchors from '../../../components/HeadingAnchors.astro';
 import RelatedPosts from '../../../components/RelatedPosts.astro';
 import SeriesNav from '../../../components/SeriesNav.astro';
+import AuthorStrip from '../../../components/AuthorStrip.astro';
 import { getCollection, render, type CollectionEntry } from 'astro:content';
 import { siteConfig } from '../../../config/site';
 import {
@@ -191,6 +192,7 @@ const showReadingTime = features.readingTime !== false;
 const showTags = features.tags !== false;
 const showAudio = features.audioPlayer !== false;
 const showShare = features.socialShare !== false;
+const showAuthorStrip = features.authorStrip !== false;
 const showRelatedPosts = features.relatedPosts !== false;
 const showSeriesNav = features.seriesNav !== false && Boolean(post?.data.series);
 const seriesPosts = showSeriesNav && post
@@ -366,6 +368,8 @@ const showToc = features.tableOfContents !== false && headings.length > 0;
               lang={lang}
             />
           )}
+
+          {showAuthorStrip && <AuthorStrip lang={lang} />}
 
           {showRelatedPosts && (
             <RelatedPosts

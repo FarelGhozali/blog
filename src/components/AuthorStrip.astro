@@ -1,0 +1,202 @@
+---
+import { siteConfig } from '../config/site';
+import { DEFAULT_LANG, uiStrings, type Lang } from '../utils/i18n';
+
+interface Props {
+  lang?: Lang;
+}
+
+const { lang = DEFAULT_LANG } = Astro.props;
+const t = uiStrings[lang];
+const isId = lang === 'id';
+const portfolioHref = siteConfig.portfolioUrl;
+const githubHref = siteConfig.socialLinks.github;
+---
+
+<aside class="author-strip" aria-label={t.authorSectionLabel}>
+  <div class="author-strip__identity">
+    <div class="author-strip__mark-box" aria-hidden="true">
+      <svg class="author-strip__monogram" viewBox="0 0 68 40">
+        <path d="M4 37V3h20M4 20h15" />
+        <path d="M56 9V3H34v34h22V20H45" />
+        <circle class="author-strip__dot" cx="64" cy="36" r="2.6" />
+      </svg>
+    </div>
+
+    <div class="author-strip__body">
+      <p class="note author-strip__eyebrow">{t.writtenBy}</p>
+      <p class="author-strip__name">{siteConfig.author}</p>
+      <p class="author-strip__bio">{t.authorBio}</p>
+    </div>
+  </div>
+
+  <div class="author-strip__actions">
+    <a
+      href={portfolioHref}
+      class="btn btn--ghost author-strip__cta"
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={isId ? 'Buka Portfolio di tab baru' : 'Open Portfolio in a new tab'}
+    >
+      <span>Portfolio</span>
+      <span aria-hidden="true">↗</span>
+    </a>
+    {githubHref && (
+      <a
+        href={githubHref}
+        class="note link author-strip__secondary"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={isId ? 'Buka GitHub di tab baru' : 'Open GitHub in a new tab'}
+      >
+        GitHub ↗
+      </a>
+    )}
+  </div>
+</aside>
+
+<style>
+  .author-strip {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.15rem 1.5rem;
+    margin-top: 2rem;
+    padding: 1.15rem 1.25rem;
+    border: 1px solid var(--line-strong);
+    border-radius: 0;
+    background-color: var(--bg-surface);
+    transition: border-color var(--dur-1) var(--ease-out);
+  }
+
+  .author-strip::before,
+  .author-strip::after {
+    content: "";
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    border: solid var(--accent);
+    pointer-events: none;
+  }
+
+  .author-strip::before {
+    border-width: 1px 0 0 1px;
+    top: -4px;
+    left: -4px;
+  }
+
+  .author-strip::after {
+    border-width: 0 1px 1px 0;
+    bottom: -4px;
+    right: -4px;
+  }
+
+  .author-strip:hover {
+    border-color: var(--ink);
+  }
+
+  .author-strip__identity {
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+    flex: 1 1 320px;
+    min-width: 0;
+  }
+
+  .author-strip__mark-box {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 3.1rem;
+    height: 3.1rem;
+    border: 1px solid var(--line);
+    background-color: var(--bg);
+    color: var(--ink);
+  }
+
+  .author-strip__monogram {
+    display: block;
+    width: 2rem;
+    height: auto;
+    overflow: visible;
+  }
+
+  .author-strip__monogram path {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 4.4px;
+    stroke-linecap: square;
+    stroke-linejoin: miter;
+  }
+
+  .author-strip__dot {
+    fill: var(--accent);
+  }
+
+  .author-strip__body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-width: 0;
+  }
+
+  .author-strip__eyebrow {
+    margin: 0;
+    color: var(--accent-text);
+  }
+
+  .author-strip__name {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.3;
+    color: var(--ink);
+  }
+
+  .author-strip__bio {
+    margin: 0.1rem 0 0;
+    font-size: 0.87rem;
+    line-height: 1.55;
+    color: var(--muted);
+    max-width: 54ch;
+  }
+
+  .author-strip__actions {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    flex-shrink: 0;
+  }
+
+  .author-strip__cta {
+    height: 2.25rem;
+    padding-inline: 1rem;
+    font-size: 0.82rem;
+  }
+
+  .author-strip__secondary {
+    white-space: nowrap;
+    color: var(--ink);
+  }
+
+  @media (max-width: 600px) {
+    .author-strip {
+      padding: 1rem;
+    }
+
+    .author-strip__actions {
+      width: 100%;
+      padding-top: 0.75rem;
+      border-top: 1px solid var(--line);
+    }
+  }
+
+  @media print {
+    .author-strip {
+      display: none !important;
+    }
+  }
+</style>

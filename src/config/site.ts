@@ -22,6 +22,7 @@ export interface SiteFeatures {
   comments?: boolean;
   relatedPosts?: boolean;
   seriesNav?: boolean;
+  authorStrip?: boolean;
 }
 
 export interface SiteConfig {
@@ -96,6 +97,7 @@ export const siteConfig: SiteConfig = {
     comments: false,
     relatedPosts: true,
     seriesNav: true,
+    authorStrip: true,
   },
   socialLinks: {
     github: 'https://github.com/FarelGhozali',

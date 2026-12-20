@@ -190,6 +190,10 @@ export const uiStrings = {
     seriesMoreParts: '+{count} bagian lagi',
     filterAllPosts: 'Semua',
     filterSeriesOnly: 'Seri',
+    writtenBy: 'Ditulis oleh',
+    authorBio:
+      'Mahasiswa Teknik Informatika yang mendokumentasikan sistem Linux, infrastruktur server self-hosted, dan rekayasa perangkat lunak.',
+    authorSectionLabel: 'Tentang penulis',
     shareLabel: 'Bagikan:',
     shareArticle: 'Bagikan artikel',
     shareButton: 'Bagikan',
@@ -275,6 +279,10 @@ export const uiStrings = {
     seriesMoreParts: '+{count} more',
     filterAllPosts: 'All',
     filterSeriesOnly: 'Series',
+    writtenBy: 'Written by',
+    authorBio:
+      'Informatics Engineering student documenting Linux systems, self-hosted server infrastructure, and software engineering.',
+    authorSectionLabel: 'About the author',
     shareLabel: 'Share:',
     shareArticle: 'Share article',
     shareButton: 'Share',
