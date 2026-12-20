@@ -33,6 +33,42 @@ const showReadingTime = siteConfig.features?.readingTime !== false;
 const getReadingTime = (body?: string) =>
   Math.max(1, Math.ceil((body ?? '').split(/\s+/).filter(Boolean).length / 200));
 
+// Aggregate multi-part series (>= 2 posts), ordered by latest update
+const seriesMap = new Map<string, typeof allPosts>();
+for (const item of allPosts) {
+  const seriesName = item.entry.data.series?.trim();
+  if (!seriesName) continue;
+  const list = seriesMap.get(seriesName) ?? [];
+  list.push(item);
+  seriesMap.set(seriesName, list);
+}
+
+const featuredSeries = [...seriesMap.entries()]
+  .filter(([, items]) => items.length >= 2)
+  .map(([name, items]) => {
+    const ordered = [...items].sort((a, b) => {
+      const orderA = a.entry.data.seriesOrder;
+      const orderB = b.entry.data.seriesOrder;
+      if (orderA !== undefined && orderB !== undefined && orderA !== orderB) {
+        return orderA - orderB;
+      }
+      if (orderA !== undefined && orderB === undefined) return -1;
+      if (orderA === undefined && orderB !== undefined) return 1;
+      const dateDiff = a.entry.data.pubDate.valueOf() - b.entry.data.pubDate.valueOf();
+      return dateDiff !== 0 ? dateDiff : a.slug.localeCompare(b.slug);
+    });
+    const latestPubDate = Math.max(...ordered.map((p) => p.entry.data.pubDate.valueOf()));
+    const totalReadingMin = ordered.reduce((sum, p) => sum + getReadingTime(p.entry.body), 0);
+    return {
+      name,
+      posts: ordered,
+      firstPost: ordered[0],
+      latestPubDate,
+      totalReadingMin,
+    };
+  })
+  .sort((a, b) => b.latestPubDate - a.latestPubDate);
+
 // Aggregate tags with counts
 const tagsMap = new Map<string, number>();
 for (const item of allPosts) {
@@ -41,6 +77,7 @@ for (const item of allPosts) {
   }
 }
 const topTags = [...tagsMap.entries()].sort((a, b) => b[1] - a[1]);
+const featuredTags = topTags.slice(0, 10);
 ---
 
 <BaseLayout lang={lang} description={t.heroSubtitle} wide={true}>
@@ -106,6 +143,71 @@ const topTags = [...tagsMap.entries()].sort((a, b) => b[1] - a[1]);
     </ul>
   </section>
 
+  <!-- Featured Technical Series -->
+  {siteConfig.features?.seriesNav !== false && featuredSeries.length > 0 && (
+    <section class="home-section" aria-labelledby="featured-series-heading">
+      <div class="section-head">
+        <h2 id="featured-series-heading">{t.featuredSeries}</h2>
+        <a href={`${localizedPath(lang, '/blog')}?mode=series`} class="note link notes__archive">
+          {t.viewSeriesArchive} ({featuredSeries.length}) <span class="notes__ext" aria-hidden="true">→</span>
+        </a>
+      </div>
+
+      <div class="series-showcase">
+        {featuredSeries.map((group, idx) => {
+          const visibleParts = group.posts.slice(0, 3);
+          const extraCount = group.posts.length - visibleParts.length;
+          return (
+            <article class="series-card" data-reveal="up">
+              <div class="series-card__meta">
+                <span class="note note--accent">{String(idx + 1).padStart(2, '0')}</span>
+                <span class="series-card__badge note">
+                  {t.seriesPartsCount.replace('{count}', String(group.posts.length))}
+                </span>
+                {showReadingTime && (
+                  <span class="note series-card__time">
+                    {group.totalReadingMin} {t.minRead}
+                  </span>
+                )}
+              </div>
+
+              <h3 class="series-card__title">
+                <a href={localizedPath(lang, `/blog/${group.firstPost.slug}`)} class="series-card__title-link">
+                  {group.name}
+                </a>
+              </h3>
+
+              <ol class="series-card__parts">
+                {visibleParts.map((part, partIdx) => (
+                  <li class="series-card__part">
+                    <a href={localizedPath(lang, `/blog/${part.slug}`)} class="series-card__part-link">
+                      <span class="series-card__part-num note" aria-hidden="true">
+                        {String(partIdx + 1).padStart(2, '0')}
+                      </span>
+                      <span class="series-card__part-title">{part.entry.data.title}</span>
+                    </a>
+                  </li>
+                ))}
+              </ol>
+
+              {extraCount > 0 && (
+                <p class="note series-card__more">
+                  {t.seriesMoreParts.replace('{count}', String(extraCount))}
+                </p>
+              )}
+
+              <div class="series-card__foot">
+                <a href={localizedPath(lang, `/blog/${group.firstPost.slug}`)} class="note link series-card__start">
+                  {t.startSeries} <span class="series-card__arrow" aria-hidden="true">→</span>
+                </a>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+    </section>
+  )}
+
   <!-- Explore by Topics / Tags Cloud -->
   {siteConfig.features?.tags !== false && topTags.length > 0 && (
     <section class="home-section">
@@ -117,7 +219,7 @@ const topTags = [...tagsMap.entries()].sort((a, b) => b[1] - a[1]);
       </div>
 
       <div class="tags-cloud">
-        {topTags.map(([tag, count]) => (
+        {featuredTags.map(([tag, count]) => (
           <a href={localizedPath(lang, `/tags/${tag}`)} class="tag-pill">
             <span>#{tag}</span>
             <span class="tag-count">{count}</span>
@@ -287,6 +389,134 @@ const topTags = [...tagsMap.entries()].sort((a, b) => b[1] - a[1]);
     transform: translateX(3px);
   }
 
+  .series-showcase {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(1rem, 1.8vw, 1.5rem);
+  }
+
+  .series-card {
+    display: flex;
+    flex-direction: column;
+    padding: 1.15rem 1.2rem;
+    border: 1px solid var(--line);
+    border-top: 2px solid var(--line-strong);
+    border-radius: 0;
+    background-color: var(--bg-surface);
+    transition: border-color var(--dur-1) var(--ease-out), background-color var(--dur-1) var(--ease-out);
+  }
+
+  .series-card:hover {
+    border-color: var(--line-strong);
+    border-top-color: var(--accent);
+  }
+
+  .series-card__meta {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    margin-bottom: 0.75rem;
+  }
+
+  .series-card__badge {
+    padding: 0.1rem 0.42rem;
+    border: 1px solid var(--line);
+    border-radius: 0;
+    background-color: var(--bg);
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .series-card__time {
+    margin-left: auto;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .series-card__title {
+    margin: 0 0 0.85rem;
+    font-size: clamp(1.06rem, 1rem + 0.25vw, 1.2rem);
+    font-weight: 500;
+    line-height: 1.28;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    overflow-wrap: break-word;
+  }
+
+  .series-card__title-link {
+    transition: color var(--dur-1) var(--ease-out);
+  }
+
+  .series-card__title-link:hover {
+    color: var(--accent-text);
+  }
+
+  .series-card__parts {
+    list-style: none;
+    margin: 0 0 1rem;
+    padding: 0;
+    border-top: 1px solid var(--line);
+  }
+
+  .series-card__part {
+    border-bottom: 1px solid var(--line);
+  }
+
+  .series-card__part-link {
+    display: flex;
+    align-items: baseline;
+    gap: 0.55rem;
+    padding: 0.5rem 0;
+    font-size: 0.84rem;
+    line-height: 1.42;
+    color: var(--muted);
+    transition: color var(--dur-1) var(--ease-out);
+  }
+
+  .series-card__part-link:hover {
+    color: var(--accent-text);
+  }
+
+  .series-card__part-num {
+    flex-shrink: 0;
+    font-variant-numeric: tabular-nums;
+    color: var(--muted);
+  }
+
+  .series-card__part-link:hover .series-card__part-num {
+    color: var(--accent-text);
+  }
+
+  .series-card__part-title {
+    min-width: 0;
+    overflow-wrap: break-word;
+  }
+
+  .series-card__more {
+    margin: -0.45rem 0 0.85rem;
+  }
+
+  .series-card__foot {
+    margin-top: auto;
+    padding-top: 0.25rem;
+  }
+
+  .series-card__start {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    color: var(--accent-text);
+  }
+
+  .series-card__arrow {
+    display: inline-block;
+    transition: transform var(--dur-1) var(--ease-out);
+  }
+
+  .series-card__start:hover .series-card__arrow {
+    transform: translateX(3px);
+  }
+
   .tags-cloud {
     display: flex;
     flex-wrap: wrap;
@@ -298,7 +528,17 @@ const topTags = [...tagsMap.entries()].sort((a, b) => b[1] - a[1]);
     font-variant-numeric: tabular-nums;
   }
 
+  @media (max-width: 1024px) {
+    .series-showcase {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
   @media (max-width: 860px) {
+    .series-showcase {
+      grid-template-columns: 1fr;
+    }
+
     .notes__line,
     .note-card__dot {
       display: none;
