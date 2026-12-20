@@ -269,7 +269,7 @@ const defaultAccent = siteConfig.defaultAccent;
           for (const cls of ['has-cursor', 'motion-ready'] as const) {
             newRoot.classList.toggle(cls, curRoot.classList.contains(cls));
           }
-          newRoot.classList.remove('is-modal-open');
+          newRoot.classList.remove('is-modal-open', 'is-text-zone');
 
           const themeColor = document.querySelector('meta[name="theme-color"]')?.getAttribute('content');
           const newThemeColor = newDoc.querySelector('meta[name="theme-color"]');
