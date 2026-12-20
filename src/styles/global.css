@@ -290,41 +290,7 @@ main:focus,
   }
 }
 
-/* Grid Overlay (shortcut G) */
-.grid-overlay {
-  position: fixed;
-  inset: 0;
-  max-width: 90rem;
-  margin-inline: auto;
-  z-index: 90;
-  padding-inline: var(--gutter);
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity var(--dur-1) var(--ease-out);
-}
-
-.grid-overlay > div {
-  height: 100%;
-}
-
-.grid-overlay span {
-  background: color-mix(in oklab, var(--accent) 9%, transparent);
-  border-inline: 1px solid color-mix(in oklab, var(--accent) 35%, transparent);
-}
-
-:root[data-grid="on"] .grid-overlay {
-  opacity: 1;
-}
-
-@media (max-width: 767px) {
-  .grid-overlay .grid-12 {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-
-  .grid-overlay span:nth-child(n + 5) {
-    display: none;
-  }
-}
+/* Grid Overlay (shortcut G) — styles live in src/components/GridOverlay.astro */
 
 /* Contour Structural Typography & Labels */
 .note {
