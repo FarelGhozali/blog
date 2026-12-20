@@ -31,9 +31,18 @@ export function rehypeTables() {
           type: 'element',
           tagName: 'div',
           properties: {
-            className: ['table-wrapper'],
+            className: ['table-frame'],
           },
-          children: [node],
+          children: [
+            {
+              type: 'element',
+              tagName: 'div',
+              properties: {
+                className: ['table-wrapper'],
+              },
+              children: [node],
+            },
+          ],
         });
       },
     },

@@ -10,6 +10,7 @@ import { rehypeKatex } from './src/plugins/rehype-katex.mjs';
 import { rehypeHeadingAnchors } from './src/plugins/rehype-heading-anchors.mjs';
 import { rehypeWikilinks } from './src/plugins/rehype-wikilinks.mjs';
 import { rehypeTables } from './src/plugins/rehype-tables.mjs';
+import { shikiCodeMetaTransformer } from './src/plugins/shiki-code-meta.mjs';
 
 const env = { ...loadEnv(process.env.NODE_ENV ?? 'development', process.cwd(), ''), ...process.env };
 if (env.SITE_URL) {
@@ -91,7 +92,8 @@ export default defineConfig({
         dark: 'github-dark-dimmed',
       },
       defaultColor: false,
-      wrap: true,
+      wrap: false,
+      transformers: [shikiCodeMetaTransformer()],
     },
   },
   vite: {
