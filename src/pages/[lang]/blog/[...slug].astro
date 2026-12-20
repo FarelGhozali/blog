@@ -234,6 +234,18 @@ const showToc = features.tableOfContents !== false && headings.length > 0;
       <!-- Main Content Column -->
       <div class="post-main">
         <article class="post-article">
+          <nav class="note post-breadcrumb" aria-label={lang === 'id' ? 'Navigasi jejak' : 'Breadcrumb'}>
+            <a href={localizedPath(lang, '/')} class="link">{t.navHome}</a>
+            <span aria-hidden="true">/</span>
+            <a href={localizedPath(lang, '/blog')} class="link">{t.navBlog}</a>
+            {post.data.series && (
+              <>
+                <span aria-hidden="true">/</span>
+                <span class="note--accent">{post.data.series}</span>
+              </>
+            )}
+          </nav>
+
           <header class="post-header">
             <div class="post-meta">
               <time datetime={post.data.pubDate.toISOString()}>{formattedDate}</time>
@@ -259,43 +271,38 @@ const showToc = features.tableOfContents !== false && headings.length > 0;
                 </>
               )}
               {otherLangs.length > 0 && (
-                <>
-                  <span class="meta-dot">·</span>
-                  <span class="meta-translations">
-                    {otherLangs.map((altLang) => {
-                      const altHref = alternates.find((a) => a.lang === altLang)?.href ?? localizedPath(altLang, `/blog/${slug}`);
-                      return (
-                        <a
-                          href={altHref}
-                          class="translation-pill"
-                          hreflang={LANGUAGE_META[altLang].htmlLang}
-                        >
-                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <circle cx="12" cy="12" r="10"></circle>
-                            <line x1="2" y1="12" x2="22" y2="12"></line>
-                            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
-                          </svg>
-                          {altLang === 'id' ? 'Baca dalam Bahasa Indonesia' : 'Read in English'}
-                        </a>
-                      );
-                    })}
-                  </span>
-                </>
-              )}
-              {showTags && post.data.tags && post.data.tags.length > 0 && (
-                <>
-                  <span class="meta-dot">·</span>
-                  <span class="meta-tags">
-                    {post.data.tags.map((tag: string) => (
-                      <a href={localizedPath(lang, `/tags/${tag}`)} class="tag">#{tag}</a>
-                    ))}
-                  </span>
-                </>
+                <span class="meta-translations">
+                  {otherLangs.map((altLang) => {
+                    const altHref = alternates.find((a) => a.lang === altLang)?.href ?? localizedPath(altLang, `/blog/${slug}`);
+                    return (
+                      <a
+                        href={altHref}
+                        class="translation-pill"
+                        hreflang={LANGUAGE_META[altLang].htmlLang}
+                      >
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <circle cx="12" cy="12" r="10"></circle>
+                          <line x1="2" y1="12" x2="22" y2="12"></line>
+                          <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+                        </svg>
+                        {altLang === 'id' ? 'Baca dalam Bahasa Indonesia' : 'Read in English'}
+                      </a>
+                    );
+                  })}
+                </span>
               )}
             </div>
 
             <h1 class="post-title">{post.data.title}</h1>
             <p class="post-description">{post.data.description}</p>
+
+            {showTags && post.data.tags && post.data.tags.length > 0 && (
+              <div class="meta-tags">
+                {post.data.tags.map((tag: string) => (
+                  <a href={localizedPath(lang, `/tags/${tag}`)} class="tag">#{tag}</a>
+                ))}
+              </div>
+            )}
 
             {isFallback && (
               <div class="fallback-banner" role="note">
@@ -458,6 +465,20 @@ const showToc = features.tableOfContents !== false && headings.length > 0;
     height: 100%;
   }
 
+  .post-breadcrumb {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+    margin-bottom: 0.9rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .post-breadcrumb a {
+    color: var(--accent-text);
+  }
+
   .post-header {
     margin-bottom: 2rem;
     padding-bottom: 1.5rem;
@@ -492,6 +513,7 @@ const showToc = features.tableOfContents !== false && headings.length > 0;
     display: inline-flex;
     align-items: center;
     gap: 0.35rem;
+    margin-left: auto;
   }
 
   .translation-pill {
@@ -543,10 +565,11 @@ const showToc = features.tableOfContents !== false && headings.length > 0;
   }
 
   .meta-tags {
-    display: inline-flex;
+    display: flex;
     align-items: center;
-    gap: 0.35rem;
+    gap: 0.4rem;
     flex-wrap: wrap;
+    margin-top: 1.05rem;
   }
 
   .tag {
@@ -665,6 +688,10 @@ const showToc = features.tableOfContents !== false && headings.length > 0;
   }
 
   @media (max-width: 600px) {
+    .meta-translations {
+      margin-left: 0;
+    }
+
     .post-nav {
       grid-template-columns: minmax(0, 1fr);
     }
