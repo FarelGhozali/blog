@@ -80,7 +80,7 @@ Sebelum memasang *add-on*, pastikan paket Blender yang terpasang di sistem Linux
 
 2. **Checklist Migrasi dari Flatpak ke Blender Native / Repositori Distro:**
    - **Verifikasi Versi:** Jalankan `blender --version` setelah instalasi. Jika repositori distro Anda masih menyediakan versi di bawah `5.1`, gunakan arsip Native `.tar.xz` langsung dari situs resmi [blender.org](https://www.blender.org/download/).
-   - **Pasang Ulang Add-on & Konfigurasi GPU:** Flatpak menyimpan konfigurasi di `~/.var/app/org.blender.Blender/config/blender/`, sedangkan Blender native/distro membaca `~/.config/blender/`. Anda wajib memasang ulang *add-on* Blender Lab dan mengaktifkan kembali **Cycles Render Devices (GPU)**.
+   - **Pasang Ulang Add-on & Konfigurasi Sistem/GPU:** Flatpak menyimpan konfigurasi di `~/.var/app/org.blender.Blender/config/blender/`, sedangkan Blender native/distro membaca `~/.config/blender/`. Anda wajib memasang ulang *add-on* Blender Lab, mengaktifkan kembali **Allow Online Access** (**System > Network**), serta **Cycles Render Devices (GPU)**.
    - **Akses Screenshot (`/tmp`) Otomatis Aktif:** Tanpa isolasi *sandbox*, *tool* `look` langsung dapat membaca hasil tangkapan layar *viewport* di `/tmp`.
    - **Hapus Paket Flatpak Lama:** Jalankan `flatpak uninstall org.blender.Blender` agar *app launcher* tidak membuka versi lama secara tidak sengaja.
 
@@ -110,8 +110,9 @@ uv --version
 
 1. Pastikan tidak ada *add-on* MCP lain yang aktif di **Edit > Preferences > Add-ons** agar tidak terjadi konflik *socket*.
 2. Buka halaman resmi **[Blender Lab MCP Server](https://www.blender.org/lab/mcp-server/)**.
-3. Tarik dan lepas (*Drag and Drop*) tombol instalasi *add-on* dari browser ke jendela Blender **sebanyak dua kali** (pertama untuk mendaftarkan repositori ekstensi Blender Lab, kedua untuk memasang *add-on*), atau unduh arsipnya lalu pasang lewat **Edit > Preferences > Add-ons > Install from Disk**.
-4. Pastikan *add-on* resmi dalam kondisi tercentang aktif, lalu klik ikon menu kiri bawah jendela Preferences > **Save Preferences**.
+3. Tarik dan lepas (*Drag and Drop*) tombol instalasi *add-on* dari browser ke jendela Blender **sebanyak dua kali** (pertama untuk mendaftarkan repositori ekstensi Blender Lab, kedua untuk memasang *add-on*), atau unduh arsip ekstensi lalu *drag and drop* langsung ke jendela Blender / pasang lewat **Edit > Preferences > Add-ons > Install from Disk**.
+4. Buka **Edit > Preferences > System > Network** dan centang **Allow Online Access**. Meskipun *socket* MCP hanya berjalan secara lokal, Blender mewajibkan opsi ini aktif sebelum server *add-on* dapat dinyalakan—tanpa langkah ini, Blender akan menampilkan pesan *"Online access must be enabled in the system preferences"* saat Anda mencoba memulai MCP.
+5. Pastikan *add-on* resmi dalam kondisi tercentang aktif di **Add-ons**, lalu klik ikon menu kiri bawah jendela Preferences > **Save Preferences**.
 
 ### 3. Clone Source Code Server Resmi & Bangun Environment `uv`
 
@@ -146,14 +147,15 @@ Disarankan pula untuk mengaktifkan akselerasi perangkat keras GPU melalui **Edit
 
 Selanjutnya, aktifkan *socket server* di Blender:
 
-1. Khusus pengguna Blender versi Flatpak, pastikan izin jaringan aktif:
+1. Pastikan opsi **Allow Online Access** sudah aktif di **Edit > Preferences > System > Network** (jika belum dicentang, Blender akan menolak menyalakan server dengan pesan *"Online access must be enabled in the system preferences"*).
+2. Khusus pengguna Blender versi Flatpak, pastikan izin jaringan aktif:
 
    ```bash
    flatpak override --user --share=network org.blender.Blender
    ```
 
-2. Di jendela utama **3D Viewport** Blender, tekan tombol **`N`** untuk membuka *sidebar* kanan, lalu pilih tab *add-on* resmi **Blender Lab**.
-3. Klik tombol **Connect** / aktifkan server pada panel *sidebar* tersebut.
+3. Di jendela utama **3D Viewport** Blender, tekan tombol **`N`** untuk membuka *sidebar* kanan, lalu pilih tab *add-on* resmi **Blender Lab**.
+4. Klik tombol **Start** / **Connect** untuk mengaktifkan server pada panel *sidebar* tersebut.
 
 ---
 
@@ -300,6 +302,7 @@ Server harus mengembalikan status **`HTTP/2 406 Not Acceptable`** dengan pesan J
 
 | Gejala / Pesan Error | Penyebab Utama | Solusi Pasti |
 | :--- | :--- | :--- |
+| **`Online access must be enabled in the system preferences`** saat menyalakan server MCP di Blender | Pengaturan keamanan *offline-first* Blender masih memblokir akses jaringan ekstensi (atau Blender dijalankan dengan flag `--offline-mode`). | Buka **Edit > Preferences > System > Network**, centang **Allow Online Access**, klik **Save Preferences**, lalu nyalakan ulang server MCP (pastikan Blender tidak dibuka dengan `--offline-mode`). |
 | **`error: Failed to spawn: blender-mcp` (`os error 2`)** | Parameter `--directory` pada `uv` diarahkan ke folder induk `blender_mcp`, bukan subfolder `blender_mcp/mcp`. | Arahkan `--directory` ke *path* lengkap subfolder `mcp` (contoh: `/home/username/Documents/GitHub/blender_mcp/mcp`) tempat `pyproject.toml` berada. |
 | **`HTTP/2 404 Not Found` saat mengakses `/mcp`** | Server resmi Blender Lab melayani Streamable HTTP di jalur *root* (`/`), bukan di sub-path `/mcp`. | Hapus akhiran `/mcp` pada `curl` maupun di Custom Connectors Gemini Web (gunakan `https://blender-mcp.<domain-anda>.com`). |
 | **`HTTP/2 421 Invalid Host header`** | Proteksi *DNS rebinding* pada server HTTP menolak *header* domain publik dari Cloudflare. | Pada pengaturan rute Cloudflare Tunnel, buka **Additional application settings > HTTP Settings** dan isi **HTTP Host Header** dengan `localhost:8000`. |
@@ -309,7 +312,7 @@ Server harus mengembalikan status **`HTTP/2 406 Not Acceptable`** dengan pesan J
 | **`Error capturing screenshot: Screenshot file was not created`** | Blender berjalan di dalam Flatpak sehingga direktori `/tmp` terisolasi dari sistem *host*. | Gunakan Blender versi Native (`.tar.xz`) atau paket distro (`5.1+`), atau instruksikan agen untuk hanya memakai `get_scene_info` tanpa memanggil `look`. |
 | **Dialog *"Blender Is Not Responding"* saat merender pratinjau** | *Main thread* UI Blender terblokir sementara saat mengompilasi *shader* untuk *tool* `look`. | Klik **Wait** (jangan *Force Quit*), atur `gsettings set org.gnome.mutter check-alive-timeout 30000` (pada GNOME), dan batasi pemanggilan *tool* `look`. |
 | **MCP tidak muncul di menu `/mcp` OpenCode** | Blok `"mcp"` bersarang di dalam `"provider"`, memakai *key* `"mcpServers"`, atau menggunakan `~` / `$HOME`. | Pindahkan blok `"mcp"` ke level terluar `opencode.jsonc` sejajar `"$schema"` dan gunakan *path* absolut `/home/...`. |
-| **Add-on atau GPU hilang setelah migrasi dari Flatpak ke Native/Distro** | Blender native/distro membaca `~/.config/blender/`, terpisah dari direktori konfigurasi Flatpak (`~/.var/app/...`). | Pasang ulang *add-on* Blender Lab dan aktifkan kembali **Cycles Render Devices (GPU)** di Blender baru, lalu klik **Save Preferences**. |
+| **Add-on atau GPU hilang setelah migrasi dari Flatpak ke Native/Distro** | Blender native/distro membaca `~/.config/blender/`, terpisah dari direktori konfigurasi Flatpak (`~/.var/app/...`). | Pasang ulang *add-on* Blender Lab, centang kembali **Allow Online Access** (**System > Network**), dan aktifkan **Cycles Render Devices (GPU)** di Blender baru, lalu klik **Save Preferences**. |
 
 ---
 

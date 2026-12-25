@@ -81,7 +81,7 @@ Before installing the add-on, verify how Blender is packaged on your Linux syste
 
 2. **Checklist When Migrating from Flatpak to Native / Distro Blender:**
    - **Check Blender Version:** Run `blender --version` after installation. If your distribution's repository still ships a version older than `5.1`, download the official `.tar.xz` archive from [blender.org](https://www.blender.org/download/).
-   - **Reinstall Add-on & Re-enable GPU Acceleration:** Flatpak stores configuration under `~/.var/app/org.blender.Blender/config/blender/`, whereas native/distro builds read from `~/.config/blender/`. Reinstall the Blender Lab add-on and re-enable **Cycles Render Devices (GPU)**.
+   - **Reinstall Add-on & Re-enable System/GPU Settings:** Flatpak stores configuration under `~/.var/app/org.blender.Blender/config/blender/`, whereas native/distro builds read from `~/.config/blender/`. Reinstall the Blender Lab add-on, re-enable **Allow Online Access** (**System > Network**), and re-enable **Cycles Render Devices (GPU)**.
    - **Automatic `/tmp` Screenshot Support:** Without sandbox isolation, the `look` tool immediately works with `/tmp`.
    - **Remove the Old Flatpak Package:** Run `flatpak uninstall org.blender.Blender` so your desktop launcher does not accidentally open the older Flatpak build.
 
@@ -111,8 +111,9 @@ uv --version
 
 1. Ensure no other MCP add-ons are enabled under **Edit > Preferences > Add-ons** to prevent socket conflicts.
 2. Open the official **[Blender Lab MCP Server](https://www.blender.org/lab/mcp-server/)** page.
-3. **Drag and drop** the add-on installation button from your browser into the Blender window **twice** (first to register the Blender Lab extension repository, second to install the add-on), or download the archive and install it via **Edit > Preferences > Add-ons > Install from Disk**.
-4. Verify the official add-on is checked, then open the bottom-left menu in Preferences and click **Save Preferences**.
+3. **Drag and drop** the add-on installation button from your browser into the Blender window **twice** (first to register the Blender Lab extension repository, second to install the add-on), or download the extension archive and drag and drop it directly into Blender / install it via **Edit > Preferences > Add-ons > Install from Disk**.
+4. Open **Edit > Preferences > System > Network** and check **Allow Online Access**. Even though the MCP socket runs locally, Blender requires this permission to be enabled before the add-on can start its server—otherwise, attempting to start MCP displays *"Online access must be enabled in the system preferences"*.
+5. Verify the official add-on is checked under **Add-ons**, then open the bottom-left menu in Preferences and click **Save Preferences**.
 
 ### 3. Clone the Official Server Repository & Build the `uv` Environment
 
@@ -147,14 +148,15 @@ You should also enable GPU hardware acceleration under **Edit > Preferences > Sy
 
 Next, enable the socket server in Blender:
 
-1. If using the Flatpak build, ensure network sharing is enabled:
+1. Verify that **Allow Online Access** is enabled under **Edit > Preferences > System > Network** (if unchecked, Blender blocks the server from starting with *"Online access must be enabled in the system preferences"*).
+2. If using the Flatpak build, ensure network sharing is enabled:
 
    ```bash
    flatpak override --user --share=network org.blender.Blender
    ```
 
-2. In Blender's main **3D Viewport**, press **`N`** to open the right-hand sidebar and select the official **Blender Lab** add-on tab.
-3. Click **Connect** / enable the server in that sidebar panel.
+3. In Blender's main **3D Viewport**, press **`N`** to open the right-hand sidebar and select the official **Blender Lab** add-on tab.
+4. Click **Start** / **Connect** to enable the server in that sidebar panel.
 
 ---
 
@@ -301,6 +303,7 @@ The server should respond with **`HTTP/2 406 Not Acceptable`** and the JSON-RPC 
 
 | Symptom / Error Message | Root Cause | Solution |
 | :--- | :--- | :--- |
+| **`Online access must be enabled in the system preferences`** when starting the MCP server in Blender | Blender's offline-first security default still blocks extension network/socket access (or Blender was launched with `--offline-mode`). | Open **Edit > Preferences > System > Network**, check **Allow Online Access**, click **Save Preferences**, and start the MCP server again (ensure Blender was not launched with `--offline-mode`). |
 | **`error: Failed to spawn: blender-mcp` (`os error 2`)** | `--directory` in `uv` points to the parent `blender_mcp` folder instead of the `blender_mcp/mcp` subdirectory. | Point `--directory` to the full `mcp` subdirectory path (e.g., `/home/username/Documents/GitHub/blender_mcp/mcp`) containing `pyproject.toml`. |
 | **`HTTP/2 404 Not Found` when hitting `/mcp`** | The official Blender Lab server serves Streamable HTTP at the root path (`/`), not `/mcp`. | Remove `/mcp` from both your `curl` URL and Gemini Web Custom Connector URL (`https://blender-mcp.<yourdomain>.com`). |
 | **`HTTP/2 421 Invalid Host header`** | Built-in DNS rebinding protection rejects the public domain `Host` header forwarded by Cloudflare. | In your Cloudflare Tunnel route settings, go to **Additional application settings > HTTP Settings** and set **HTTP Host Header** to `localhost:8000`. |
@@ -310,7 +313,7 @@ The server should respond with **`HTTP/2 406 Not Acceptable`** and the JSON-RPC 
 | **`Error capturing screenshot: Screenshot file was not created`** | Blender is running inside Flatpak, isolating `/tmp` from the host filesystem. | Switch to the Native (`.tar.xz`) or distro package (`5.1+`) build, or instruct the agent to rely on `get_scene_info` instead of calling `look`. |
 | ***"Blender Is Not Responding"* dialog during preview renders** | Blender's main UI thread blocks briefly while compiling shaders for the `look` tool. | Click **Wait** (never *Force Quit*), set `gsettings set org.gnome.mutter check-alive-timeout 30000` (on GNOME), and limit `look` calls. |
 | **MCP server missing from OpenCode's `/mcp` menu** | The `"mcp"` block is nested inside `"provider"`, uses `"mcpServers"`, or uses `~` / `$HOME`. | Move `"mcp"` to the root level of `opencode.jsonc` alongside `"$schema"` and use an absolute `/home/...` path. |
-| **Add-on or GPU settings missing after migrating from Flatpak to Native/Distro** | Native/distro Blender reads `~/.config/blender/`, separate from Flatpak's `~/.var/app/...` directory. | Reinstall the Blender Lab add-on and re-enable **Cycles Render Devices (GPU)** in Blender, then click **Save Preferences**. |
+| **Add-on or GPU settings missing after migrating from Flatpak to Native/Distro** | Native/distro Blender reads `~/.config/blender/`, separate from Flatpak's `~/.var/app/...` directory. | Reinstall the Blender Lab add-on, re-enable **Allow Online Access** (**System > Network**) and **Cycles Render Devices (GPU)** in Blender, then click **Save Preferences**. |
 
 ---
 
