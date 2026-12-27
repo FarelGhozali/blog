@@ -1,10 +1,12 @@
 ---
-title: "Official Blender Lab MCP on Linux: OpenCode & Gemini Web"
-description: "Complete guide to integrating Blender Lab's official MCP server on Linux with OpenCode CLI (stdio) and Gemini Web via Streamable HTTP and Cloudflare Tunnel."
+title: "Official Blender Lab MCP on Linux: OpenCode, Antigravity & Gemini"
+seoTitle: "Blender Lab MCP Linux: OpenCode, Antigravity & Gemini"
+description: "Guide to integrating Blender Lab's official MCP server on Linux with OpenCode CLI, Antigravity CLI (stdio), and Gemini Web via Streamable HTTP and Cloudflare Tunnel."
 pubDate: 2026-12-05
+updatedDate: 2026-12-27
 lang: "en"
 slug: "official-blender-lab-mcp-linux-opencode-gemini"
-tags: ["mcp", "blender", "3d", "ai-agents", "gemini", "opencode", "cloudflare-tunnel", "linux"]
+tags: ["mcp", "blender", "3d", "ai-agents", "gemini", "opencode", "antigravity-cli", "cloudflare-tunnel", "linux"]
 series: "Blender MCP on Linux"
 seriesOrder: 1
 draft: false
@@ -12,11 +14,11 @@ draft: false
 
 Connecting 3D creation tools like Blender to AI agents via the **Model Context Protocol (MCP)** unlocks conversational workflows for scene prototyping, material setup, and performance diagnostics. Within the Blender ecosystem today, there are two primary approaches: community implementations (`mcp-for-blender`, covered in our [community Blender MCP integration guide on Linux](/en/blog/integrasi-blender-mcp-komunitas-linux/)), and the official experimental server developed by the Blender team itself—**[Blender Lab `blender_mcp`](https://projects.blender.org/lab/blender_mcp)**.
 
-This first part of our **Blender MCP on Linux** series focuses exclusively on **Blender Lab's official `blender_mcp`** and works across any Linux distribution (Ubuntu/Debian, Fedora, Arch, openSUSE, and Linux Mint). Compared to raw script execution approaches, the official `blender_mcp` targets **Blender 5.1 and newer** with three architectural advantages:
+This first part of our **Blender MCP on Linux** series focuses exclusively on **Blender Lab's official `blender_mcp`** and works across any Linux distribution (Ubuntu/Debian, Fedora, Arch, openSUSE, and Linux Mint). Compared to community implementations, the official `blender_mcp` targets **Blender 5.1 and newer** with three architectural advantages:
 
-1. **23 Structured, Purpose-Built Tools:** Instead of exposing arbitrary Python execution, the official server provides 23 well-defined tools for inspecting and manipulating scenes, objects, materials, lighting, and performance diagnostics.
+1. **26 Structured Tools + Integrated Python Execution:** The current official server exposes 26 purpose-built tools covering scene and object inspection (`get_objects_summary`, `get_object_detail_summary`), `.blend` file auditing (missing files, linked libraries, datablocks), bundled Blender Python API & user manual search, UI navigation, viewport/window screenshots, and Python script execution (`execute_blender_code` and `execute_blender_code_for_cli`).
 2. **Built-In Native Streamable HTTP:** The `blender-mcp` server ships with native `--transport http` support out of the box, connecting directly to **Gemini Web (Custom Connectors)** over Cloudflare Tunnel without requiring an external `mcp-proxy` bridge (a similar tunnel pattern can also [connect Gemini Web to a local codebase via Serena MCP](/en/blog/connect-web-ai-local-codebase-serena-mcp/)).
-3. **Dual-Client Flexibility (Local & Remote):** A single Blender add-on installation supports both low-latency daily terminal workflows (**OpenCode CLI** over `stdio`) and remote browser sessions (**Gemini Web** over HTTPS).
+3. **Multi-Client Flexibility (Local & Remote):** A single Blender add-on installation serves both low-latency terminal clients (**OpenCode CLI** and **Antigravity CLI** over `stdio`) and remote browser sessions (**Gemini Web** over HTTPS).
 
 ---
 
@@ -26,8 +28,9 @@ The integration runs a local socket server inside your active Blender session th
 
 ```mermaid
 flowchart TD
-    subgraph LocalClient["Path A: Local (OpenCode CLI)"]
+    subgraph LocalClient["Path A: Local (CLI via stdio)"]
         OC["OpenCode CLI"]
+        AGY["Antigravity CLI (agy)"]
     end
 
     subgraph RemoteClient["Path B: Remote (Gemini Web)"]
@@ -43,6 +46,7 @@ flowchart TD
     end
 
     OC -->|"stdio"| MCP_STDIO
+    AGY -->|"stdio"| MCP_STDIO
     MCP_STDIO -->|"Local Socket"| BLD
 
     GW -->|"HTTPS POST / SSE (/)"| CF
@@ -52,7 +56,7 @@ flowchart TD
 ```
 
 > [!WARNING] Single Active Client Socket Limit
-> The socket server inside the Blender add-on accepts **only one active client connection at a time**. If you previously started the HTTP server for Gemini Web, stop that process (`Ctrl+C`) before launching OpenCode CLI—and vice versa.
+> The socket server inside the Blender add-on accepts **only one active client connection at a time**. If you previously started the HTTP server for Gemini Web (or another CLI session), stop that process first before connecting OpenCode CLI or Antigravity CLI—and vice versa.
 
 ---
 
@@ -107,7 +111,7 @@ uv --version
 ### 2. Install the Official Add-on in Blender 5.1+
 
 > [!NOTE] Skip Extra Demo Components
-> You do **not** need to install the `llama.cpp` web UI shown on the Blender Lab showcase page, as `blender_mcp` adheres to the open MCP specification and works directly with OpenCode CLI and Gemini Web. Likewise, ignore the `.mcpb` (*MCP Bundle*) download—we will run the server directly from the official source repository via `uv`.
+> You do **not** need to install the `llama.cpp` web UI shown on the Blender Lab showcase page, as `blender_mcp` adheres to the open MCP specification and works directly with OpenCode CLI, Antigravity CLI, and Gemini Web. Likewise, ignore the `.mcpb` (*MCP Bundle*) download—we will run the server directly from the official source repository via `uv`.
 
 1. Ensure no other MCP add-ons are enabled under **Edit > Preferences > Add-ons** to prevent socket conflicts.
 2. Open the official **[Blender Lab MCP Server](https://www.blender.org/lab/mcp-server/)** page.
@@ -160,11 +164,13 @@ Next, enable the socket server in Blender:
 
 ---
 
-## Path A: Local Integration with OpenCode CLI (`stdio`)
+## Path A: Local Integration via `stdio` (OpenCode CLI & Antigravity CLI)
 
-This path is recommended for daily local work because communication flows directly in memory over `stdio` with minimal latency.
+This path is recommended for daily local work because communication flows directly in memory over `stdio` with minimal latency. Pick either CLI client below depending on your workflow.
 
-### 1. Configure `~/.config/opencode/opencode.jsonc`
+### Option A1: OpenCode CLI
+
+#### 1. Configure `~/.config/opencode/opencode.jsonc`
 
 Create or edit your global OpenCode configuration at `~/.config/opencode/opencode.jsonc`. Place the `"mcp"` block at the top level alongside `"$schema"` and `"provider"`, and use absolute paths without tilde (`~`) or `$HOME` variables:
 
@@ -189,19 +195,19 @@ Create or edit your global OpenCode configuration at `~/.config/opencode/opencod
 
 *(Replace `username` with your Linux username. If OpenCode cannot resolve the `uv` binary, run `which uv` in your terminal and specify the full path such as `"/home/username/.local/bin/uv"`).*
 
-### 2. Add Project Guardrails (`AGENTS.md`) to Prevent Viewport Freezes
+#### 2. Add Project Guardrails (`AGENTS.md`) to Prevent Viewport Freezes
 
-Create an `AGENTS.md` file in your project directory so the AI agent avoids calling the visual `look` tool automatically after every object edit:
+Create an `AGENTS.md` file in your project directory so the AI agent avoids calling viewport screenshot tools automatically after every object edit:
 
 ```markdown
 # Blender MCP Rules
 
-- Use `get_scene_info` to verify created or modified objects.
-- Do not call the `look` tool automatically after creating or modifying objects unless explicitly requested by the user.
-- When asked to inspect the viewport visually, call `look` at most once using `shading="solid"`.
+- Use `get_objects_summary` (or `get_scene_info` on older builds) to verify created or modified objects.
+- Do not call viewport screenshot tools automatically after creating or modifying objects unless explicitly requested by the user.
+- When asked to inspect the viewport visually, capture at most one screenshot per verification pass.
 ```
 
-### 3. Verify Connection & Run a Test Prompt
+#### 3. Verify Connection & Run a Test Prompt
 
 1. Confirm Blender is open with the official add-on connected and no Gemini Web HTTP server process is attached.
 2. Launch `opencode` in your terminal and run `/mcp` to verify that the `blender` server shows as **connected** and **Enabled**.
@@ -210,6 +216,99 @@ Create an `AGENTS.md` file in your project directory so the AI agent avoids call
    ```text
    Delete the default cube in Blender, then create a simple wooden table with 1 tabletop and 4 legs.
    ```
+
+---
+
+### Option A2: Antigravity CLI (`agy`)
+
+**Antigravity CLI (`agy`)** includes built-in MCP management commands (`agy mcp add`) and lazy-loads tool schemas on demand, so registering all 26 Blender tools does not bloat your initial prompt context.
+
+> [!IMPORTANT] Avoid the `uvx blender-mcp` Trap (Community Package)
+> Blender Lab's official server is **not published on PyPI**. Running `agy mcp add blender -- uvx blender-mcp` installs the third-party community package (`ahujasid/mcp-for-blender`) instead of Blender Lab's official server. If you previously added it, remove it first with `agy mcp remove blender`.
+
+#### 1. Register the Official Blender Lab Server in Antigravity CLI
+
+All CLI flags (`-t`, `-e`, `-H`) must be placed **before** the server name, and use the `--` separator so arguments starting with `-` pass straight through to the `stdio` command. Choose either registration method:
+
+* **Method 1 — From your local `git clone` (easy to update via `git pull`):**
+
+  ```bash
+  agy mcp add blender -- uv --directory "/home/username/Documents/GitHub/blender_mcp/mcp" run blender-mcp
+  ```
+
+* **Method 2 — Install as an isolated executable via `uv tool install`:**
+
+  ```bash
+  uv tool install "git+https://projects.blender.org/lab/blender_mcp.git#subdirectory=mcp"
+  agy mcp add blender -- blender-mcp
+  ```
+
+  *(Ensure your `uv` bin directory—typically `~/.local/bin`—is in `$PATH` so the `blender-mcp` executable resolves).*
+
+By default, `agy mcp add` writes to the global config at `~/.gemini/config/mcp_config.json`. To scope the server to a single workspace instead, you can define it manually in `.agents/mcp_config.json` at the project root:
+
+```json
+{
+  "mcpServers": {
+    "blender": {
+      "command": "blender-mcp",
+      "args": []
+    }
+  }
+}
+```
+
+Verify the entry from your shell via `agy mcp list` (you can also manage it with `agy mcp enable blender`, `agy mcp disable blender`, and `agy mcp remove blender`).
+
+#### 2. Verify in Interactive Mode & Navigate `/mcp`
+
+1. Confirm Blender is open and the official MCP add-on server is running (default `localhost` port `9876`).
+2. Start `agy` in your terminal and run `/mcp`.
+3. Confirm **`✓ blender`** displays a green checkmark along with its tools (`execute_blender_code`, `get_objects_summary`, `get_screenshot_of_area_as_image`, etc.).
+4. Press **`Esc`** to dismiss the MCP server panel and return to the main chat input prompt.
+
+*(Note: if the terminal shows a `Sign-in update needed` warning, run `/logout` and complete the browser sign-in flow again before sending prompts).*
+
+#### 3. Prompting Without Tags (`@blender`) & Avoiding Working-Directory Bias
+
+You do **not** need special tags like `@blender` or `/blender` (the `/` prefix is reserved for built-in CLI commands such as `/mcp` and `/logout`). Antigravity CLI selects MCP tools through intent routing combined with your active working directory context.
+
+Watch out for **working-directory bias**: if you launch `agy` inside a web repository (such as a blog or frontend app) and prompt *"create a table"*, a coding agent can reasonably interpret that as an HTML `<table>` and write local files into your repository. Follow three simple habits to keep prompts aimed strictly at Blender:
+
+1. **Launch from a dedicated workspace directory:**
+
+   ```bash
+   mkdir -p ~/blender-work && cd ~/blender-work && agy
+   ```
+
+2. **State the Blender MCP context explicitly** in your prompt, including dimensions and a viewport screenshot check:
+
+   ```text
+   In the currently open Blender scene (using the blender MCP server), delete the default Cube and build a minimalist wooden table measuring 120x60x75 cm with a 3 cm tabletop (subtle bevel), 4 slightly splayed cylindrical legs, and a warm brown wood material. Do not create any files in the local directory. When finished, capture a 3D Viewport screenshot to verify proportions.
+   ```
+
+3. **Use approval prompts as a safety net:** When a confirmation dialog appears, inspect the tool name. If it attempts to invoke a local file writer instead of a `blender` tool, reject it and clarify your prompt.
+
+#### 4. Tool Permissions & Per-Session Auto-Approve for Long Generations
+
+By default, Antigravity CLI runs in *Ask* mode, prompting for confirmation before executing tools. When generating complex 3D scenes that take longer and you want to step away from the keyboard, choose the permission tier that fits your risk tolerance:
+
+| Approval Approach | Permission Scope | Risk Level | Best For |
+| :--- | :--- | :--- | :--- |
+| **Choose *Always allow* in the permission dialog** | Per invoked tool (typically 2–3 core Blender tools) | Low–Medium | Quick interactive runs without editing config files |
+| **Policy rule `mcp(blender/*)`** | All tools under the `blender` server only (local file & shell tools remain *Ask*) | Medium | Regular Blender MCP workflows with scoped permissions |
+| **Per-session flag `agy --dangerously-skip-permissions`** | All tools auto-approved **for that single session only** | High | Long unattended generation runs inside an isolated empty folder |
+
+Because `--dangerously-skip-permissions` applies **only to the current session** (your next plain `agy` launch automatically reverts to standard *Ask* mode), you can wrap it in a dedicated shell alias in `~/.bashrc` or `~/.zshrc` that always starts inside an isolated directory:
+
+```bash
+alias agy-blender='mkdir -p ~/blender-work && cd ~/blender-work && agy --dangerously-skip-permissions'
+```
+
+*(For finer-grained temporary overrides that are never persisted globally, `agy` also supports `--settings` to inject a session-only JSON settings object).*
+
+> [!WARNING] Risks of Unattended Python Execution (`execute_blender_code`)
+> The official Blender MCP's `execute_blender_code` tool runs arbitrary Python inside Blender's process (with access to system modules like `os` and `subprocess`). Always back up your `.blend` file before leaving an unattended auto-approved session, and avoid running `--dangerously-skip-permissions` inside sensitive repositories.
 
 ---
 
@@ -293,7 +392,7 @@ The server should respond with **`HTTP/2 406 Not Acceptable`** and the JSON-RPC 
 
 - **Starting a Working Session:**
   1. Open Blender > press `N` > open the official Blender Lab add-on tab > enable the socket connection.
-  2. For **OpenCode CLI**: ensure no Gemini Web HTTP server process is running, then launch `opencode` in your project directory.
+  2. For **OpenCode CLI** or **Antigravity CLI**: ensure no Gemini Web HTTP server or other CLI client is attached, then launch `opencode` or `agy` (ideally from an isolated workspace such as `~/blender-work`).
   3. For **Gemini Web**: run `blender-mcp --transport http --host 127.0.0.1 --port 8000` and confirm the `cloudflared` container is running.
 - **Ending a Working Session (Required for Gemini Web):**
   1. Press `Ctrl+C` in the terminal running the HTTP server.
@@ -314,6 +413,10 @@ The server should respond with **`HTTP/2 406 Not Acceptable`** and the JSON-RPC 
 | ***"Blender Is Not Responding"* dialog during preview renders** | Blender's main UI thread blocks briefly while compiling shaders for the `look` tool. | Click **Wait** (never *Force Quit*), set `gsettings set org.gnome.mutter check-alive-timeout 30000` (on GNOME), and limit `look` calls. |
 | **MCP server missing from OpenCode's `/mcp` menu** | The `"mcp"` block is nested inside `"provider"`, uses `"mcpServers"`, or uses `~` / `$HOME`. | Move `"mcp"` to the root level of `opencode.jsonc` alongside `"$schema"` and use an absolute `/home/...` path. |
 | **Add-on or GPU settings missing after migrating from Flatpak to Native/Distro** | Native/distro Blender reads `~/.config/blender/`, separate from Flatpak's `~/.var/app/...` directory. | Reinstall the Blender Lab add-on, re-enable **Allow Online Access** (**System > Network**) and **Cycles Render Devices (GPU)** in Blender, then click **Save Preferences**. |
+| **Flag parsing error when running `agy mcp add`** | Flags (`-t`, `-e`, `-H`) were placed after `<name>`, or a `stdio` command with `-` flags omitted `--`. | Place all CLI flags before `<name>` and insert `--` before the server command, e.g. `agy mcp add blender -- uv --directory ... run blender-mcp`. |
+| **Antigravity CLI pulled the community server via `uvx blender-mcp`** | Blender Lab's official server is not published on PyPI; the `blender-mcp` PyPI package is the community version. | Run `agy mcp remove blender`, then register the official build via `git clone` + `uv --directory .../mcp run blender-mcp` or `uv tool install "git+https://projects.blender.org/lab/blender_mcp.git#subdirectory=mcp"`. |
+| **Antigravity CLI generates local HTML/code instead of 3D objects** | Working-directory bias when launching `agy` inside a web repository with an ambiguous prompt. | Switch to a clean workspace (`cd ~/blender-work && agy`), explicitly specify *"in Blender using the blender MCP server"*, and instruct it not to create local files. |
+| **`Sign-in update needed` warning in Antigravity CLI** | The active login token is missing newly required permissions and requests may fail. | Run `/logout` inside `agy`, complete the browser login flow again, and retry your prompt. |
 
 ---
 
@@ -325,7 +428,7 @@ No. The official `blender_mcp` server from Blender Lab requires **Blender 5.1 or
 
 ### What is the main difference between Blender Lab `blender_mcp` and `mcp-for-blender`?
 
-Blender Lab's official `blender_mcp` provides **23 structured tools** without arbitrary Python script execution, includes native **Streamable HTTP** (`--transport http`) at the root path `/`, and targets Blender 5.1+. In contrast, `mcp-for-blender` supports Blender 3.x–5.3+, exposes full Python execution (`execute_blender_code`), and uses `mcp-proxy` on `/mcp` for Gemini Web.
+Blender Lab's official `blender_mcp` now provides **26 tools** covering deep scene/object inspection, `.blend` file auditing, built-in Python API and manual search, UI navigation, Python execution (`execute_blender_code`), and native **Streamable HTTP** (`--transport http`) at the root path `/` for Blender 5.1+. In contrast, `mcp-for-blender` supports a broader range of Blender releases (3.x–5.3+), integrates 3D asset libraries and generators (Poly Haven, Sketchfab, Meshy, Tripo), installs directly from PyPI via `uvx`, and uses `mcp-proxy` on `/mcp` for Gemini Web.
 
 ### Why does the Gemini Web URL for Blender Lab MCP omit `/mcp`?
 
