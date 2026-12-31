@@ -32,6 +32,7 @@ const blog = defineCollection({
     image: z.string().optional(),
     audio: z.boolean().default(true),
     series: z.string().trim().min(1).optional(),
+    seriesGroup: z.string().trim().min(1).optional(),
     seriesOrder: z.number().int().positive().optional(),
   })
 });

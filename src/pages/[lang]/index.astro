@@ -217,6 +217,18 @@ const siteDomain = siteConfig.siteUrl.replace(/^https?:\/\//, '').replace(/\/$/,
                 </a>
               </h3>
 
+              {group.hasSubgroups && (
+                <div class="series-card__tracks">
+                  {group.sections
+                    .filter((sec) => Boolean(sec.label))
+                    .map((sec) => (
+                      <span class="series-card__track note">
+                        {sec.label} ({sec.parts.length})
+                      </span>
+                    ))}
+                </div>
+              )}
+
               <ol class="series-card__parts">
                 {visibleParts.map((part, partIdx) => (
                   <li class="series-card__part">
@@ -686,6 +698,22 @@ const siteDomain = siteConfig.siteUrl.replace(/^https?:\/\//, '').replace(/\/$/,
     letter-spacing: -0.02em;
     color: var(--ink);
     overflow-wrap: break-word;
+  }
+
+  .series-card__tracks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin: -0.35rem 0 0.85rem;
+  }
+
+  .series-card__track {
+    font-size: 0.68rem;
+    padding: 0.1rem 0.42rem;
+    border: 1px solid var(--line);
+    background-color: var(--bg-subtle);
+    color: var(--accent-text);
+    white-space: nowrap;
   }
 
   .series-card__title-link {

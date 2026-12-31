@@ -74,6 +74,7 @@ If you run the **Vault CMS Setup Wizard** (`Ctrl / Cmd + P` → `Vault CMS: Open
    draft: false
    # audio: true
    # series: "Optional Series Name"
+   # seriesGroup: "Optional Sub-Track"
    # seriesOrder: 1
    ---
    ```

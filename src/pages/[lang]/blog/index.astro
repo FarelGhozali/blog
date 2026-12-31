@@ -31,6 +31,18 @@ const rawPosts = await getCollection('blog', ({ data }) => !data.draft);
 const allPosts = getLocalizedPosts(rawPosts, lang);
 const seriesGroups = groupPostsBySeries(allPosts, 2);
 
+const seriesMetaBySlug = new Map<string, { groupIndex: number; groupSize: number }>();
+for (const group of seriesGroups) {
+  for (const section of group.sections) {
+    for (const part of section.parts) {
+      seriesMetaBySlug.set(part.item.slug, {
+        groupIndex: part.groupIndex,
+        groupSize: section.parts.length,
+      });
+    }
+  }
+}
+
 const tagCountMap = new Map<string, number>();
 for (const post of allPosts) {
   for (const tag of post.entry.data.tags || []) {
@@ -140,30 +152,39 @@ const showReadingTime = siteConfig.features?.readingTime !== false;
 
       <!-- Mode: All Posts (Ledger List) -->
       <ul class="ledger-list" id="posts-list">
-        {allPosts.map((item) => (
-          <li
-            class="article-wrapper"
-            data-slug={item.slug.toLowerCase()}
-            data-title={item.entry.data.title.toLowerCase()}
-            data-description={item.entry.data.description.toLowerCase()}
-            data-tags={item.entry.data.tags.join(' ').toLowerCase()}
-            data-tag-list={item.entry.data.tags.map((tag) => tag.toLowerCase()).join('|')}
-            data-series={item.entry.data.series ? item.entry.data.series.trim().toLowerCase() : ''}
-          >
-            <ArticleCard
-              title={item.entry.data.title}
-              description={item.entry.data.description}
-              pubDate={item.entry.data.pubDate}
-              slug={item.slug}
-              tags={item.entry.data.tags}
-              readingTime={getReadingTime(item.entry.body)}
-              lang={lang}
-              isFallback={item.isFallback}
-              series={item.entry.data.series}
-              seriesOrder={item.entry.data.seriesOrder}
-            />
-          </li>
-        ))}
+        {allPosts.map((item) => {
+          const seriesMeta = seriesMetaBySlug.get(item.slug);
+          const seriesSearchValue = [item.entry.data.series, item.entry.data.seriesGroup]
+            .filter(Boolean)
+            .join(' ')
+            .toLowerCase();
+          return (
+            <li
+              class="article-wrapper"
+              data-slug={item.slug.toLowerCase()}
+              data-title={item.entry.data.title.toLowerCase()}
+              data-description={item.entry.data.description.toLowerCase()}
+              data-tags={item.entry.data.tags.join(' ').toLowerCase()}
+              data-tag-list={item.entry.data.tags.map((tag) => tag.toLowerCase()).join('|')}
+              data-series={seriesSearchValue}
+            >
+              <ArticleCard
+                title={item.entry.data.title}
+                description={item.entry.data.description}
+                pubDate={item.entry.data.pubDate}
+                slug={item.slug}
+                tags={item.entry.data.tags}
+                readingTime={getReadingTime(item.entry.body)}
+                lang={lang}
+                isFallback={item.isFallback}
+                series={item.entry.data.series}
+                seriesGroup={item.entry.data.seriesGroup}
+                seriesOrder={seriesMeta ? seriesMeta.groupIndex : item.entry.data.seriesOrder}
+                seriesGroupSize={seriesMeta?.groupSize}
+              />
+            </li>
+          );
+        })}
       </ul>
 
       <!-- Mode: Series (Stacked 1-Column Grouped Ledger) -->
@@ -208,65 +229,83 @@ const showReadingTime = siteConfig.features?.readingTime !== false;
                   </a>
                 </header>
 
-                <ol class="series-ledger__list">
-                  {group.posts.map((part, partIdx) => {
-                    const partReadingTime = getReadingTime(part.entry.body);
-                    const partDateLabel = formatPostDate(part.entry.data.pubDate, lang, 'short');
-                    const displayTags = (part.entry.data.tags || [])
-                      .slice(0, 3)
-                      .map((tag) => `#${tag}`)
-                      .join(' · ');
-                    const partSearch = [
-                      part.slug,
-                      part.entry.data.title,
-                      part.entry.data.description,
-                      ...part.entry.data.tags,
-                    ]
-                      .join(' ')
-                      .toLowerCase();
+                <div class="series-ledger__body">
+                  {group.sections.map((section, sectionIdx) => (
+                    <div
+                      class:list={['series-ledger__group', { 'is-separated': group.hasSubgroups && sectionIdx > 0 }]}
+                      data-series-group
+                    >
+                      {group.hasSubgroups && section.label && (
+                        <div class="series-ledger__group-head">
+                          <span class="note note--accent series-ledger__group-label">{section.label}</span>
+                          <span class="note series-ledger__group-count">
+                            {t.seriesPartsCount.replace('{count}', String(section.parts.length))}
+                          </span>
+                        </div>
+                      )}
+                      <ol class="series-ledger__list">
+                        {section.parts.map(({ item: part, groupIndex }) => {
+                          const partReadingTime = getReadingTime(part.entry.body);
+                          const partDateLabel = formatPostDate(part.entry.data.pubDate, lang, 'short');
+                          const displayTags = (part.entry.data.tags || [])
+                            .slice(0, 3)
+                            .map((tag) => `#${tag}`)
+                            .join(' · ');
+                          const partSearch = [
+                            part.slug,
+                            part.entry.data.title,
+                            part.entry.data.description,
+                            part.entry.data.seriesGroup ?? '',
+                            ...part.entry.data.tags,
+                          ]
+                            .join(' ')
+                            .toLowerCase();
 
-                    return (
-                      <li
-                        class="series-ledger__item"
-                        data-series-part
-                        data-tag-list={part.entry.data.tags.map((tag) => tag.toLowerCase()).join('|')}
-                        data-search={partSearch}
-                      >
-                        <a href={localizedPath(lang, `/blog/${part.slug}`)} class="series-ledger__row grid-12">
-                          <span class="series-ledger__col-meta note">
-                            <span class="series-ledger__part-num">
-                              {String(partIdx + 1).padStart(2, '0')}
-                            </span>
-                            <span class="series-ledger__part-date">
-                              <time datetime={part.entry.data.pubDate.toISOString()}>{partDateLabel}</time>
-                              {showReadingTime && (
-                                <span class="series-ledger__part-read">
-                                  {' '}· {partReadingTime} {t.minRead}
+                          return (
+                            <li
+                              class="series-ledger__item"
+                              data-series-part
+                              data-tag-list={part.entry.data.tags.map((tag) => tag.toLowerCase()).join('|')}
+                              data-search={partSearch}
+                            >
+                              <a href={localizedPath(lang, `/blog/${part.slug}`)} class="series-ledger__row grid-12">
+                                <span class="series-ledger__col-meta note">
+                                  <span class="series-ledger__part-num">
+                                    {String(groupIndex).padStart(2, '0')}
+                                  </span>
+                                  <span class="series-ledger__part-date">
+                                    <time datetime={part.entry.data.pubDate.toISOString()}>{partDateLabel}</time>
+                                    {showReadingTime && (
+                                      <span class="series-ledger__part-read">
+                                        {' '}· {partReadingTime} {t.minRead}
+                                      </span>
+                                    )}
+                                  </span>
                                 </span>
-                              )}
-                            </span>
-                          </span>
 
-                          <div class="series-ledger__col-main">
-                            <h4 class="series-ledger__part-title">
-                              {part.entry.data.title}
-                              {part.isFallback && <span class="note"> [EN]</span>}
-                            </h4>
-                            {part.entry.data.description && (
-                              <p class="series-ledger__part-desc">{part.entry.data.description}</p>
-                            )}
-                          </div>
+                                <div class="series-ledger__col-main">
+                                  <h4 class="series-ledger__part-title">
+                                    {part.entry.data.title}
+                                    {part.isFallback && <span class="note"> [EN]</span>}
+                                  </h4>
+                                  {part.entry.data.description && (
+                                    <p class="series-ledger__part-desc">{part.entry.data.description}</p>
+                                  )}
+                                </div>
 
-                          <span class="series-ledger__col-tags note">
-                            {showTags ? displayTags : ''}
-                          </span>
+                                <span class="series-ledger__col-tags note">
+                                  {showTags ? displayTags : ''}
+                                </span>
 
-                          <span class="series-ledger__col-arrow note" aria-hidden="true">→</span>
-                        </a>
-                      </li>
-                    );
-                  })}
-                </ol>
+                                <span class="series-ledger__col-arrow note" aria-hidden="true">→</span>
+                              </a>
+                            </li>
+                          );
+                        })}
+                      </ol>
+                    </div>
+                  ))}
+                </div>
               </section>
             );
           })}
@@ -415,6 +454,12 @@ const showReadingTime = siteConfig.features?.readingTime !== false;
           if (visiblePartsInCard > 0) {
             matchingSeries.push(card);
             visibleSeriesPartsTotal += visiblePartsInCard;
+          }
+
+          const groups = Array.from(card.querySelectorAll<HTMLElement>('[data-series-group]'));
+          for (const grp of groups) {
+            const grpParts = Array.from(grp.querySelectorAll<HTMLElement>('[data-series-part]'));
+            grp.style.display = grpParts.some((p) => p.style.display !== 'none') ? '' : 'none';
           }
         }
 
@@ -828,6 +873,31 @@ const showReadingTime = siteConfig.features?.readingTime !== false;
     transform: translateX(3px);
   }
 
+  .series-ledger__group.is-separated {
+    border-top: 1px dashed var(--line-strong);
+  }
+
+  .series-ledger__group-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.5rem 1.25rem;
+    background-color: var(--bg-subtle);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .series-ledger__group-label {
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .series-ledger__group-count {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
   .series-ledger__list {
     list-style: none;
     margin: 0;
@@ -1022,6 +1092,10 @@ const showReadingTime = siteConfig.features?.readingTime !== false;
   @media (max-width: 860px) {
     .series-ledger__head {
       padding: 0.9rem 1rem;
+    }
+
+    .series-ledger__group-head {
+      padding: 0.45rem 1rem;
     }
 
     .series-ledger__row {

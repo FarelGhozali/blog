@@ -6,6 +6,7 @@ import {
   type Lang,
   type ParsedPost,
 } from '../utils/i18n';
+import { groupSeriesParts } from '../utils/series';
 
 export interface Props {
   series?: string;
@@ -17,35 +18,31 @@ export interface Props {
 const { series, posts, currentSlug, lang } = Astro.props;
 const t = uiStrings[lang];
 
-const sortedPosts = [...posts].sort((a, b) => {
-  const orderA = a.entry.data.seriesOrder;
-  const orderB = b.entry.data.seriesOrder;
-
-  if (orderA !== undefined && orderB !== undefined && orderA !== orderB) {
-    return orderA - orderB;
-  }
-  if (orderA !== undefined && orderB === undefined) {
-    return -1;
-  }
-  if (orderA === undefined && orderB !== undefined) {
-    return 1;
-  }
-
-  const dateDiff = a.entry.data.pubDate.valueOf() - b.entry.data.pubDate.valueOf();
-  if (dateDiff !== 0) {
-    return dateDiff;
-  }
-
-  return a.slug.localeCompare(b.slug);
-});
+const { ordered: sortedPosts, sections, hasSubgroups } = groupSeriesParts(posts);
 
 const seriesTitle = (series ?? sortedPosts[0]?.entry.data.series ?? '').trim();
 const totalParts = sortedPosts.length;
 const currentIndex = sortedPosts.findIndex((item) => item.slug === currentSlug);
 const currentPart = currentIndex >= 0 ? currentIndex + 1 : 1;
-const partCounterText = t.seriesPartOf
+
+let badgeText = t.seriesPartOf
   .replace('{current}', String(currentPart))
   .replace('{total}', String(totalParts));
+
+if (hasSubgroups) {
+  for (const section of sections) {
+    const matched = section.parts.find((p) => p.item.slug === currentSlug);
+    if (matched) {
+      badgeText = section.label
+        ? `${section.label} · ${matched.groupIndex}/${section.parts.length}`
+        : t.seriesPartOf
+            .replace('{current}', String(matched.groupIndex))
+            .replace('{total}', String(section.parts.length));
+      break;
+    }
+  }
+}
+
 const isCollapsible = totalParts > 5;
 ---
 
@@ -66,7 +63,7 @@ const isCollapsible = totalParts > 5;
             <span class="series-title">{seriesTitle}</span>
           </div>
           <div class="series-header-aside">
-            <span class="series-badge">{partCounterText}</span>
+            <span class="series-badge">{badgeText}</span>
             <span class="series-chevron" aria-hidden="true">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <polyline points="6 9 12 15 18 9"></polyline>
@@ -75,37 +72,50 @@ const isCollapsible = totalParts > 5;
           </div>
         </summary>
 
-        <ol class="series-list">
-          {sortedPosts.map((item, idx) => {
-            const isCurrent = item.slug === currentSlug;
-            const partNumber = idx + 1;
-            return (
-              <li class:list={['series-item', { 'is-current': isCurrent }]}>
-                {isCurrent ? (
-                  <span class="series-item-current" aria-current="page">
-                    <span class="series-item-num" aria-hidden="true">{partNumber}</span>
-                    <strong class="series-item-title">{item.entry.data.title}</strong>
-                    {item.isFallback && (
-                      <span class="series-lang-badge" title={LANGUAGE_META[item.lang].label}>
-                        {LANGUAGE_META[item.lang].shortLabel}
-                      </span>
-                    )}
+        <div class="series-body">
+          {sections.map((section, sectionIdx) => (
+            <div class:list={['series-section', { 'has-divider': hasSubgroups && sectionIdx > 0 }]}>
+              {hasSubgroups && section.label && (
+                <div class="series-group-bar">
+                  <span class="series-group-label">{section.label}</span>
+                  <span class="series-group-count">
+                    {t.seriesPartsCount.replace('{count}', String(section.parts.length))}
                   </span>
-                ) : (
-                  <a href={localizedPath(lang, `/blog/${item.slug}`)} class="series-item-link">
-                    <span class="series-item-num" aria-hidden="true">{partNumber}</span>
-                    <span class="series-item-title">{item.entry.data.title}</span>
-                    {item.isFallback && (
-                      <span class="series-lang-badge" title={LANGUAGE_META[item.lang].label}>
-                        {LANGUAGE_META[item.lang].shortLabel}
-                      </span>
-                    )}
-                  </a>
-                )}
-              </li>
-            );
-          })}
-        </ol>
+                </div>
+              )}
+              <ol class="series-list">
+                {section.parts.map(({ item, groupIndex }) => {
+                  const isCurrent = item.slug === currentSlug;
+                  return (
+                    <li class:list={['series-item', { 'is-current': isCurrent }]}>
+                      {isCurrent ? (
+                        <span class="series-item-current" aria-current="page">
+                          <span class="series-item-num" aria-hidden="true">{groupIndex}</span>
+                          <strong class="series-item-title">{item.entry.data.title}</strong>
+                          {item.isFallback && (
+                            <span class="series-lang-badge" title={LANGUAGE_META[item.lang].label}>
+                              {LANGUAGE_META[item.lang].shortLabel}
+                            </span>
+                          )}
+                        </span>
+                      ) : (
+                        <a href={localizedPath(lang, `/blog/${item.slug}`)} class="series-item-link">
+                          <span class="series-item-num" aria-hidden="true">{groupIndex}</span>
+                          <span class="series-item-title">{item.entry.data.title}</span>
+                          {item.isFallback && (
+                            <span class="series-lang-badge" title={LANGUAGE_META[item.lang].label}>
+                              {LANGUAGE_META[item.lang].shortLabel}
+                            </span>
+                          )}
+                        </a>
+                      )}
+                    </li>
+                  );
+                })}
+              </ol>
+            </div>
+          ))}
+        </div>
       </details>
     ) : (
       <>
@@ -122,41 +132,54 @@ const isCollapsible = totalParts > 5;
             <span class="series-title">{seriesTitle}</span>
           </div>
           <div class="series-header-aside">
-            <span class="series-badge">{partCounterText}</span>
+            <span class="series-badge">{badgeText}</span>
           </div>
         </div>
 
-        <ol class="series-list">
-          {sortedPosts.map((item, idx) => {
-            const isCurrent = item.slug === currentSlug;
-            const partNumber = idx + 1;
-            return (
-              <li class:list={['series-item', { 'is-current': isCurrent }]}>
-                {isCurrent ? (
-                  <span class="series-item-current" aria-current="page">
-                    <span class="series-item-num" aria-hidden="true">{partNumber}</span>
-                    <strong class="series-item-title">{item.entry.data.title}</strong>
-                    {item.isFallback && (
-                      <span class="series-lang-badge" title={LANGUAGE_META[item.lang].label}>
-                        {LANGUAGE_META[item.lang].shortLabel}
-                      </span>
-                    )}
+        <div class="series-body">
+          {sections.map((section, sectionIdx) => (
+            <div class:list={['series-section', { 'has-divider': hasSubgroups && sectionIdx > 0 }]}>
+              {hasSubgroups && section.label && (
+                <div class="series-group-bar">
+                  <span class="series-group-label">{section.label}</span>
+                  <span class="series-group-count">
+                    {t.seriesPartsCount.replace('{count}', String(section.parts.length))}
                   </span>
-                ) : (
-                  <a href={localizedPath(lang, `/blog/${item.slug}`)} class="series-item-link">
-                    <span class="series-item-num" aria-hidden="true">{partNumber}</span>
-                    <span class="series-item-title">{item.entry.data.title}</span>
-                    {item.isFallback && (
-                      <span class="series-lang-badge" title={LANGUAGE_META[item.lang].label}>
-                        {LANGUAGE_META[item.lang].shortLabel}
-                      </span>
-                    )}
-                  </a>
-                )}
-              </li>
-            );
-          })}
-        </ol>
+                </div>
+              )}
+              <ol class="series-list">
+                {section.parts.map(({ item, groupIndex }) => {
+                  const isCurrent = item.slug === currentSlug;
+                  return (
+                    <li class:list={['series-item', { 'is-current': isCurrent }]}>
+                      {isCurrent ? (
+                        <span class="series-item-current" aria-current="page">
+                          <span class="series-item-num" aria-hidden="true">{groupIndex}</span>
+                          <strong class="series-item-title">{item.entry.data.title}</strong>
+                          {item.isFallback && (
+                            <span class="series-lang-badge" title={LANGUAGE_META[item.lang].label}>
+                              {LANGUAGE_META[item.lang].shortLabel}
+                            </span>
+                          )}
+                        </span>
+                      ) : (
+                        <a href={localizedPath(lang, `/blog/${item.slug}`)} class="series-item-link">
+                          <span class="series-item-num" aria-hidden="true">{groupIndex}</span>
+                          <span class="series-item-title">{item.entry.data.title}</span>
+                          {item.isFallback && (
+                            <span class="series-lang-badge" title={LANGUAGE_META[item.lang].label}>
+                              {LANGUAGE_META[item.lang].shortLabel}
+                            </span>
+                          )}
+                        </a>
+                      )}
+                    </li>
+                  );
+                })}
+              </ol>
+            </div>
+          ))}
+        </div>
       </>
     )}
   </nav>
@@ -259,6 +282,35 @@ const isCollapsible = totalParts > 5;
     transform: rotate(180deg);
   }
 
+  .series-section.has-divider {
+    border-top: 1px dashed var(--line-strong);
+  }
+
+  .series-group-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.45rem 1.15rem;
+    background-color: var(--bg-subtle);
+    border-bottom: 1px solid var(--line);
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.05em;
+  }
+
+  .series-group-label {
+    font-weight: 600;
+    text-transform: uppercase;
+    color: var(--accent-text);
+  }
+
+  .series-group-count {
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
   .series-list {
     list-style: none;
     margin: 0;
@@ -347,9 +399,11 @@ const isCollapsible = totalParts > 5;
       padding: 0.75rem 0.9rem;
     }
 
+    .series-group-bar,
     .series-item-link,
     .series-item-current {
-      padding: 0.45rem 0.9rem;
+      padding-left: 0.9rem;
+      padding-right: 0.9rem;
     }
   }
 

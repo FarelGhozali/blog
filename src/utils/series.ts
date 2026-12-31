@@ -2,9 +2,24 @@ import type { ParsedPost } from './i18n';
 
 export type LocalizedPost = ParsedPost & { isFallback: boolean };
 
+export interface SeriesPartEntry {
+  item: LocalizedPost;
+  /** 1-based position across the entire series. */
+  globalIndex: number;
+  /** 1-based position inside its seriesGroup (or equal to globalIndex when ungrouped). */
+  groupIndex: number;
+}
+
+export interface SeriesPartSection {
+  label?: string;
+  parts: SeriesPartEntry[];
+}
+
 export interface SeriesGroup {
   name: string;
   posts: LocalizedPost[];
+  sections: SeriesPartSection[];
+  hasSubgroups: boolean;
   firstPost: LocalizedPost;
   latestPubDate: number;
   totalReadingMin: number;
@@ -31,6 +46,52 @@ export function sortSeriesPosts(posts: LocalizedPost[]): LocalizedPost[] {
   });
 }
 
+export function groupSeriesParts(posts: LocalizedPost[]): {
+  ordered: LocalizedPost[];
+  sections: SeriesPartSection[];
+  hasSubgroups: boolean;
+} {
+  const ordered = sortSeriesPosts(posts);
+  const hasSubgroups = ordered.some((item) => Boolean(item.entry.data.seriesGroup?.trim()));
+
+  if (!hasSubgroups) {
+    return {
+      ordered,
+      hasSubgroups: false,
+      sections: [
+        {
+          parts: ordered.map((item, idx) => ({
+            item,
+            globalIndex: idx + 1,
+            groupIndex: idx + 1,
+          })),
+        },
+      ],
+    };
+  }
+
+  const sections: SeriesPartSection[] = [];
+  const byLabel = new Map<string, SeriesPartSection>();
+
+  ordered.forEach((item, idx) => {
+    const label = item.entry.data.seriesGroup?.trim() || undefined;
+    const key = label ?? '__ungrouped__';
+    let section = byLabel.get(key);
+    if (!section) {
+      section = { label, parts: [] };
+      byLabel.set(key, section);
+      sections.push(section);
+    }
+    section.parts.push({
+      item,
+      globalIndex: idx + 1,
+      groupIndex: section.parts.length + 1,
+    });
+  });
+
+  return { ordered, sections, hasSubgroups: true };
+}
+
 export function groupPostsBySeries(
   posts: LocalizedPost[],
   minPosts: number = 2
@@ -48,7 +109,7 @@ export function groupPostsBySeries(
   return [...seriesMap.entries()]
     .filter(([, items]) => items.length >= minPosts)
     .map(([name, items]) => {
-      const ordered = sortSeriesPosts(items);
+      const { ordered, sections, hasSubgroups } = groupSeriesParts(items);
       const latestPubDate = Math.max(
         ...ordered.map((p) => (p.entry.data.updatedDate ?? p.entry.data.pubDate).valueOf())
       );
@@ -70,6 +131,8 @@ export function groupPostsBySeries(
       return {
         name,
         posts: ordered,
+        sections,
+        hasSubgroups,
         firstPost: ordered[0],
         latestPubDate,
         totalReadingMin,
