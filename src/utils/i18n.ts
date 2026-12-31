@@ -218,6 +218,9 @@ export const uiStrings = {
     seriesMoreParts: '+{count} bagian lagi',
     filterAllPosts: 'Semua',
     filterSeriesOnly: 'Seri',
+    seriesPartBadge: 'Bagian {order}',
+    seriesArchiveSummary: '{series} seri · {articles} artikel',
+    noSeriesResults: 'Tidak ada seri yang cocok dengan filter Anda.',
     writtenBy: 'Ditulis oleh',
     authorBio:
       'Mahasiswa Teknik Informatika yang mendokumentasikan sistem Linux, infrastruktur server self-hosted, dan rekayasa perangkat lunak.',
@@ -318,6 +321,9 @@ export const uiStrings = {
     seriesMoreParts: '+{count} more',
     filterAllPosts: 'All',
     filterSeriesOnly: 'Series',
+    seriesPartBadge: 'Part {order}',
+    seriesArchiveSummary: '{series} series · {articles} articles',
+    noSeriesResults: 'No series found matching your filter.',
     writtenBy: 'Written by',
     authorBio:
       'Informatics Engineering student documenting Linux systems, self-hosted server infrastructure, and software engineering.',

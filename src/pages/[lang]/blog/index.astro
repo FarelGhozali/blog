@@ -5,11 +5,13 @@ import { getCollection } from 'astro:content';
 import { siteConfig } from '../../../config/site';
 import {
   LANGUAGES,
+  formatPostDate,
   getLocalizedPosts,
   localizedPath,
   uiStrings,
   type Lang,
 } from '../../../utils/i18n';
+import { getReadingTime, groupPostsBySeries } from '../../../utils/series';
 
 export function getStaticPaths() {
   return LANGUAGES.map((lang) => ({
@@ -27,9 +29,7 @@ const t = uiStrings[lang];
 
 const rawPosts = await getCollection('blog', ({ data }) => !data.draft);
 const allPosts = getLocalizedPosts(rawPosts, lang);
-
-const getReadingTime = (body?: string) =>
-  Math.max(1, Math.ceil((body ?? '').split(/\s+/).filter(Boolean).length / 200));
+const seriesGroups = groupPostsBySeries(allPosts, 2);
 
 const tagCountMap = new Map<string, number>();
 for (const post of allPosts) {
@@ -41,8 +41,8 @@ const allTags = [...tagCountMap.entries()].sort(
   (a, b) => b[1] - a[1] || a[0].localeCompare(b[0])
 );
 const topFilterTags = allTags.slice(0, 8);
-const seriesPostCount = allPosts.filter((p) => Boolean(p.entry.data.series?.trim())).length;
 const showTags = siteConfig.features?.tags !== false;
+const showReadingTime = siteConfig.features?.readingTime !== false;
 ---
 
 <BaseLayout title={t.blogPageTitle} description={t.blogPageDesc} lang={lang} wide={true}>
@@ -86,11 +86,19 @@ const showTags = siteConfig.features?.tags !== false;
     <section class="articles-section">
       <div class="section-head blog-section-head">
         <div class="blog-section-title">
-          <h2>{t.allArticles}</h2>
-          <span class="note filter-count" id="filter-count" aria-live="polite" aria-atomic="true">
+          <h2 id="section-heading" data-all-label={t.allArticles} data-series-label={t.featuredSeries}>
+            {t.allArticles}
+          </h2>
+          <span
+            class="note filter-count"
+            id="filter-count"
+            aria-live="polite"
+            aria-atomic="true"
+            data-series-template={t.seriesArchiveSummary}
+          >
             {allPosts.length} / {allPosts.length}
           </span>
-          {seriesPostCount > 0 && (
+          {seriesGroups.length > 0 && (
             <div class="mode-toggle" role="group" aria-label={t.seriesLabel}>
               <button
                 type="button"
@@ -107,7 +115,7 @@ const showTags = siteConfig.features?.tags !== false;
                 aria-pressed="false"
               >
                 <span>{t.filterSeriesOnly}</span>
-                <span class="mode-count">{seriesPostCount}</span>
+                <span class="mode-count">{seriesGroups.length}</span>
               </button>
             </div>
           )}
@@ -130,6 +138,7 @@ const showTags = siteConfig.features?.tags !== false;
         </div>
       </div>
 
+      <!-- Mode: All Posts (Ledger List) -->
       <ul class="ledger-list" id="posts-list">
         {allPosts.map((item) => (
           <li
@@ -151,10 +160,118 @@ const showTags = siteConfig.features?.tags !== false;
               lang={lang}
               isFallback={item.isFallback}
               series={item.entry.data.series}
+              seriesOrder={item.entry.data.seriesOrder}
             />
           </li>
         ))}
       </ul>
+
+      <!-- Mode: Series (Stacked 1-Column Grouped Ledger) -->
+      {seriesGroups.length > 0 && (
+        <div class="series-ledger-stack" id="series-list" style="display: none;">
+          {seriesGroups.map((group, idx) => {
+            const latestDateLabel = formatPostDate(new Date(group.latestPubDate), lang, 'short');
+            return (
+              <section
+                class="series-ledger"
+                data-series-card
+                data-series-name={group.name.toLowerCase()}
+                data-tag-list={group.tags.map((tag) => tag.toLowerCase()).join('|')}
+                aria-labelledby={`series-group-${idx}`}
+              >
+                <header class="series-ledger__head">
+                  <div class="series-ledger__head-main">
+                    <div class="series-ledger__meta">
+                      <span class="note note--accent">{String(idx + 1).padStart(2, '0')}</span>
+                      <span class="series-ledger__badge note">
+                        {t.seriesPartsCount.replace('{count}', String(group.posts.length))}
+                      </span>
+                      {showReadingTime && (
+                        <span class="note series-ledger__datum">
+                          {group.totalReadingMin} {t.minRead}
+                        </span>
+                      )}
+                      <span class="note series-ledger__datum">
+                        · {t.updatedOn} {latestDateLabel}
+                      </span>
+                    </div>
+
+                    <h3 class="series-ledger__title" id={`series-group-${idx}`}>
+                      <a href={localizedPath(lang, `/blog/${group.firstPost.slug}`)} class="series-ledger__title-link">
+                        {group.name}
+                      </a>
+                    </h3>
+                  </div>
+
+                  <a href={localizedPath(lang, `/blog/${group.firstPost.slug}`)} class="note link series-ledger__start">
+                    {t.startSeries} <span class="series-ledger__arrow" aria-hidden="true">→</span>
+                  </a>
+                </header>
+
+                <ol class="series-ledger__list">
+                  {group.posts.map((part, partIdx) => {
+                    const partReadingTime = getReadingTime(part.entry.body);
+                    const partDateLabel = formatPostDate(part.entry.data.pubDate, lang, 'short');
+                    const displayTags = (part.entry.data.tags || [])
+                      .slice(0, 3)
+                      .map((tag) => `#${tag}`)
+                      .join(' · ');
+                    const partSearch = [
+                      part.slug,
+                      part.entry.data.title,
+                      part.entry.data.description,
+                      ...part.entry.data.tags,
+                    ]
+                      .join(' ')
+                      .toLowerCase();
+
+                    return (
+                      <li
+                        class="series-ledger__item"
+                        data-series-part
+                        data-tag-list={part.entry.data.tags.map((tag) => tag.toLowerCase()).join('|')}
+                        data-search={partSearch}
+                      >
+                        <a href={localizedPath(lang, `/blog/${part.slug}`)} class="series-ledger__row grid-12">
+                          <span class="series-ledger__col-meta note">
+                            <span class="series-ledger__part-num">
+                              {String(partIdx + 1).padStart(2, '0')}
+                            </span>
+                            <span class="series-ledger__part-date">
+                              <time datetime={part.entry.data.pubDate.toISOString()}>{partDateLabel}</time>
+                              {showReadingTime && (
+                                <span class="series-ledger__part-read">
+                                  {' '}· {partReadingTime} {t.minRead}
+                                </span>
+                              )}
+                            </span>
+                          </span>
+
+                          <div class="series-ledger__col-main">
+                            <h4 class="series-ledger__part-title">
+                              {part.entry.data.title}
+                              {part.isFallback && <span class="note"> [EN]</span>}
+                            </h4>
+                            {part.entry.data.description && (
+                              <p class="series-ledger__part-desc">{part.entry.data.description}</p>
+                            )}
+                          </div>
+
+                          <span class="series-ledger__col-tags note">
+                            {showTags ? displayTags : ''}
+                          </span>
+
+                          <span class="series-ledger__col-arrow note" aria-hidden="true">→</span>
+                        </a>
+                      </li>
+                    );
+                  })}
+                </ol>
+              </section>
+            );
+          })}
+        </div>
+      )}
 
       <!-- Bottom Pagination -->
       <div class="pagination-container" id="pagination-bottom" style="display: none;">
@@ -165,8 +282,14 @@ const showTags = siteConfig.features?.tags !== false;
         </nav>
       </div>
 
-      <div id="no-results" class="no-results" style="display: none;">
-        <p class="note">{t.noResults}</p>
+      <div
+        id="no-results"
+        class="no-results"
+        style="display: none;"
+        data-all-empty={t.noResults}
+        data-series-empty={t.noSeriesResults}
+      >
+        <p class="note" id="no-results-text">{t.noResults}</p>
       </div>
     </section>
   </div>
@@ -182,8 +305,13 @@ const showTags = siteConfig.features?.tags !== false;
     const searchInput = document.getElementById('search-input') as HTMLInputElement | null;
     const tagButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-tag-filter]'));
     const modeButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-mode-filter]'));
+    const postsList = document.getElementById('posts-list');
+    const seriesList = document.getElementById('series-list');
+    const sectionHeading = document.getElementById('section-heading');
     const articleWrappers = Array.from(document.querySelectorAll<HTMLElement>('li.article-wrapper'));
+    const seriesCards = Array.from(document.querySelectorAll<HTMLElement>('[data-series-card]'));
     const noResults = document.getElementById('no-results');
+    const noResultsText = document.getElementById('no-results-text');
     const filterCount = document.getElementById('filter-count');
 
     const bottomContainer = document.getElementById('pagination-bottom');
@@ -200,8 +328,19 @@ const showTags = siteConfig.features?.tags !== false;
     const urlMode = new URLSearchParams(window.location.search).get('mode');
     let currentPage = 1;
     let activeTag = '';
-    let activeMode: 'all' | 'series' = urlMode === 'series' && modeButtons.length > 0 ? 'series' : 'all';
+    let activeMode: 'all' | 'series' =
+      urlMode === 'series' && seriesCards.length > 0 ? 'series' : 'all';
     let matchingItems: HTMLElement[] = [...articleWrappers];
+
+    function syncUrlMode() {
+      const url = new URL(window.location.href);
+      if (activeMode === 'series') {
+        url.searchParams.set('mode', 'series');
+      } else {
+        url.searchParams.delete('mode');
+      }
+      window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
+    }
 
     function syncTagButtons() {
       tagButtons.forEach((btn) => {
@@ -219,14 +358,67 @@ const showTags = siteConfig.features?.tags !== false;
         btn.classList.toggle('is-active', isSelected);
         btn.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
       });
+
+      if (sectionHeading) {
+        sectionHeading.textContent =
+          activeMode === 'series'
+            ? sectionHeading.dataset.seriesLabel || ''
+            : sectionHeading.dataset.allLabel || '';
+      }
     }
 
     function applyFilters() {
       const query = (searchInput?.value ?? '').trim().toLowerCase();
-      matchingItems = articleWrappers.filter((wrapper) => {
-        if (activeMode === 'series' && !wrapper.dataset.series) {
-          return false;
+
+      if (activeMode === 'series' && seriesList) {
+        if (postsList) postsList.style.display = 'none';
+        if (bottomContainer) bottomContainer.style.display = 'none';
+        seriesList.style.display = '';
+
+        let visibleSeries = 0;
+        let visiblePartsTotal = 0;
+
+        for (const card of seriesCards) {
+          const seriesName = card.dataset.seriesName || '';
+          const seriesNameMatchesQuery = Boolean(query) && seriesName.includes(query);
+          const parts = Array.from(card.querySelectorAll<HTMLElement>('[data-series-part]'));
+
+          let visiblePartsInCard = 0;
+          for (const part of parts) {
+            const partTags = (part.dataset.tagList || '').split('|').filter(Boolean);
+            const tagOk = !activeTag || partTags.includes(activeTag);
+            const partSearch = part.dataset.search || '';
+            const queryOk = !query || seriesNameMatchesQuery || partSearch.includes(query);
+            const partMatch = tagOk && queryOk;
+            part.style.display = partMatch ? '' : 'none';
+            if (partMatch) visiblePartsInCard += 1;
+          }
+
+          const showCard = visiblePartsInCard > 0;
+          card.style.display = showCard ? '' : 'none';
+          if (showCard) {
+            visibleSeries += 1;
+            visiblePartsTotal += visiblePartsInCard;
+          }
         }
+
+        if (filterCount) {
+          const template = filterCount.dataset.seriesTemplate || '{series} / {articles}';
+          filterCount.textContent = template
+            .replace('{series}', String(visibleSeries))
+            .replace('{articles}', String(visiblePartsTotal));
+        }
+        if (noResults && noResultsText) {
+          noResultsText.textContent = noResults.dataset.seriesEmpty || '';
+          noResults.style.display = visibleSeries === 0 ? 'block' : 'none';
+        }
+        return;
+      }
+
+      if (seriesList) seriesList.style.display = 'none';
+      if (postsList) postsList.style.display = '';
+
+      matchingItems = articleWrappers.filter((wrapper) => {
         if (activeTag) {
           const tagList = (wrapper.dataset.tagList || '').split('|').filter(Boolean);
           if (!tagList.includes(activeTag)) return false;
@@ -270,7 +462,8 @@ const showTags = siteConfig.features?.tags !== false;
         el.style.display = '';
       });
 
-      if (noResults) {
+      if (noResults && noResultsText) {
+        noResultsText.textContent = noResults.dataset.allEmpty || '';
         noResults.style.display = matchingItems.length === 0 ? 'block' : 'none';
       }
 
@@ -354,6 +547,7 @@ const showTags = siteConfig.features?.tags !== false;
         'click',
         () => {
           activeMode = btn.dataset.modeFilter === 'series' ? 'series' : 'all';
+          syncUrlMode();
           syncModeButtons();
           applyFilters();
         },
@@ -512,6 +706,219 @@ const showTags = siteConfig.features?.tags !== false;
     color: var(--muted);
   }
 
+  /* Stacked 1-Column Grouped Ledger */
+  .series-ledger-stack {
+    display: flex;
+    flex-direction: column;
+    gap: clamp(1.35rem, 2.4vw, 2rem);
+    margin-top: 0.85rem;
+  }
+
+  .series-ledger {
+    border: 1px solid var(--line);
+    border-top: 2px solid var(--line-strong);
+    background-color: var(--bg-surface);
+    transition: border-color var(--dur-1) var(--ease-out);
+  }
+
+  .series-ledger:hover {
+    border-color: var(--line-strong);
+    border-top-color: var(--accent);
+  }
+
+  .series-ledger__head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 0.75rem 1.25rem;
+    flex-wrap: wrap;
+    padding: 1rem 1.25rem;
+    background-color: var(--bg-raised);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .series-ledger__head-main {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    min-width: 0;
+  }
+
+  .series-ledger__meta {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+
+  .series-ledger__badge {
+    padding: 0.1rem 0.45rem;
+    border: 1px solid var(--line);
+    background-color: var(--bg);
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .series-ledger__datum {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .series-ledger__title {
+    margin: 0;
+    font-size: clamp(1.18rem, 1.05rem + 0.4vw, 1.42rem);
+    font-weight: 500;
+    line-height: 1.24;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    overflow-wrap: break-word;
+  }
+
+  .series-ledger__title-link {
+    transition: color var(--dur-1) var(--ease-out);
+  }
+
+  .series-ledger__title-link:hover {
+    color: var(--accent-text);
+  }
+
+  .series-ledger__start {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    color: var(--accent-text);
+    white-space: nowrap;
+  }
+
+  .series-ledger__arrow {
+    display: inline-block;
+    transition: transform var(--dur-1) var(--ease-out);
+  }
+
+  .series-ledger__start:hover .series-ledger__arrow {
+    transform: translateX(3px);
+  }
+
+  .series-ledger__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .series-ledger__item + .series-ledger__item {
+    border-top: 1px solid var(--line);
+  }
+
+  .series-ledger__row {
+    align-items: baseline;
+    row-gap: 0.35rem;
+    padding: 1rem 1.25rem;
+    color: inherit;
+    text-decoration: none;
+    transition: background-color var(--dur-1) var(--ease-out);
+  }
+
+  .series-ledger__row:hover {
+    background-color: color-mix(in oklab, var(--ink) 3.5%, transparent);
+  }
+
+  .series-ledger__row:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+
+  .series-ledger__col-meta {
+    grid-column: 1 / span 2;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.28rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .series-ledger__part-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.75rem;
+    padding: 0.08rem 0.38rem;
+    border: 1px solid var(--line-strong);
+    background-color: var(--bg);
+    color: var(--ink);
+    font-weight: 500;
+    transition: background-color var(--dur-1) var(--ease-out), border-color var(--dur-1) var(--ease-out), color var(--dur-1) var(--ease-out);
+  }
+
+  .series-ledger__part-date {
+    color: var(--muted);
+  }
+
+  .series-ledger__part-read {
+    opacity: 0.85;
+  }
+
+  .series-ledger__col-main {
+    grid-column: 3 / span 6;
+    display: flex;
+    flex-direction: column;
+    gap: 0.28rem;
+    min-width: 0;
+  }
+
+  .series-ledger__part-title {
+    margin: 0;
+    font-size: clamp(1.02rem, 0.98rem + 0.25vw, 1.18rem);
+    font-weight: 500;
+    line-height: 1.32;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    overflow-wrap: break-word;
+    transition: color var(--dur-1) var(--ease-out), transform var(--dur-1) var(--ease-out);
+  }
+
+  .series-ledger__part-desc {
+    margin: 0;
+    font-size: 0.87rem;
+    line-height: 1.5;
+    color: var(--muted);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .series-ledger__col-tags {
+    grid-column: 9 / span 3;
+    justify-self: end;
+    text-align: right;
+    min-width: 0;
+    overflow-wrap: break-word;
+    color: var(--muted);
+  }
+
+  .series-ledger__col-arrow {
+    grid-column: 12 / span 1;
+    justify-self: end;
+    color: var(--muted);
+    transition: color var(--dur-1) var(--ease-out), transform var(--dur-1) var(--ease-out);
+  }
+
+  .series-ledger__row:hover .series-ledger__part-num {
+    background-color: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-ink);
+  }
+
+  .series-ledger__row:hover .series-ledger__part-title,
+  .series-ledger__row:hover .series-ledger__col-arrow {
+    color: var(--accent-text);
+  }
+
+  .series-ledger__row:hover .series-ledger__part-title,
+  .series-ledger__row:hover .series-ledger__col-arrow {
+    transform: translateX(0.22rem);
+  }
+
   .no-results {
     padding: 3rem 0;
     text-align: center;
@@ -580,6 +987,42 @@ const showTags = siteConfig.features?.tags !== false;
   .pagination-btn:disabled {
     opacity: 0.35;
     cursor: not-allowed;
+  }
+
+  @media (max-width: 860px) {
+    .series-ledger__head {
+      padding: 0.9rem 1rem;
+    }
+
+    .series-ledger__row {
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 0.35rem 0.75rem;
+      padding: 0.95rem 1rem;
+    }
+
+    .series-ledger__col-meta {
+      grid-column: 1;
+      flex-direction: row;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.4rem 0.65rem;
+    }
+
+    .series-ledger__col-arrow {
+      grid-column: 2;
+      grid-row: 1;
+    }
+
+    .series-ledger__col-main,
+    .series-ledger__col-tags {
+      grid-column: 1 / -1;
+      justify-self: start;
+      text-align: left;
+    }
+
+    .series-ledger__row:hover .series-ledger__part-title {
+      transform: none;
+    }
   }
 
   @media (max-width: 640px) {

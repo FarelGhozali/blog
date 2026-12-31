@@ -10,6 +10,7 @@ import {
   uiStrings,
   type Lang,
 } from '../../utils/i18n';
+import { getReadingTime, groupPostsBySeries } from '../../utils/series';
 
 export function getStaticPaths() {
   return LANGUAGES.map((lang) => ({
@@ -31,44 +32,9 @@ const recentPosts = allPosts.slice(0, 3);
 
 const showReadingTime = siteConfig.features?.readingTime !== false;
 const showSearch = siteConfig.features?.search !== false;
-const getReadingTime = (body?: string) =>
-  Math.max(1, Math.ceil((body ?? '').split(/\s+/).filter(Boolean).length / 200));
 
 // Aggregate multi-part series (>= 2 posts), ordered by latest update
-const seriesMap = new Map<string, typeof allPosts>();
-for (const item of allPosts) {
-  const seriesName = item.entry.data.series?.trim();
-  if (!seriesName) continue;
-  const list = seriesMap.get(seriesName) ?? [];
-  list.push(item);
-  seriesMap.set(seriesName, list);
-}
-
-const featuredSeries = [...seriesMap.entries()]
-  .filter(([, items]) => items.length >= 2)
-  .map(([name, items]) => {
-    const ordered = [...items].sort((a, b) => {
-      const orderA = a.entry.data.seriesOrder;
-      const orderB = b.entry.data.seriesOrder;
-      if (orderA !== undefined && orderB !== undefined && orderA !== orderB) {
-        return orderA - orderB;
-      }
-      if (orderA !== undefined && orderB === undefined) return -1;
-      if (orderA === undefined && orderB !== undefined) return 1;
-      const dateDiff = a.entry.data.pubDate.valueOf() - b.entry.data.pubDate.valueOf();
-      return dateDiff !== 0 ? dateDiff : a.slug.localeCompare(b.slug);
-    });
-    const latestPubDate = Math.max(...ordered.map((p) => p.entry.data.pubDate.valueOf()));
-    const totalReadingMin = ordered.reduce((sum, p) => sum + getReadingTime(p.entry.body), 0);
-    return {
-      name,
-      posts: ordered,
-      firstPost: ordered[0],
-      latestPubDate,
-      totalReadingMin,
-    };
-  })
-  .sort((a, b) => b.latestPubDate - a.latestPubDate);
+const featuredSeries = groupPostsBySeries(allPosts, 2);
 
 // Aggregate tags with counts
 const tagsMap = new Map<string, number>();

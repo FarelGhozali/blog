@@ -18,6 +18,7 @@ export interface Props {
   lang?: Lang;
   isFallback?: boolean;
   series?: string;
+  seriesOrder?: number;
 }
 
 const {
@@ -30,6 +31,7 @@ const {
   lang = DEFAULT_LANG,
   isFallback = false,
   series,
+  seriesOrder,
 } = Astro.props;
 
 const t = uiStrings[lang];
@@ -56,7 +58,14 @@ const displayTags = tags.slice(0, 3).map((tag) => `#${tag}`).join(' · ');
     )}
     {(series || isFallback) && (
       <span class="ledger-row__sub note">
-        {series && <span class="note--accent">{series}</span>}
+        {series && (
+          <span class="note--accent">
+            {series}
+            {typeof seriesOrder === 'number' && (
+              <span> · {t.seriesPartBadge.replace('{order}', String(seriesOrder))}</span>
+            )}
+          </span>
+        )}
         {isFallback && <span class="ledger-row__fallback"> [EN]</span>}
       </span>
     )}
