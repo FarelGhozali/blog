@@ -115,6 +115,36 @@ export function groupPostsByTranslationKey(
  * If an article has not been translated into the target language yet,
  * falls back to the available version so readers never miss content.
  */
+/**
+ * Deterministic reverse-chronological comparator for blog posts:
+ * 1. Newer `pubDate` first.
+ * 2. On the same date, higher `seriesOrder` first (keeps later parts on top and Prev/Next consistent).
+ * 3. Deterministic fallback by entry `id`.
+ */
+export function comparePostsByDateDesc(
+  a: CollectionEntry<'blog'>,
+  b: CollectionEntry<'blog'>
+): number {
+  const dateDiff = b.data.pubDate.valueOf() - a.data.pubDate.valueOf();
+  if (dateDiff !== 0) {
+    return dateDiff;
+  }
+
+  const orderA = a.data.seriesOrder;
+  const orderB = b.data.seriesOrder;
+  if (orderA !== undefined && orderB !== undefined && orderA !== orderB) {
+    return orderB - orderA;
+  }
+  if (orderA !== undefined && orderB === undefined) {
+    return -1;
+  }
+  if (orderA === undefined && orderB !== undefined) {
+    return 1;
+  }
+
+  return a.id.localeCompare(b.id);
+}
+
 export function getLocalizedPosts(
   allEntries: CollectionEntry<'blog'>[],
   targetLang: Lang
@@ -134,9 +164,7 @@ export function getLocalizedPosts(
     }
   }
 
-  return result.sort(
-    (a, b) => b.entry.data.pubDate.valueOf() - a.entry.data.pubDate.valueOf()
-  );
+  return result.sort((a, b) => comparePostsByDateDesc(a.entry, b.entry));
 }
 
 export function formatPostDate(

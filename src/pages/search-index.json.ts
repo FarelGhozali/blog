@@ -2,6 +2,7 @@ import { getCollection } from 'astro:content';
 import { stripMarkdown } from '../utils/markdown';
 import {
   LANGUAGES,
+  comparePostsByDateDesc,
   formatPostDate,
   getLocalizedPosts,
   localizedPath,
@@ -10,7 +11,7 @@ import {
 
 export async function GET() {
   const rawPosts = (await getCollection('blog', ({ data }) => !data.draft))
-    .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+    .sort(comparePostsByDateDesc);
 
   const tags: Array<{ name: string; count: number; lang: 'id' | 'en'; url: string }> = [];
 

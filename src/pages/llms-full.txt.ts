@@ -3,13 +3,13 @@
 import type { APIRoute } from 'astro';
 import { getCollection } from 'astro:content';
 import { siteConfig } from '../config/site';
-import { localizedPath, parsePostEntry } from '../utils/i18n';
+import { comparePostsByDateDesc, localizedPath, parsePostEntry } from '../utils/i18n';
 
 export const GET: APIRoute = async ({ site }) => {
   const baseUrl = site?.toString().replace(/\/$/, '') || siteConfig.siteUrl;
 
   const posts = (await getCollection('blog', ({ data }) => !data.draft))
-    .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+    .sort(comparePostsByDateDesc);
 
   const lines: string[] = [
     `# ${siteConfig.title} — Full Knowledge Context`,
