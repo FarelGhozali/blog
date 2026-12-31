@@ -5,13 +5,14 @@ pubDate: 2026-12-05
 lang: "id"
 tags: ["mcp", "blender", "3d", "ai-agents", "gemini", "opencode", "cloudflare-tunnel", "linux"]
 series: "Blender MCP di Linux"
-seriesOrder: 2
+seriesGroup: "Komunitas (mcp-for-blender)"
+seriesOrder: 5
 draft: false
 ---
 
 Selain server eksperimental resmi dari tim Blender Lab (yang telah dibahas pada bagian pertama seri ini: [panduan integrasi Blender MCP resmi di Linux](/id/blog/integrasi-blender-mcp-resmi-linux/)), ekosistem Blender juga memiliki implementasi **Model Context Protocol (MCP)** berbasis komunitas yang sangat populer dan fleksibel: **[`mcp-for-blender`](https://github.com/ahujasid/mcp-for-blender)** (`ahujasid/mcp-for-blender` v2.0).
 
-Artikel kedua dalam seri **Blender MCP di Linux** ini mengulas tuntas instalasi dan konfigurasi **`mcp-for-blender` versi komunitas** di seluruh distribusi Linux (Ubuntu/Debian, Fedora, Arch, openSUSE, maupun Linux Mint) untuk dua skenario penggunaan: alur kerja lokal berlatensi rendah menggunakan **OpenCode CLI** serta akses jarak jauh melalui **Gemini Web (Custom Connectors)** (pendekatan serupa juga dapat Anda terapkan untuk [menghubungkan Gemini Web ke codebase lokal via Serena MCP](/id/blog/menghubungkan-gemini-web-ke-codebase-lokal-serena-mcp/)).
+Artikel jalur **Komunitas (`mcp-for-blender`)** dalam seri **Blender MCP di Linux** ini mengulas tuntas instalasi dan konfigurasi **`mcp-for-blender` versi komunitas** di seluruh distribusi Linux (Ubuntu/Debian, Fedora, Arch, openSUSE, maupun Linux Mint) untuk dua skenario penggunaan: alur kerja lokal berlatensi rendah menggunakan **OpenCode CLI** serta akses jarak jauh melalui **Gemini Web (Custom Connectors)** (pendekatan serupa juga dapat Anda terapkan untuk [menghubungkan Gemini Web ke codebase lokal via Serena MCP](/id/blog/menghubungkan-gemini-web-ke-codebase-lokal-serena-mcp/)).
 
 Dibandingkan versi resmi Blender Lab yang mewajibkan Blender 5.1+ dan membatasi aksi pada 23 *tool* terstruktur, versi komunitas `mcp-for-blender` menawarkan karakteristik yang berbeda:
 

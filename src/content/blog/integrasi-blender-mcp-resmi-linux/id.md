@@ -7,6 +7,7 @@ updatedDate: 2026-12-27
 lang: "id"
 tags: ["mcp", "blender", "3d", "ai-agents", "gemini", "opencode", "antigravity-cli", "cloudflare-tunnel", "linux"]
 series: "Blender MCP di Linux"
+seriesGroup: "Official (Blender Lab)"
 seriesOrder: 1
 draft: false
 ---

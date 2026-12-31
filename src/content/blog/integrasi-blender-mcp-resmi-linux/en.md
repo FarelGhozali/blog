@@ -8,6 +8,7 @@ lang: "en"
 slug: "official-blender-lab-mcp-linux-opencode-gemini"
 tags: ["mcp", "blender", "3d", "ai-agents", "gemini", "opencode", "antigravity-cli", "cloudflare-tunnel", "linux"]
 series: "Blender MCP on Linux"
+seriesGroup: "Official (Blender Lab)"
 seriesOrder: 1
 draft: false
 ---
