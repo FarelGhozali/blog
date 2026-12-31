@@ -14,7 +14,7 @@
     <div class="mermaid-lightbox__bar">
       <div class="mermaid-lightbox__title-group">
         <span class="note note--accent" id="mermaid-lightbox-type">DIAGRAM</span>
-        <span class="note mermaid-lightbox__hint" id="mermaid-lightbox-hint">Drag to pan · Scroll to zoom</span>
+        <span class="note mermaid-lightbox__hint" id="mermaid-lightbox-hint">2-finger pan · Pinch / Ctrl+scroll to zoom · Double-click</span>
       </div>
 
       <div class="mermaid-lightbox__controls">
@@ -31,8 +31,8 @@
           type="button"
           id="mermaid-zoom-reset"
           class="mermaid-ctrl-btn mermaid-ctrl-btn--pct"
-          aria-label="Reset diagram zoom to 100%"
-          title="Reset zoom (0)"
+          aria-label="Fit diagram to screen"
+          title="Fit to screen (0)"
         >
           100%
         </button>
@@ -44,6 +44,15 @@
           title="Zoom in (+)"
         >
           +
+        </button>
+        <button
+          type="button"
+          id="mermaid-zoom-native"
+          class="mermaid-ctrl-btn"
+          aria-label="View diagram at 1:1 actual size"
+          title="Actual size 1:1 (1)"
+        >
+          1:1
         </button>
         <button
           type="button"
@@ -245,6 +254,7 @@
     const zoomInBtn = document.getElementById('mermaid-zoom-in');
     const zoomOutBtn = document.getElementById('mermaid-zoom-out');
     const zoomResetBtn = document.getElementById('mermaid-zoom-reset');
+    const zoomNativeBtn = document.getElementById('mermaid-zoom-native');
     const closeBtn = document.getElementById('mermaid-lightbox-close');
 
     if (!dialog || !stage || !canvas) return null;
@@ -252,20 +262,61 @@
     const isId = document.documentElement.lang?.toLowerCase().startsWith('id');
     dialog.setAttribute('aria-label', isId ? 'Penampil diagram penuh' : 'Diagram viewer');
     if (hintLabel) {
-      hintLabel.textContent = isId ? 'Seret untuk geser · Gulir untuk zoom' : 'Drag to pan · Scroll to zoom';
+      hintLabel.textContent = isId
+        ? 'Geser 2 jari · Cubit / Ctrl+gulir zoom · Klik 2× zoom'
+        : '2-finger pan · Pinch / Ctrl+scroll zoom · Double-click zoom';
+    }
+    if (zoomResetBtn) {
+      zoomResetBtn.setAttribute('aria-label', isId ? 'Sesuaikan diagram ke layar' : 'Fit diagram to screen');
+      zoomResetBtn.title = isId ? 'Sesuaikan layar (0)' : 'Fit to screen (0)';
+    }
+    if (zoomNativeBtn) {
+      zoomNativeBtn.setAttribute('aria-label', isId ? 'Tampilkan ukuran asli 1:1' : 'View diagram at 1:1 actual size');
+      zoomNativeBtn.title = isId ? 'Ukuran asli 1:1 (1)' : 'Actual size 1:1 (1)';
     }
 
-    let scale = 1;
+    let scale = 1; // Relative to Fit size (1 = fits stage)
+    let fitRatio = 1; // Fit size / natural SVG size
     let tx = 0;
     let ty = 0;
     let baseW = 0;
     let baseH = 0;
-    let isDragging = false;
-    let startX = 0;
-    let startY = 0;
+    let rafId: number | null = null;
+    let gestureStartScale = 1;
+
+    const activePointers = new Map<number, { x: number; y: number }>();
+    let dragPointerId: number | null = null;
+    let dragStartX = 0;
+    let dragStartY = 0;
+    let pinchPrevDist = 0;
+    let pinchPrevMidX = 0;
+    let pinchPrevMidY = 0;
 
     const MIN_SCALE = 0.5;
     const MAX_SCALE = 5;
+    const CANVAS_CHROME_PX = 34; // 1rem padding each side + 2px border
+
+    const getNativeScale = () => Math.min(MAX_SCALE, Math.max(1, 1 / Math.max(0.05, fitRatio)));
+
+    const clampPan = () => {
+      const stageW = stage.clientWidth;
+      const stageH = stage.clientHeight;
+      if (!stageW || !stageH || !baseW || !baseH) return;
+
+      const curW = baseW * scale + CANVAS_CHROME_PX;
+      const curH = baseH * scale + CANVAS_CHROME_PX;
+      const edgePad = 96;
+
+      const maxTx = curW > stageW - edgePad
+        ? (curW - stageW) / 2 + edgePad
+        : Math.max(48, (stageW - curW) / 2);
+      const maxTy = curH > stageH - edgePad
+        ? (curH - stageH) / 2 + edgePad
+        : Math.max(48, (stageH - curH) / 2);
+
+      tx = Math.min(maxTx, Math.max(-maxTx, tx));
+      ty = Math.min(maxTy, Math.max(-maxTy, ty));
+    };
 
     const measureBaseSize = () => {
       const svg = canvas.querySelector<SVGSVGElement>('svg');
@@ -274,12 +325,13 @@
       const natH = Number(svg.dataset.natH) || 600;
       const availW = Math.max(240, stage.clientWidth - 72);
       const availH = Math.max(200, stage.clientHeight - 72);
-      const fitRatio = Math.min(availW / natW, availH / natH, 1);
+      fitRatio = Math.min(availW / natW, availH / natH, 1);
       baseW = natW * fitRatio;
       baseH = natH * fitRatio;
     };
 
     const applyTransform = () => {
+      clampPan();
       const svg = canvas.querySelector<SVGSVGElement>('svg');
       if (svg && baseW > 0 && baseH > 0) {
         // Resize actual SVG layout dimensions instead of CSS transform: scale()
@@ -289,57 +341,181 @@
       }
       canvas.style.transform = `translate(${Math.round(tx)}px, ${Math.round(ty)}px)`;
       if (zoomResetBtn) {
-        zoomResetBtn.textContent = `${Math.round(scale * 100)}%`;
+        const displayPct = Math.round(scale * fitRatio * 100);
+        zoomResetBtn.textContent = `${displayPct}%`;
       }
     };
 
-    syncActiveLightboxView = () => {
-      measureBaseSize();
-      applyTransform();
+    const scheduleRender = () => {
+      if (rafId !== null) return;
+      rafId = requestAnimationFrame(() => {
+        rafId = null;
+        applyTransform();
+      });
     };
 
-    const setScale = (next: number) => {
-      const clamped = Math.min(MAX_SCALE, Math.max(MIN_SCALE, Number(next.toFixed(2))));
-      if (clamped !== scale) {
-        const ratio = clamped / scale;
+    const cancelScheduledRender = () => {
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+    };
+
+    const zoomAt = (nextScale: number, clientX?: number, clientY?: number) => {
+      const clamped = Math.min(MAX_SCALE, Math.max(MIN_SCALE, nextScale));
+      if (Math.abs(clamped - scale) < 0.0005) return;
+
+      const ratio = clamped / scale;
+      if (clientX !== undefined && clientY !== undefined) {
+        const rect = stage.getBoundingClientRect();
+        const px = clientX - (rect.left + rect.width / 2);
+        const py = clientY - (rect.top + rect.height / 2);
+        tx = px - (px - tx) * ratio;
+        ty = py - (py - ty) * ratio;
+      } else {
         tx *= ratio;
         ty *= ratio;
-        scale = clamped;
       }
-      applyTransform();
+      scale = clamped;
+      scheduleRender();
+    };
+
+    const panBy = (dx: number, dy: number) => {
+      tx += dx;
+      ty += dy;
+      scheduleRender();
     };
 
     const resetView = () => {
       scale = 1;
       tx = 0;
       ty = 0;
+      cancelScheduledRender();
       applyTransform();
     };
 
-    zoomInBtn?.addEventListener('click', () => setScale(scale + 0.25), { signal });
-    zoomOutBtn?.addEventListener('click', () => setScale(scale - 0.25), { signal });
+    const zoomToNative = () => {
+      scale = getNativeScale();
+      tx = 0;
+      const curH = baseH * scale + CANVAS_CHROME_PX;
+      const stageH = stage.clientHeight;
+      // Align tall diagrams near the top so touchpad users can scroll naturally top-to-bottom.
+      ty = curH > stageH - 48 ? (curH - stageH) / 2 + 24 : 0;
+      cancelScheduledRender();
+      applyTransform();
+    };
+
+    syncActiveLightboxView = () => {
+      const prevNativeScale = scale * fitRatio;
+      measureBaseSize();
+      scale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, prevNativeScale / Math.max(0.05, fitRatio)));
+      cancelScheduledRender();
+      applyTransform();
+    };
+
+    zoomInBtn?.addEventListener('click', () => zoomAt(scale * 1.25), { signal });
+    zoomOutBtn?.addEventListener('click', () => zoomAt(scale / 1.25), { signal });
     zoomResetBtn?.addEventListener('click', resetView, { signal });
+    zoomNativeBtn?.addEventListener('click', zoomToNative, { signal });
     closeBtn?.addEventListener('click', () => dialog.close(), { signal });
 
+    // Touchpad-first wheel handling:
+    // - Pinch (wheel + ctrlKey) or Ctrl/Cmd + scroll => smooth cursor-anchored zoom
+    // - Two-finger swipe / regular scroll => smooth 2D pan (Shift + wheel => horizontal pan)
     stage.addEventListener(
       'wheel',
       (e) => {
         e.preventDefault();
-        const delta = e.deltaY < 0 ? 0.15 : -0.15;
-        setScale(scale + delta);
+        const modeScale = e.deltaMode === 1 ? 24 : e.deltaMode === 2 ? stage.clientHeight * 0.8 : 1;
+        const dx = e.deltaX * modeScale;
+        const dy = e.deltaY * modeScale;
+
+        if (e.ctrlKey || e.metaKey) {
+          const factor =
+            Math.abs(dy) >= 48
+              ? dy < 0
+                ? 1.2
+                : 1 / 1.2
+              : Math.exp(-dy * 0.01);
+          zoomAt(scale * factor, e.clientX, e.clientY);
+          return;
+        }
+
+        if (e.shiftKey && dx === 0) {
+          panBy(-dy, 0);
+        } else {
+          panBy(-dx, -dy);
+        }
       },
       { passive: false, signal }
     );
 
+    // Safari / WebKit trackpad pinch fallback
+    stage.addEventListener(
+      'gesturestart',
+      (e) => {
+        e.preventDefault();
+        gestureStartScale = scale;
+      },
+      { passive: false, signal } as AddEventListenerOptions
+    );
+    stage.addEventListener(
+      'gesturechange',
+      (e) => {
+        e.preventDefault();
+        const ge = e as Event & { scale?: number; clientX?: number; clientY?: number };
+        if (typeof ge.scale === 'number') {
+          zoomAt(gestureStartScale * ge.scale, ge.clientX, ge.clientY);
+        }
+      },
+      { passive: false, signal } as AddEventListenerOptions
+    );
+
+    // Double-click / double-tap toggles between Fit and readable zoom at the clicked spot
+    stage.addEventListener(
+      'dblclick',
+      (e) => {
+        e.preventDefault();
+        if (scale <= 1.15) {
+          const target = Math.min(MAX_SCALE, Math.max(2, getNativeScale()));
+          zoomAt(target, e.clientX, e.clientY);
+        } else {
+          resetView();
+        }
+      },
+      { signal }
+    );
+
+    // Pointer drag (1 finger / mouse) + multi-touch pinch-zoom (2 fingers on touchscreens)
+    const getTwoPointerMetrics = () => {
+      const pts = Array.from(activePointers.values());
+      const [p1, p2] = pts;
+      const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+      const midX = (p1.x + p2.x) / 2;
+      const midY = (p1.y + p2.y) / 2;
+      return { dist, midX, midY };
+    };
+
     stage.addEventListener(
       'pointerdown',
       (e) => {
-        if (e.button !== 0) return;
-        isDragging = true;
-        startX = e.clientX - tx;
-        startY = e.clientY - ty;
-        stage.classList.add('is-dragging');
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
         stage.setPointerCapture(e.pointerId);
+
+        if (activePointers.size === 1) {
+          dragPointerId = e.pointerId;
+          dragStartX = e.clientX - tx;
+          dragStartY = e.clientY - ty;
+          stage.classList.add('is-dragging');
+        } else if (activePointers.size === 2) {
+          dragPointerId = null;
+          stage.classList.remove('is-dragging');
+          const { dist, midX, midY } = getTwoPointerMetrics();
+          pinchPrevDist = dist;
+          pinchPrevMidX = midX;
+          pinchPrevMidY = midY;
+        }
       },
       { signal }
     );
@@ -347,34 +523,84 @@
     stage.addEventListener(
       'pointermove',
       (e) => {
-        if (!isDragging) return;
-        tx = e.clientX - startX;
-        ty = e.clientY - startY;
-        applyTransform();
+        if (!activePointers.has(e.pointerId)) return;
+        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+        if (activePointers.size === 2) {
+          const { dist, midX, midY } = getTwoPointerMetrics();
+          if (pinchPrevDist > 0 && dist > 0) {
+            tx += midX - pinchPrevMidX;
+            ty += midY - pinchPrevMidY;
+            zoomAt(scale * (dist / pinchPrevDist), midX, midY);
+          }
+          pinchPrevDist = dist;
+          pinchPrevMidX = midX;
+          pinchPrevMidY = midY;
+        } else if (activePointers.size === 1 && dragPointerId === e.pointerId) {
+          tx = e.clientX - dragStartX;
+          ty = e.clientY - dragStartY;
+          scheduleRender();
+        }
       },
       { signal }
     );
 
-    const endDrag = () => {
-      isDragging = false;
-      stage.classList.remove('is-dragging');
+    const endPointer = (e: PointerEvent) => {
+      activePointers.delete(e.pointerId);
+      if (activePointers.size === 1) {
+        const [remainingId, pt] = Array.from(activePointers.entries())[0];
+        dragPointerId = remainingId;
+        dragStartX = pt.x - tx;
+        dragStartY = pt.y - ty;
+        stage.classList.add('is-dragging');
+      } else {
+        dragPointerId = null;
+        pinchPrevDist = 0;
+        stage.classList.remove('is-dragging');
+      }
     };
 
-    stage.addEventListener('pointerup', endDrag, { signal });
-    stage.addEventListener('pointercancel', endDrag, { signal });
+    stage.addEventListener('pointerup', endPointer, { signal });
+    stage.addEventListener('pointercancel', endPointer, { signal });
 
     dialog.addEventListener(
       'keydown',
       (e) => {
+        const panStep = e.shiftKey ? 200 : 80;
         if (e.key === '+' || e.key === '=') {
           e.preventDefault();
-          setScale(scale + 0.25);
+          zoomAt(scale * 1.25);
         } else if (e.key === '-' || e.key === '_') {
           e.preventDefault();
-          setScale(scale - 0.25);
+          zoomAt(scale / 1.25);
         } else if (e.key === '0') {
           e.preventDefault();
           resetView();
+        } else if (e.key === '1') {
+          e.preventDefault();
+          zoomToNative();
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          panBy(0, panStep);
+        } else if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          panBy(0, -panStep);
+        } else if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          panBy(panStep, 0);
+        } else if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          panBy(-panStep, 0);
+        }
+      },
+      { signal }
+    );
+
+    window.addEventListener(
+      'resize',
+      () => {
+        if (dialog.open) {
+          syncActiveLightboxView?.();
         }
       },
       { signal }
@@ -383,12 +609,17 @@
     dialog.addEventListener(
       'close',
       () => {
+        cancelScheduledRender();
+        activePointers.clear();
+        dragPointerId = null;
         activeLightboxSourceEl = null;
         canvas.innerHTML = '';
         resetView();
       },
       { signal }
     );
+
+    signal.addEventListener('abort', cancelScheduledRender, { once: true });
 
     if (!('closedBy' in HTMLDialogElement.prototype)) {
       let startedOutside = false;
@@ -770,6 +1001,8 @@
     align-items: center;
     justify-content: center;
     overflow: hidden;
+    overscroll-behavior: contain;
+    user-select: none;
     padding: 1.5rem;
     cursor: grab;
     touch-action: none;
