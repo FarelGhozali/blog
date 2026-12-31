@@ -2,10 +2,12 @@
 title: "Connect Web AI to Local Codebase via Serena MCP"
 description: "Connect web-based AI clients (Gemini Web, ChatGPT Web, Claude Web) to your local filesystem and LSP via Serena MCP, Streamable HTTP, and Cloudflare Tunnel without extra API costs."
 pubDate: 2026-12-03
-updatedDate: 2026-12-19
+updatedDate: 2026-12-31
 lang: "en"
 slug: "connect-web-ai-local-codebase-serena-mcp"
 tags: ["mcp", "gemini", "chatgpt", "claude", "serena", "lsp", "cloudflare-tunnel", "fedora"]
+series: "Serena MCP: Local to Zero-Trust"
+seriesOrder: 1
 draft: false
 ---
 
@@ -281,6 +283,9 @@ Exposing an MCP Server capable of filesystem reads/writes and shell execution to
 - **Always Bind to `127.0.0.1`:** Always pass `--host 127.0.0.1` so the server is unreachable over your local LAN/Wi-Fi.
 - **Tear Down When Finished:** Once your session ends, stop Serena with **`Ctrl+C`** and disable or remove the Public Hostname in Cloudflare Tunnel.
 
+> [!TIP] Ready to Harden This into Zero-Trust? (Parts 2–4)
+> This Part 1 setup is an unauthenticated quick-start baseline (using `network_mode: host`) so you can verify Serena MCP end-to-end in 10 minutes. For daily long-term operation hardened against URL leaks and prompt injection, continue to **[Part 2](/en/blog/zero-trust-serena-mcp-architecture-keycloak-iac/)** (Keycloak 26.1 OAuth 2.1 + MFA IaC), **[Part 3](/en/blog/serena-mcp-edge-gateway-agentgateway-cloudflare-podman-loopback/)** (Solo.io `agentgateway`, `/admin` WAF, & Rootless Podman loopback without `network_mode: host`), and **[Part 4](/en/blog/serena-mcp-bwrap-sandbox-gemini-integration-day2-runbook/)** (3-mode Bubblewrap `bwrap` sandbox & Day-2 runbook).
+
 ### Starter Guardrail Prompt
 
 Paste the following prompt at the start of every new session in Gemini Web, ChatGPT Web, or Claude Web to keep context lean and prevent network timeouts:
@@ -308,4 +313,6 @@ You are connected to my local codebase via the Serena MCP Server. Follow these o
 | **`Failed to start 1 language server(s): astro` (`IsADirectoryError`)** | Serena's `_find_all_astro_files()` uses `rglob("*.astro")`, which tries to open generated `.astro/` cache directories as files. | Add an `is_file()` guard in `astro_language_server.py` (see the full walkthrough on [fixing Astro LSP startup failure in Serena MCP](/en/blog/fixing-astro-lsp-startup-failure-serena-mcp/)). |
 | **`ModuleNotFoundError: No module named 'serena'` after OS upgrade / `Requires-Python` failure on Python 3.15+** | Serena's venv symlinked to `/usr/bin/python3` shifted minor versions (e.g., 3.14 → 3.15 on Fedora upgrade), or Fedora's RPM `uv` refused to download Python `<3.15`. | Install a managed interpreter via `uv python install 3.14` and rebuild with `uv tool install --force --python 3.14 --managed-python` (see the full post-mortem on [fixing broken Serena MCP after Fedora upgrade](/en/blog/fixing-broken-serena-mcp-after-fedora-python-upgrade/)). |
 
-With this setup, you gain full LSP-backed agentic coding directly over your local machine while utilizing the **Gemini Web**, **ChatGPT Web**, or **Claude Web** quotas you already pay for—and in theory any other web AI client supporting custom MCP—without extra infrastructure complexity or per-token API costs. If you apply this setup to an **Astro** repository and encounter language server startup failures caused by the `.astro/` cache directory, continue with the technical deep dive in [Fixing Astro LSP Startup Failure in Serena MCP Server](/en/blog/fixing-astro-lsp-startup-failure-serena-mcp/).
+With this setup, you gain full LSP-backed agentic coding directly over your local machine while utilizing the **Gemini Web**, **ChatGPT Web**, or **Claude Web** quotas you already pay for—and in theory any other web AI client supporting custom MCP—without extra infrastructure complexity or per-token API costs.
+
+Once this local baseline works smoothly, continue to **[Part 2: Zero-Trust Serena MCP Architecture & Declarative Keycloak 26.1 IaC](/en/blog/zero-trust-serena-mcp-architecture-keycloak-iac/)** to lock down your endpoint with OAuth 2.1 + MFA, a CEL policy gateway, and OS sandboxing. If you apply this setup to an **Astro** repository and encounter language server startup failures caused by the `.astro/` cache directory, see the companion deep dive in [Fixing Astro LSP Startup Failure in Serena MCP Server](/en/blog/fixing-astro-lsp-startup-failure-serena-mcp/).

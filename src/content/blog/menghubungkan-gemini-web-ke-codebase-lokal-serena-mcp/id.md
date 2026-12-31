@@ -2,9 +2,11 @@
 title: "Hubungkan AI Web ke Codebase Lokal via Serena MCP"
 description: "Panduan menghubungkan AI berbasis web (Gemini Web, ChatGPT Web, Claude Web) ke filesystem dan LSP lokal via Serena MCP, Streamable HTTP, dan Cloudflare Tunnel tanpa kuota API."
 pubDate: 2026-12-03
-updatedDate: 2026-12-19
+updatedDate: 2026-12-31
 lang: "id"
 tags: ["mcp", "gemini", "chatgpt", "claude", "serena", "lsp", "cloudflare-tunnel", "fedora"]
+series: "Serena MCP: Dari Lokal ke Zero-Trust"
+seriesOrder: 1
 draft: false
 ---
 
@@ -280,6 +282,9 @@ Mengekspos MCP Server yang memiliki akses baca-tulis filesystem dan eksekusi she
 - **Selalu Bind ke `127.0.0.1`:** Pastikan flag `--host 127.0.0.1` selalu digunakan agar server tidak terekspos ke jaringan lokal (LAN/Wi-Fi).
 - **Matikan Setelah Selesai:** Begitu sesi selesai, hentikan proses Serena di terminal dengan **`Ctrl+C`** dan hapus atau nonaktifkan *Public Hostname* di dashboard Cloudflare Tunnel.
 
+> [!TIP] Naik Kelas ke Arsitektur Zero-Trust (Bagian 2–4)
+> Konfigurasi pada Bagian 1 ini adalah *baseline* cepat tanpa autentikasi (menggunakan `network_mode: host`) agar Anda dapat langsung menguji Serena MCP dalam 10 menit. Untuk pemakaian rutin jangka panjang yang aman dari kebocoran URL maupun *prompt injection*, lanjutkan ke **[Bagian 2](/id/blog/arsitektur-zero-trust-serena-mcp-keycloak-iac/)** (Keycloak 26.1 OAuth 2.1 + MFA IaC), **[Bagian 3](/id/blog/edge-gateway-serena-mcp-agentgateway-cloudflare-podman-loopback/)** (Solo.io `agentgateway`, WAF `/admin`, & loopback Rootless Podman tanpa `network_mode: host`), dan **[Bagian 4](/id/blog/sandbox-bwrap-serena-mcp-integrasi-gemini-runbook-day2/)** (sandbox Bubblewrap `bwrap` 3 mode & runbook *Day-2*).
+
 ### Starter Guardrail Prompt
 
 Tempelkan *prompt* berikut di awal setiap sesi chat baru di Gemini Web, ChatGPT Web, maupun Claude Web untuk menjaga penggunaan konteks tetap hemat dan mencegah *timeout* jaringan:
@@ -307,4 +312,6 @@ Kamu terhubung ke codebase lokal saya melalui Serena MCP Server. Ikuti aturan op
 | **`Failed to start 1 language server(s): astro` (`IsADirectoryError`)** | `_find_all_astro_files()` di Serena memakai `rglob("*.astro")` yang ikut membaca direktori *cache* `.astro/` di sub-proyek. | Tambahkan pengecekan `is_file()` pada `astro_language_server.py` (lihat panduan lengkap [mengatasi error Astro LSP di Serena MCP](/id/blog/mengatasi-error-astro-lsp-serena-mcp/)). |
 | **`ModuleNotFoundError: No module named 'serena'` pasca-upgrade OS / gagal `Requires-Python` di Python 3.15+** | *Venv* Serena tertaut ke `/usr/bin/python3` yang naik versi minor (misalnya 3.14 → 3.15 saat upgrade Fedora), atau `uv` RPM Fedora menolak mengunduh Python `<3.15`. | Pasang interpreter terkelola `uv python install 3.14` dan bangun ulang dengan `uv tool install --force --python 3.14 --managed-python` (lihat post-mortem lengkap [memperbaiki Serena MCP rusak setelah upgrade Fedora](/id/blog/memperbaiki-serena-mcp-rusak-upgrade-fedora-python/)). |
 
-Dengan pola ini, Anda mendapatkan kapabilitas *agentic coding* berbasis LSP penuh di atas mesin lokal sambil memaksimalkan kuota langganan **Gemini Web**, **ChatGPT Web**, **Claude Web**—serta secara teoretis klien AI web lain yang mendukung *custom MCP*—tanpa kompleksitas infrastruktur tambahan dan tanpa biaya API per token. Apabila Anda menggunakan konfigurasi ini pada proyek berbasis **Astro** dan menemui kegagalan inisialisasi *language server* akibat direktori *cache* `.astro/`, lanjutkan ke pembahasan teknis di [Mengatasi Error Astro LSP Saat Menjalankan Serena MCP Server](/id/blog/mengatasi-error-astro-lsp-serena-mcp/).
+Dengan pola ini, Anda mendapatkan kapabilitas *agentic coding* berbasis LSP penuh di atas mesin lokal sambil memaksimalkan kuota langganan **Gemini Web**, **ChatGPT Web**, **Claude Web**—serta secara teoretis klien AI web lain yang mendukung *custom MCP*—tanpa kompleksitas infrastruktur tambahan dan tanpa biaya API per token.
+
+Setelah fondasi lokal ini berjalan normal, lanjutkan ke **[Bagian 2: Arsitektur Zero-Trust Serena MCP (Desain 3 Lapis & Keycloak 26.1 IaC)](/id/blog/arsitektur-zero-trust-serena-mcp-keycloak-iac/)** untuk mengamankan *endpoint* Anda dengan OAuth 2.1 + MFA, *policy gateway*, dan isolasi OS. Apabila Anda menggunakan konfigurasi ini pada proyek berbasis **Astro** dan menemui kegagalan inisialisasi *language server* akibat direktori *cache* `.astro/`, lihat juga pembahasan teknis di [Mengatasi Error Astro LSP Saat Menjalankan Serena MCP Server](/id/blog/mengatasi-error-astro-lsp-serena-mcp/).
