@@ -324,13 +324,35 @@ const showReadingTime = siteConfig.features?.readingTime !== false;
     blogFilterController = new AbortController();
     const { signal } = blogFilterController;
 
-    const PAGE_SIZE = 12;
+    const POSTS_PAGE_SIZE = 12;
+    const SERIES_PAGE_SIZE = 2;
     const urlMode = new URLSearchParams(window.location.search).get('mode');
     let currentPage = 1;
     let activeTag = '';
     let activeMode: 'all' | 'series' =
       urlMode === 'series' && seriesCards.length > 0 ? 'series' : 'all';
     let matchingItems: HTMLElement[] = [...articleWrappers];
+    let matchingSeries: HTMLElement[] = [...seriesCards];
+    let visibleSeriesPartsTotal = 0;
+
+    function getActivePageSize() {
+      return activeMode === 'series' ? SERIES_PAGE_SIZE : POSTS_PAGE_SIZE;
+    }
+
+    function getActiveMatches() {
+      return activeMode === 'series' ? matchingSeries : matchingItems;
+    }
+
+    function scrollToListTop() {
+      const targetEl = activeMode === 'series' ? seriesList : postsList;
+      const listTop = targetEl?.offsetTop;
+      const targetTop = listTop ? Math.max(0, listTop - 120) : 0;
+      if (window.__lenis) {
+        window.__lenis.scrollTo(targetTop);
+      } else {
+        window.scrollTo({ top: targetTop, behavior: 'smooth' });
+      }
+    }
 
     function syncUrlMode() {
       const url = new URL(window.location.href);
@@ -371,12 +393,8 @@ const showReadingTime = siteConfig.features?.readingTime !== false;
       const query = (searchInput?.value ?? '').trim().toLowerCase();
 
       if (activeMode === 'series' && seriesList) {
-        if (postsList) postsList.style.display = 'none';
-        if (bottomContainer) bottomContainer.style.display = 'none';
-        seriesList.style.display = '';
-
-        let visibleSeries = 0;
-        let visiblePartsTotal = 0;
+        matchingSeries = [];
+        visibleSeriesPartsTotal = 0;
 
         for (const card of seriesCards) {
           const seriesName = card.dataset.seriesName || '';
@@ -394,29 +412,16 @@ const showReadingTime = siteConfig.features?.readingTime !== false;
             if (partMatch) visiblePartsInCard += 1;
           }
 
-          const showCard = visiblePartsInCard > 0;
-          card.style.display = showCard ? '' : 'none';
-          if (showCard) {
-            visibleSeries += 1;
-            visiblePartsTotal += visiblePartsInCard;
+          if (visiblePartsInCard > 0) {
+            matchingSeries.push(card);
+            visibleSeriesPartsTotal += visiblePartsInCard;
           }
         }
 
-        if (filterCount) {
-          const template = filterCount.dataset.seriesTemplate || '{series} / {articles}';
-          filterCount.textContent = template
-            .replace('{series}', String(visibleSeries))
-            .replace('{articles}', String(visiblePartsTotal));
-        }
-        if (noResults && noResultsText) {
-          noResultsText.textContent = noResults.dataset.seriesEmpty || '';
-          noResults.style.display = visibleSeries === 0 ? 'block' : 'none';
-        }
+        currentPage = 1;
+        renderPagination();
         return;
       }
-
-      if (seriesList) seriesList.style.display = 'none';
-      if (postsList) postsList.style.display = '';
 
       matchingItems = articleWrappers.filter((wrapper) => {
         if (activeTag) {
@@ -442,29 +447,58 @@ const showReadingTime = siteConfig.features?.readingTime !== false;
     }
 
     function renderPagination() {
-      if (filterCount) {
-        filterCount.textContent = `${matchingItems.length} / ${articleWrappers.length}`;
-      }
-
-      const totalPages = Math.ceil(matchingItems.length / PAGE_SIZE);
+      const isSeriesMode = activeMode === 'series' && Boolean(seriesList);
+      const pageSize = getActivePageSize();
+      const activeMatches = getActiveMatches();
+      const totalPages = Math.ceil(activeMatches.length / pageSize);
 
       if (currentPage > totalPages) currentPage = Math.max(1, totalPages);
       if (currentPage < 1) currentPage = 1;
 
-      articleWrappers.forEach((el) => {
-        el.style.display = 'none';
-      });
+      const start = (currentPage - 1) * pageSize;
+      const end = start + pageSize;
 
-      const start = (currentPage - 1) * PAGE_SIZE;
-      const end = start + PAGE_SIZE;
-      const slice = matchingItems.slice(start, end);
-      slice.forEach((el) => {
-        el.style.display = '';
-      });
+      if (isSeriesMode && seriesList) {
+        if (postsList) postsList.style.display = 'none';
+        seriesList.style.display = '';
 
-      if (noResults && noResultsText) {
-        noResultsText.textContent = noResults.dataset.allEmpty || '';
-        noResults.style.display = matchingItems.length === 0 ? 'block' : 'none';
+        seriesCards.forEach((card) => {
+          card.style.display = 'none';
+        });
+        matchingSeries.slice(start, end).forEach((card) => {
+          card.style.display = '';
+        });
+
+        if (filterCount) {
+          const template = filterCount.dataset.seriesTemplate || '{series} / {articles}';
+          filterCount.textContent = template
+            .replace('{series}', String(matchingSeries.length))
+            .replace('{articles}', String(visibleSeriesPartsTotal));
+        }
+
+        if (noResults && noResultsText) {
+          noResultsText.textContent = noResults.dataset.seriesEmpty || '';
+          noResults.style.display = matchingSeries.length === 0 ? 'block' : 'none';
+        }
+      } else {
+        if (seriesList) seriesList.style.display = 'none';
+        if (postsList) postsList.style.display = '';
+
+        articleWrappers.forEach((el) => {
+          el.style.display = 'none';
+        });
+        matchingItems.slice(start, end).forEach((el) => {
+          el.style.display = '';
+        });
+
+        if (filterCount) {
+          filterCount.textContent = `${matchingItems.length} / ${articleWrappers.length}`;
+        }
+
+        if (noResults && noResultsText) {
+          noResultsText.textContent = noResults.dataset.allEmpty || '';
+          noResults.style.display = matchingItems.length === 0 ? 'block' : 'none';
+        }
       }
 
       if (totalPages <= 1) {
@@ -488,13 +522,7 @@ const showReadingTime = siteConfig.features?.readingTime !== false;
           btn.addEventListener('click', () => {
             currentPage = i;
             renderPagination();
-            const listTop = document.getElementById('posts-list')?.offsetTop;
-            const targetTop = listTop ? Math.max(0, listTop - 120) : 0;
-            if (window.__lenis) {
-              window.__lenis.scrollTo(targetTop);
-            } else {
-              window.scrollTo({ top: targetTop, behavior: 'smooth' });
-            }
+            scrollToListTop();
           });
           bottomPages.appendChild(btn);
         }
@@ -510,6 +538,7 @@ const showReadingTime = siteConfig.features?.readingTime !== false;
         if (currentPage > 1) {
           currentPage--;
           renderPagination();
+          scrollToListTop();
         }
       },
       { signal }
@@ -518,10 +547,11 @@ const showReadingTime = siteConfig.features?.readingTime !== false;
     bottomNext?.addEventListener(
       'click',
       () => {
-        const totalPages = Math.ceil(matchingItems.length / PAGE_SIZE);
+        const totalPages = Math.ceil(getActiveMatches().length / getActivePageSize());
         if (currentPage < totalPages) {
           currentPage++;
           renderPagination();
+          scrollToListTop();
         }
       },
       { signal }
