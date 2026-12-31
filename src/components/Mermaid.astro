@@ -70,6 +70,7 @@
   let mermaidModulePromise: Promise<typeof import('mermaid')> | null = null;
   let mermaidUiController: AbortController | null = null;
   let activeLightboxSourceEl: HTMLElement | null = null;
+  let syncActiveLightboxView: (() => void) | null = null;
 
   function loadMermaid() {
     if (!mermaidModulePromise) {
@@ -124,6 +125,7 @@
         tertiaryTextColor: ink,
         tertiaryBorderColor: lineStrong,
         lineColor: muted,
+        actorLineColor: lineStrong,
         textColor: ink,
         edgeLabelBackground: bg,
         clusterBkg: bg,
@@ -137,22 +139,64 @@
     };
   }
 
-  function syncLightboxSvgFromSource(sourceEl: HTMLElement) {
+  function syncLightboxSvgFromSource(sourceEl: HTMLElement): SVGSVGElement | null {
     const canvas = document.getElementById('mermaid-lightbox-canvas');
     const svg = sourceEl.querySelector('svg');
-    if (!canvas || !svg) return;
+    if (!canvas || !svg) return null;
     const clone = svg.cloneNode(true) as SVGSVGElement;
-    clone.removeAttribute('style');
+    // Preserve Mermaid v13 inline CSS custom properties (--_ff, --_p, --_l, etc.);
+    // remove max-width clamp so vector dimensions can scale crisply at any zoom level.
+    clone.style.maxWidth = 'none';
+    clone.style.maxHeight = 'none';
+
+    let natW = 0;
+    let natH = 0;
     const viewBox = clone.getAttribute('viewBox');
     if (viewBox) {
       const parts = viewBox.trim().split(/[\s,]+/).map(Number);
-      if (parts.length === 4 && Number.isFinite(parts[2]) && parts[2] > 0) {
-        clone.setAttribute('width', String(Math.round(parts[2])));
-        clone.setAttribute('height', String(Math.round(parts[3])));
+      if (parts.length === 4 && Number.isFinite(parts[2]) && parts[2] > 0 && Number.isFinite(parts[3]) && parts[3] > 0) {
+        natW = parts[2];
+        natH = parts[3];
       }
     }
+    if (!natW || !natH) {
+      const rect = svg.getBoundingClientRect();
+      natW = rect.width || 800;
+      natH = rect.height || 600;
+    }
+
+    clone.dataset.natW = String(natW);
+    clone.dataset.natH = String(natH);
+    clone.removeAttribute('width');
+    clone.removeAttribute('height');
+
     canvas.innerHTML = '';
     canvas.appendChild(clone);
+    return clone;
+  }
+
+  function addSequenceLabelBackdrops(container: HTMLElement) {
+    const svg = container.querySelector<SVGSVGElement>('svg.mermaid-sequence');
+    if (!svg) return;
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+    svg.querySelectorAll<SVGTextElement>('text.messageText').forEach((textEl) => {
+      try {
+        const bbox = textEl.getBBox();
+        if (!Number.isFinite(bbox.width) || bbox.width <= 0 || bbox.height <= 0) return;
+        const padX = 5;
+        const padY = 1.5;
+        const rect = document.createElementNS(SVG_NS, 'rect');
+        rect.setAttribute('class', 'message-text-bg');
+        rect.setAttribute('x', (bbox.x - padX).toFixed(2));
+        rect.setAttribute('y', (bbox.y - padY).toFixed(2));
+        rect.setAttribute('width', (bbox.width + padX * 2).toFixed(2));
+        rect.setAttribute('height', (bbox.height + padY * 2).toFixed(2));
+        rect.setAttribute('rx', '2');
+        textEl.parentNode?.insertBefore(rect, textEl);
+      } catch {
+        // Fallback: CSS paint-order halo on text.messageText still prevents lifeline overlap.
+      }
+    });
   }
 
   async function renderDiagram(el: HTMLElement) {
@@ -160,6 +204,10 @@
     if (!source) return;
     if (!el.getAttribute('data-mermaid-source')) {
       el.setAttribute('data-mermaid-source', source);
+    }
+
+    if (document.fonts?.ready) {
+      await document.fonts.ready;
     }
 
     const { default: mermaid } = await loadMermaid();
@@ -170,6 +218,7 @@
       const { svg } = await mermaid.render(`contour-mermaid-${renderSeq}`, source);
       el.innerHTML = svg;
       el.setAttribute('data-rendered', 'true');
+      addSequenceLabelBackdrops(el);
 
       const wrapper = el.closest('.mermaid-wrapper');
       const expandBtn = wrapper?.querySelector<HTMLButtonElement>('.mermaid-expand-btn');
@@ -179,6 +228,7 @@
         const dialog = document.getElementById('mermaid-lightbox') as HTMLDialogElement | null;
         if (dialog?.open) {
           syncLightboxSvgFromSource(el);
+          syncActiveLightboxView?.();
         }
       }
     } catch (err) {
@@ -208,22 +258,54 @@
     let scale = 1;
     let tx = 0;
     let ty = 0;
+    let baseW = 0;
+    let baseH = 0;
     let isDragging = false;
     let startX = 0;
     let startY = 0;
 
     const MIN_SCALE = 0.5;
-    const MAX_SCALE = 3.5;
+    const MAX_SCALE = 5;
+
+    const measureBaseSize = () => {
+      const svg = canvas.querySelector<SVGSVGElement>('svg');
+      if (!svg) return;
+      const natW = Number(svg.dataset.natW) || 800;
+      const natH = Number(svg.dataset.natH) || 600;
+      const availW = Math.max(240, stage.clientWidth - 72);
+      const availH = Math.max(200, stage.clientHeight - 72);
+      const fitRatio = Math.min(availW / natW, availH / natH, 1);
+      baseW = natW * fitRatio;
+      baseH = natH * fitRatio;
+    };
 
     const applyTransform = () => {
-      canvas.style.transform = `translate3d(${tx}px, ${ty}px, 0) scale(${scale})`;
+      const svg = canvas.querySelector<SVGSVGElement>('svg');
+      if (svg && baseW > 0 && baseH > 0) {
+        // Resize actual SVG layout dimensions instead of CSS transform: scale()
+        // so the browser always rasterizes crisp vector graphics at any zoom level.
+        svg.style.width = `${Math.round(baseW * scale)}px`;
+        svg.style.height = `${Math.round(baseH * scale)}px`;
+      }
+      canvas.style.transform = `translate(${Math.round(tx)}px, ${Math.round(ty)}px)`;
       if (zoomResetBtn) {
         zoomResetBtn.textContent = `${Math.round(scale * 100)}%`;
       }
     };
 
+    syncActiveLightboxView = () => {
+      measureBaseSize();
+      applyTransform();
+    };
+
     const setScale = (next: number) => {
-      scale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, Number(next.toFixed(2))));
+      const clamped = Math.min(MAX_SCALE, Math.max(MIN_SCALE, Number(next.toFixed(2))));
+      if (clamped !== scale) {
+        const ratio = clamped / scale;
+        tx *= ratio;
+        ty *= ratio;
+        scale = clamped;
+      }
       applyTransform();
     };
 
@@ -337,10 +419,11 @@
       activeLightboxSourceEl = sourceEl;
       if (typeLabel) typeLabel.textContent = diagramType;
       syncLightboxSvgFromSource(sourceEl);
-      resetView();
       if (!dialog.open) {
         dialog.showModal();
       }
+      measureBaseSize();
+      resetView();
       stage.focus({ preventScroll: true });
     };
   }
@@ -350,7 +433,7 @@
     mermaidUiController = new AbortController();
     const { signal } = mermaidUiController;
 
-    const nodes = Array.from(document.querySelectorAll<HTMLElement>('.mermaid'));
+    const nodes = Array.from(document.querySelectorAll<HTMLElement>('div.mermaid'));
     if (nodes.length === 0) return;
 
     const isId = document.documentElement.lang?.toLowerCase().startsWith('id');
@@ -423,7 +506,7 @@
         for (const m of mutations) {
           if (m.type === 'attributes' && (m.attributeName === 'data-theme' || m.attributeName === 'data-accent')) {
             document
-              .querySelectorAll<HTMLElement>('.mermaid[data-rendered="true"]')
+              .querySelectorAll<HTMLElement>('div.mermaid[data-rendered="true"]')
               .forEach((el) => void renderDiagram(el));
             break;
           }
@@ -444,6 +527,7 @@
     mermaidUiController?.abort();
     mermaidUiController = null;
     activeLightboxSourceEl = null;
+    syncActiveLightboxView = null;
   });
 </script>
 
@@ -509,7 +593,7 @@
     cursor: not-allowed;
   }
 
-  .mermaid {
+  div.mermaid {
     display: block;
     width: 100%;
     min-width: 0;
@@ -519,32 +603,55 @@
     text-align: center;
   }
 
-  .mermaid[data-rendered="true"] svg {
+  div.mermaid[data-rendered="true"] > svg {
     display: block;
     max-width: 100%;
     height: auto;
     margin-inline: auto;
+    font-family: var(--_ff, var(--font-sans));
+    font-size: var(--_fs, 14px);
   }
 
-  .mermaid[data-rendered="true"] svg .cluster rect {
+  div.mermaid[data-rendered="true"] > svg .cluster rect {
     stroke: var(--line-strong) !important;
     stroke-width: 1.25px !important;
     filter: none !important;
     shape-rendering: geometricPrecision;
   }
 
-  .mermaid[data-rendered="true"] svg .node rect,
-  .mermaid[data-rendered="true"] svg .node polygon {
+  div.mermaid[data-rendered="true"] > svg .node rect,
+  div.mermaid[data-rendered="true"] > svg .node polygon {
     stroke-width: 1.25px !important;
     filter: none !important;
     shape-rendering: geometricPrecision;
   }
 
-  .mermaid[data-rendered="true"] svg defs linearGradient {
+  div.mermaid[data-rendered="true"] > svg defs linearGradient {
     display: none !important;
   }
 
-  .mermaid:not([data-rendered="true"]) {
+  div.mermaid[data-rendered="true"] > svg line.actor-line,
+  .mermaid-lightbox__canvas svg line.actor-line {
+    stroke: var(--line-strong) !important;
+    stroke-width: 1.25px !important;
+    stroke-dasharray: 4 3;
+  }
+
+  div.mermaid[data-rendered="true"] > svg .message-text-bg,
+  .mermaid-lightbox__canvas svg .message-text-bg {
+    fill: var(--bg-surface);
+    stroke: none;
+  }
+
+  div.mermaid[data-rendered="true"] > svg text.messageText,
+  .mermaid-lightbox__canvas svg text.messageText {
+    paint-order: stroke fill;
+    stroke: var(--bg-surface);
+    stroke-width: 5px;
+    stroke-linejoin: round;
+  }
+
+  div.mermaid:not([data-rendered="true"]) {
     font-family: var(--font-mono);
     font-size: 0.78rem;
     color: var(--muted);
@@ -682,24 +789,21 @@
   }
 
   .mermaid-lightbox__canvas {
-    transform-origin: center center;
-    will-change: transform;
+    flex-shrink: 0;
     display: flex;
     align-items: center;
     justify-content: center;
-    max-width: 100%;
-    max-height: 100%;
+    background: var(--bg-surface);
+    padding: 1rem;
+    border: 1px solid var(--line);
   }
 
   .mermaid-lightbox__canvas svg {
     display: block;
-    max-width: 92vw;
-    max-height: 74dvh;
-    width: auto;
-    height: auto;
-    background: var(--bg-surface);
-    padding: 1rem;
-    border: 1px solid var(--line);
+    max-width: none;
+    max-height: none;
+    font-family: var(--_ff, var(--font-sans));
+    font-size: var(--_fs, 14px);
   }
 
   @media (max-width: 640px) {
