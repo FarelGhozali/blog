@@ -118,7 +118,8 @@ export function groupPostsByTranslationKey(
 /**
  * Deterministic reverse-chronological comparator for blog posts:
  * 1. Newer `pubDate` first.
- * 2. On the same date, higher `seriesOrder` first (keeps later parts on top and Prev/Next consistent).
+ * 2. On the exact same timestamp, group by `series` so distinct series never interleave,
+ *    and within the same series put higher `seriesOrder` first (keeps later parts on top and Prev/Next consistent).
  * 3. Deterministic fallback by entry `id`.
  */
 export function comparePostsByDateDesc(
@@ -128,6 +129,12 @@ export function comparePostsByDateDesc(
   const dateDiff = b.data.pubDate.valueOf() - a.data.pubDate.valueOf();
   if (dateDiff !== 0) {
     return dateDiff;
+  }
+
+  const seriesA = a.data.series?.trim() ?? '';
+  const seriesB = b.data.series?.trim() ?? '';
+  if (seriesA && seriesB && seriesA !== seriesB) {
+    return seriesA.localeCompare(seriesB);
   }
 
   const orderA = a.data.seriesOrder;
