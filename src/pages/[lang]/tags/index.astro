@@ -1,9 +1,11 @@
 ---
 import BaseLayout from '../../../layouts/BaseLayout.astro';
+import StructuredData from '../../../components/StructuredData.astro';
 import { siteConfig } from '../../../config/site';
 import { getCollection } from 'astro:content';
 import {
   LANGUAGES,
+  LANGUAGE_META,
   formatPostDate,
   getLocalizedPosts,
   localizedPath,
@@ -46,14 +48,34 @@ const topicGroups = [...tagPostsMap.entries()]
     extraCount: Math.max(0, posts.length - 2),
   }))
   .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag));
+
+const siteOrigin = Astro.site || siteConfig.siteUrl;
+const currentUrl = new URL(localizedPath(lang, '/tags'), siteOrigin).href;
+const breadcrumbs = [
+  { name: t.navHome, url: new URL(localizedPath(lang, '/'), siteOrigin).href },
+  { name: t.tagBreadcrumb, url: currentUrl },
+];
+const schemaItems = topicGroups.map((group) => ({
+  name: `#${group.tag}`,
+  url: new URL(localizedPath(lang, `/tags/${group.tag}`), siteOrigin).href,
+}));
 ---
 
 <BaseLayout
-  title={`${t.tagBreadcrumb} | ${siteConfig.title}`}
+  title={t.tagBreadcrumb}
   description={t.tagsHeaderSubtitle}
   lang={lang}
   wide={true}
 >
+  <StructuredData
+    type="collection"
+    title={t.tagsHeaderTitle}
+    description={t.tagsHeaderSubtitle}
+    url={currentUrl}
+    inLanguage={LANGUAGE_META[lang].locale}
+    breadcrumbs={breadcrumbs}
+    items={schemaItems}
+  />
   <header class="tags-header">
     <p class="note note--accent tags-eyebrow">{t.navTags} · {topicGroups.length}</p>
     <h1 class="page-heading">{t.tagsHeaderTitle}</h1>

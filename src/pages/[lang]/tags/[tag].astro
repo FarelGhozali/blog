@@ -1,15 +1,18 @@
 ---
 import BaseLayout from '../../../layouts/BaseLayout.astro';
+import StructuredData from '../../../components/StructuredData.astro';
 import { siteConfig } from '../../../config/site';
 import ArticleCard from '../../../components/ArticleCard.astro';
 import { getCollection } from 'astro:content';
 import {
   LANGUAGES,
+  LANGUAGE_META,
   getLocalizedPosts,
   localizedPath,
   uiStrings,
   type Lang,
 } from '../../../utils/i18n';
+import { MIN_INDEXABLE_TAG_POSTS, getReadingTime } from '../../../utils/series';
 
 export async function getStaticPaths() {
   const rawPosts = await getCollection('blog', ({ data }) => !data.draft);
@@ -45,16 +48,37 @@ const { posts, tag, lang } = Astro.props as {
 const t = uiStrings[lang];
 const totalCount = posts.length;
 const unitLabel = totalCount === 1 ? t.articleSingular : t.articlePlural;
-const getReadingTime = (body?: string) =>
-  Math.max(1, Math.ceil((body ?? '').split(/\s+/).filter(Boolean).length / 200));
+const isThinTag = totalCount < MIN_INDEXABLE_TAG_POSTS;
+
+const siteOrigin = Astro.site || siteConfig.siteUrl;
+const currentUrl = new URL(localizedPath(lang, `/tags/${tag}`), siteOrigin).href;
+const breadcrumbs = [
+  { name: t.navHome, url: new URL(localizedPath(lang, '/'), siteOrigin).href },
+  { name: t.tagBreadcrumb, url: new URL(localizedPath(lang, '/tags'), siteOrigin).href },
+  { name: `#${tag}`, url: currentUrl },
+];
+const schemaItems = posts.map((item) => ({
+  name: item.entry.data.title,
+  url: new URL(localizedPath(lang, `/blog/${item.slug}`), siteOrigin).href,
+}));
 ---
 
 <BaseLayout
-  title={`#${tag} | ${siteConfig.title}`}
+  title={`#${tag}`}
   description={`${t.taggedWith} #${tag}`}
   lang={lang}
   wide={true}
+  noindex={isThinTag}
 >
+  <StructuredData
+    type="collection"
+    title={`${t.taggedWith} #${tag}`}
+    description={`${t.taggedWith} #${tag}`}
+    url={currentUrl}
+    inLanguage={LANGUAGE_META[lang].locale}
+    breadcrumbs={breadcrumbs}
+    items={schemaItems}
+  />
   <header class="tag-header">
     <nav class="note tag-breadcrumb" aria-label={t.tagBreadcrumb}>
       <a href={localizedPath(lang, '/tags')} class="link">{t.tagBreadcrumb}</a>

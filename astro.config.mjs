@@ -17,43 +17,91 @@ if (env.SITE_URL) {
   process.env.SITE_URL = env.SITE_URL;
 }
 
-/** Collect legacy alias redirect paths so sitemap only lists canonical URLs. */
-function getLegacyRedirectPaths() {
-  const redirects = new Set();
+/** Parse unique tags from YAML frontmatter (supports inline `[a, b]` and block `- a` syntax). */
+function parseFrontmatterTags(fm) {
+  const inlineMatch = fm.match(/^tags:\s*\[([^\]]*)\]\s*$/m);
+  if (inlineMatch) {
+    return [
+      ...new Set(
+        inlineMatch[1]
+          .split(',')
+          .map((item) => item.trim().replace(/^["']|["']$/g, '').trim())
+          .filter(Boolean)
+      ),
+    ];
+  }
+
+  const blockMatch = fm.match(/^tags:\s*\r?\n((?:[ \t]+-[ \t]+[^\r\n]+\r?\n?)*)/m);
+  if (blockMatch) {
+    return [
+      ...new Set(
+        blockMatch[1]
+          .split(/\r?\n/)
+          .map((line) => line.replace(/^[ \t]*-[ \t]*/, '').trim().replace(/^["']|["']$/g, '').trim())
+          .filter(Boolean)
+      ),
+    ];
+  }
+
+  return [];
+}
+
+/** Collect legacy alias redirects and thin tag archives (< minTagPosts) excluded from sitemap. */
+function getExcludedSitemapPaths(minTagPosts = 2) {
+  const excluded = new Set();
   const blogDir = path.resolve('src/content/blog');
-  if (!fs.existsSync(blogDir)) return redirects;
+  if (!fs.existsSync(blogDir)) return excluded;
+
+  const tagCountsByLang = { id: new Map(), en: new Map() };
 
   for (const folder of fs.readdirSync(blogDir)) {
     const folderPath = path.join(blogDir, folder);
     if (!fs.statSync(folderPath).isDirectory()) continue;
 
-    const slugsByLang = {};
+    const entriesByLang = {};
     for (const lang of ['id', 'en']) {
       for (const ext of ['md', 'mdx']) {
         const filePath = path.join(folderPath, `${lang}.${ext}`);
         if (!fs.existsSync(filePath)) continue;
         const raw = fs.readFileSync(filePath, 'utf8');
-        const fmMatch = raw.match(/^---\r?\n([\s\S]*?)\r?\n---/);
-        const slugMatch = fmMatch?.[1].match(/^slug:\s*["']?([^"'\r\n]+)["']?\s*$/m);
-        slugsByLang[lang] = (slugMatch?.[1]?.trim() || folder).replace(/^\/+|\/+$/g, '');
+        const fm = raw.match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1] ?? '';
+        if (/^draft:\s*true\s*$/m.test(fm)) continue;
+        const slugMatch = fm.match(/^slug:\s*["']?([^"'\r\n]+)["']?\s*$/m);
+        entriesByLang[lang] = {
+          slug: (slugMatch?.[1]?.trim() || folder).replace(/^\/+|\/+$/g, ''),
+          tags: parseFrontmatterTags(fm),
+        };
       }
     }
 
     for (const lang of ['id', 'en']) {
-      const canonical = slugsByLang[lang] ?? slugsByLang.en ?? slugsByLang.id;
-      if (!canonical) continue;
-      for (const candidate of [folder, slugsByLang.en, slugsByLang.id]) {
-        if (candidate && candidate !== canonical) {
-          redirects.add(`/${lang}/blog/${candidate}/`);
+      const chosen = entriesByLang[lang] ?? entriesByLang.en ?? entriesByLang.id;
+      if (!chosen) continue;
+
+      for (const tag of chosen.tags) {
+        tagCountsByLang[lang].set(tag, (tagCountsByLang[lang].get(tag) ?? 0) + 1);
+      }
+
+      for (const candidate of [folder, entriesByLang.en?.slug, entriesByLang.id?.slug]) {
+        if (candidate && candidate !== chosen.slug) {
+          excluded.add(`/${lang}/blog/${candidate}/`);
         }
       }
     }
   }
 
-  return redirects;
+  for (const lang of ['id', 'en']) {
+    for (const [tag, count] of tagCountsByLang[lang].entries()) {
+      if (count < minTagPosts) {
+        excluded.add(`/${lang}/tags/${tag}/`);
+      }
+    }
+  }
+
+  return excluded;
 }
 
-const legacyRedirectPaths = getLegacyRedirectPaths();
+const excludedSitemapPaths = getExcludedSitemapPaths(2);
 
 const contentDir = path.resolve('src/content').replace(/\\/g, '/');
 
@@ -63,7 +111,7 @@ export default defineConfig({
     sitemap({
       filter: (page) => {
         const { pathname } = new URL(page);
-        if (legacyRedirectPaths.has(pathname)) return false;
+        if (excludedSitemapPaths.has(pathname)) return false;
         return pathname === '/en/' || pathname === '/id/' || pathname.startsWith('/en/') || pathname.startsWith('/id/');
       },
     }),
