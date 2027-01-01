@@ -1,29 +1,34 @@
 ---
 import { siteConfig } from '../config/site';
 import { withBase } from '../utils/url';
+import { DEFAULT_LANG, getLangFromPath, uiStrings, type Lang } from '../utils/i18n';
 
 interface Props {
   title?: string;
+  lang?: Lang;
 }
 
-const { title } = Astro.props;
-const comments = siteConfig.comments;
+const {
+  title,
+  lang = getLangFromPath(Astro.url.pathname) ?? DEFAULT_LANG,
+} = Astro.props;
 
-// Se os comentários estiverem desativados no siteConfig ou nas feature flags, nada é renderizado
+const t = uiStrings[lang];
+const comments = siteConfig.comments;
 const isEnabled = siteConfig.features?.comments !== false && Boolean(comments?.enabled);
+const isGiscusReady =
+  comments?.provider === 'giscus' &&
+  Boolean(comments.repo && comments.repoId && comments.category && comments.categoryId);
 ---
 
 {isEnabled && comments && (
-  <section class="comments-area" id="comments" aria-label="Article Discussion">
+  <section class="comments-area" id="comments" aria-label={t.commentsTitle}>
     <div class="comments-divider"></div>
-    
+
     {comments.provider === 'scatterleaf' && (
       <div class="scatterleaf-wrapper">
         <div class="comments-header">
-          <h3 class="comments-title">
-            <span>🍃</span>
-            <span>Discussion & Notes</span>
-          </h3>
+          <h2 class="comments-title">{t.commentsTitle}</h2>
           <p class="comments-subtitle">
             Iframe-free native comments powered by{' '}
             <a href="https://github.com/rnt-rez/scatterleaf" target="_blank" rel="noopener noreferrer">
@@ -38,7 +43,7 @@ const isEnabled = siteConfig.features?.comments !== false && Boolean(comments?.e
             repo={comments.repo}
             category={comments.category || 'General'}
             theme={comments.theme || 'auto'}
-            lang={comments.lang || 'auto'}
+            lang={comments.lang || lang}
             broker={comments.broker}
             client-id={comments.clientId}
             title={title}
@@ -59,14 +64,67 @@ const isEnabled = siteConfig.features?.comments !== false && Boolean(comments?.e
       </div>
     )}
 
-    {/* Extension slot: If users want to use alternative comment providers or custom solutions */}
-    {comments.provider !== 'scatterleaf' && (
+    {isGiscusReady && (
+      <div class="giscus-wrapper">
+        <div class="comments-header">
+          <h2 class="comments-title">{t.commentsTitle}</h2>
+          <p class="comments-subtitle">
+            {lang === 'id' ? 'Diskusi berbasis GitHub Discussions melalui ' : 'GitHub Discussions powered by '}
+            <a href="https://giscus.app" target="_blank" rel="noopener noreferrer">
+              Giscus
+            </a>.
+          </p>
+        </div>
+
+        <div
+          class="giscus-host"
+          data-giscus-repo={comments.repo}
+          data-giscus-repo-id={comments.repoId}
+          data-giscus-category={comments.category}
+          data-giscus-category-id={comments.categoryId}
+          data-giscus-mapping={comments.mapping || 'pathname'}
+          data-giscus-lang={comments.lang && comments.lang !== 'auto' ? comments.lang : lang}
+        ></div>
+      </div>
+    )}
+
+    {comments.provider !== 'scatterleaf' && !isGiscusReady && (
       <div class="custom-comments-slot">
         <slot />
       </div>
     )}
   </section>
 )}
+
+<script>
+  function mountGiscus() {
+    const host = document.querySelector<HTMLElement>('.giscus-host');
+    if (!host || host.dataset.mounted === '1') return;
+    host.dataset.mounted = '1';
+
+    const theme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+    const script = document.createElement('script');
+    script.src = 'https://giscus.app/client.js';
+    script.async = true;
+    script.crossOrigin = 'anonymous';
+    script.setAttribute('data-repo', host.dataset.giscusRepo || '');
+    script.setAttribute('data-repo-id', host.dataset.giscusRepoId || '');
+    script.setAttribute('data-category', host.dataset.giscusCategory || '');
+    script.setAttribute('data-category-id', host.dataset.giscusCategoryId || '');
+    script.setAttribute('data-mapping', host.dataset.giscusMapping || 'pathname');
+    script.setAttribute('data-strict', '0');
+    script.setAttribute('data-reactions-enabled', '1');
+    script.setAttribute('data-emit-metadata', '0');
+    script.setAttribute('data-input-position', 'top');
+    script.setAttribute('data-theme', theme);
+    script.setAttribute('data-lang', host.dataset.giscusLang || 'en');
+    script.setAttribute('data-loading', 'lazy');
+    host.appendChild(script);
+  }
+
+  mountGiscus();
+  document.addEventListener('astro:after-swap', mountGiscus);
+</script>
 
 <style>
   .comments-area {
@@ -84,11 +142,9 @@ const isEnabled = siteConfig.features?.comments !== false && Boolean(comments?.e
   }
 
   .comments-title {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    font-size: 1.35rem;
     margin: 0 0 0.5rem;
+    font-size: 1.35rem;
+    font-weight: 500;
     color: var(--ink);
   }
 
@@ -104,7 +160,8 @@ const isEnabled = siteConfig.features?.comments !== false && Boolean(comments?.e
     text-underline-offset: 3px;
   }
 
-  .scatterleaf-host {
+  .scatterleaf-host,
+  .giscus-host {
     min-height: 120px;
   }
 </style>

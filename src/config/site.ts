@@ -32,6 +32,8 @@ export interface SiteConfig {
   author: string;
   siteUrl: string;
   portfolioUrl: string;
+  repoUrl: string;
+  repoBranch: string;
   defaultTheme: ThemeMode;
   defaultAccent: AccentColor;
   features?: SiteFeatures;
@@ -48,9 +50,12 @@ export interface SiteConfig {
   }[];
   comments?: {
     enabled: boolean;
-    provider: 'scatterleaf';
+    provider: 'scatterleaf' | 'giscus';
     repo: string;
+    repoId?: string;
     category?: string;
+    categoryId?: string;
+    mapping?: 'pathname' | 'url' | 'title' | 'og:title';
     theme?: 'auto' | 'light' | 'dark';
     lang?: string;
     broker?: string;
@@ -78,6 +83,8 @@ export const siteConfig: SiteConfig = {
     (import.meta as any).env?.SITE_URL ||
     'https://blog.farelghozali.dev',
   portfolioUrl: 'https://farelghozali.dev',
+  repoUrl: 'https://github.com/FarelGhozali/blog',
+  repoBranch: 'main',
   defaultTheme: 'light',
   defaultAccent: 'blue',
   features: {

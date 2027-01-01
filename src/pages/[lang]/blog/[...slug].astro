@@ -167,6 +167,7 @@ const showAudio = features.audioPlayer !== false;
 const showShare = features.socialShare !== false;
 const showAuthorStrip = features.authorStrip !== false;
 const showRelatedPosts = features.relatedPosts !== false;
+const showComments = features.comments !== false && Boolean(siteConfig.comments?.enabled);
 const showSeriesNav = features.seriesNav !== false && Boolean(post?.data.series);
 const seriesPosts = showSeriesNav && post
   ? allLocalizedPosts.filter((item) => item.entry.data.series === post.data.series)
@@ -389,6 +390,7 @@ if (post?.body) {
               url={currentUrl}
               description={post.data.description}
               image={ogImage}
+              sourceFilePath={post.filePath}
               lang={lang}
             />
           )}
@@ -425,7 +427,7 @@ if (post?.body) {
           </nav>
 
           <!-- Modular Comments Area -->
-          <Comments title={post.data.title} />
+          {showComments && <Comments title={post.data.title} lang={lang} />}
         </article>
       </div>
 

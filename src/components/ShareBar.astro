@@ -9,6 +9,7 @@ interface Props {
   url?: string;
   description?: string;
   image?: string;
+  sourceFilePath?: string;
   lang?: Lang;
 }
 
@@ -17,10 +18,21 @@ const {
   url = '',
   description = '',
   image = '/og-image.png',
+  sourceFilePath,
   lang = getLangFromPath(Astro.url.pathname) ?? DEFAULT_LANG,
 } = Astro.props;
 
 const t = uiStrings[lang];
+const repoBase = siteConfig.repoUrl?.replace(/\/+$/, '') || '';
+const repoBranch = siteConfig.repoBranch || 'main';
+const cleanSourcePath = sourceFilePath?.replace(/\\/g, '/').replace(/^\/+/, '');
+const editOnGithubHref =
+  repoBase && cleanSourcePath ? `${repoBase}/edit/${repoBranch}/${cleanSourcePath}` : '';
+const reportIssueHref = repoBase
+  ? `${repoBase}/issues/new?title=${encodeURIComponent(`[Article Feedback] ${title}`)}&body=${encodeURIComponent(
+      `**Article:** ${title}\n**URL:** ${url}\n**Language:** ${lang.toUpperCase()}\n\n### Feedback / Error Report\n`
+    )}`
+  : '';
 const resolvedPreviewImage = withBase(image);
 const discordCopiedLabel = lang === 'id' ? 'Tersalin untuk Discord!' : 'Copied for Discord!';
 const showQrCode = siteConfig.features?.qrCode !== false;
@@ -79,7 +91,7 @@ const socialLinks = [
 ];
 ---
 
-<div class="share-bar" aria-label={t.shareArticle}>
+<div class="share-bar" aria-label={t.articleFeedbackAria}>
   <div class="share-buttons">
     <!-- Interactive Share Button -->
     <button
@@ -101,6 +113,40 @@ const socialLinks = [
       <span class="share-trigger-text">{t.shareButton}</span>
     </button>
   </div>
+
+  {(editOnGithubHref || reportIssueHref) && (
+    <div class="share-feedback-links">
+      {editOnGithubHref && (
+        <a
+          href={editOnGithubHref}
+          class="share-btn share-btn--subtle"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 20h9"></path>
+            <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+          </svg>
+          <span>{t.editOnGithub}</span>
+        </a>
+      )}
+      {reportIssueHref && (
+        <a
+          href={reportIssueHref}
+          class="share-btn share-btn--subtle"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="8" x2="12" y2="12"></line>
+            <line x1="12" y1="16" x2="12.01" y2="16"></line>
+          </svg>
+          <span>{t.reportIssue}</span>
+        </a>
+      )}
+    </div>
+  )}
 </div>
 
 <!-- Share Modal Overlay -->
@@ -581,17 +627,27 @@ const socialLinks = [
   .share-bar {
     display: flex;
     align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
     gap: 0.75rem;
     padding: 1rem 0;
     margin-top: 2rem;
     border-top: 1px solid var(--border);
   }
 
-  .share-buttons {
+  .share-buttons,
+  .share-feedback-links {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
     gap: 0.5rem;
+  }
+
+  .share-btn--subtle {
+    border-color: var(--line);
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
   }
 
   .share-btn {
