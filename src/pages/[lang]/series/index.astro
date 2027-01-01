@@ -1,0 +1,490 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import StructuredData from '../../../components/StructuredData.astro';
+import { getCollection } from 'astro:content';
+import { siteConfig } from '../../../config/site';
+import {
+  LANGUAGES,
+  LANGUAGE_META,
+  formatPostDate,
+  getLocalizedPosts,
+  localizedPath,
+  uiStrings,
+  type Lang,
+} from '../../../utils/i18n';
+import { getReadingTime, groupPostsBySeries } from '../../../utils/series';
+
+export function getStaticPaths() {
+  return LANGUAGES.map((lang) => ({
+    params: { lang },
+    props: { lang },
+  }));
+}
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = uiStrings[lang];
+
+const rawPosts = await getCollection('blog', ({ data }) => !data.draft);
+const allPosts = getLocalizedPosts(rawPosts, lang);
+const seriesGroups = groupPostsBySeries(allPosts, 2);
+
+const showTags = siteConfig.features?.tags !== false;
+const showReadingTime = siteConfig.features?.readingTime !== false;
+
+const siteOrigin = Astro.site || siteConfig.siteUrl;
+const currentUrl = new URL(localizedPath(lang, '/series'), siteOrigin).href;
+const breadcrumbs = [
+  { name: t.navHome, url: new URL(localizedPath(lang, '/'), siteOrigin).href },
+  { name: t.seriesBreadcrumb, url: currentUrl },
+];
+const schemaItems = seriesGroups.map((group) => ({
+  name: group.name,
+  url: new URL(localizedPath(lang, `/series/${group.slug}`), siteOrigin).href,
+}));
+---
+
+<BaseLayout
+  title={t.seriesIndexTitle}
+  description={t.seriesIndexSubtitle}
+  lang={lang}
+  wide={true}
+>
+  <StructuredData
+    type="collection"
+    title={t.seriesIndexTitle}
+    description={t.seriesIndexSubtitle}
+    url={currentUrl}
+    inLanguage={LANGUAGE_META[lang].locale}
+    breadcrumbs={breadcrumbs}
+    items={schemaItems}
+  />
+
+  <div class="series-page">
+    <header class="series-header">
+      <p class="note note--accent series-eyebrow">
+        {t.navSeries} · {seriesGroups.length}
+      </p>
+      <h1 class="page-heading">{t.seriesIndexTitle}</h1>
+      <p class="series-subtitle">{t.seriesIndexSubtitle}</p>
+    </header>
+
+    <section class="series-section" aria-labelledby="series-archive-heading">
+      <div class="section-head">
+        <h2 id="series-archive-heading">{t.featuredSeries}</h2>
+        <span class="note">{seriesGroups.length}</span>
+      </div>
+
+      <div class="series-ledger-stack">
+        {seriesGroups.map((group, idx) => {
+          const latestDateLabel = formatPostDate(new Date(group.latestPubDate), lang, 'short');
+          const seriesHref = localizedPath(lang, `/series/${group.slug}`);
+          const startHref = localizedPath(lang, `/blog/${group.firstPost.slug}`);
+          return (
+            <section class="series-ledger" aria-labelledby={`series-index-group-${idx}`}>
+              <header class="series-ledger__head">
+                <div class="series-ledger__head-main">
+                  <div class="series-ledger__meta">
+                    <span class="note note--accent">{String(idx + 1).padStart(2, '0')}</span>
+                    <span class="series-ledger__badge note">
+                      {t.seriesPartsCount.replace('{count}', String(group.posts.length))}
+                    </span>
+                    {showReadingTime && (
+                      <span class="note series-ledger__datum">
+                        {group.totalReadingMin} {t.minRead}
+                      </span>
+                    )}
+                    <span class="note series-ledger__datum">
+                      · {t.updatedOn} {latestDateLabel}
+                    </span>
+                  </div>
+
+                  <h3 class="series-ledger__title" id={`series-index-group-${idx}`}>
+                    <a href={seriesHref} class="series-ledger__title-link">
+                      {group.name}
+                    </a>
+                  </h3>
+                </div>
+
+                <div class="series-ledger__actions">
+                  <a href={seriesHref} class="note link series-ledger__overview">
+                    {t.viewSeriesOverview} <span class="series-ledger__arrow" aria-hidden="true">→</span>
+                  </a>
+                  <a href={startHref} class="note link series-ledger__start">
+                    {t.startSeries} <span class="series-ledger__arrow" aria-hidden="true">→</span>
+                  </a>
+                </div>
+              </header>
+
+              <div class="series-ledger__body">
+                {group.sections.map((section, sectionIdx) => (
+                  <div class:list={['series-ledger__group', { 'is-separated': group.hasSubgroups && sectionIdx > 0 }]}>
+                    {group.hasSubgroups && section.label && (
+                      <div class="series-ledger__group-head">
+                        <span class="note note--accent series-ledger__group-label">{section.label}</span>
+                        <span class="note series-ledger__group-count">
+                          {t.seriesPartsCount.replace('{count}', String(section.parts.length))}
+                        </span>
+                      </div>
+                    )}
+                    <ol class="series-ledger__list">
+                      {section.parts.map(({ item: part, groupIndex }) => {
+                        const partReadingTime = getReadingTime(part.entry.body);
+                        const partDateLabel = formatPostDate(part.entry.data.pubDate, lang, 'short');
+                        const displayTags = (part.entry.data.tags || [])
+                          .slice(0, 3)
+                          .map((tag) => `#${tag}`)
+                          .join(' · ');
+
+                        return (
+                          <li class="series-ledger__item">
+                            <a href={localizedPath(lang, `/blog/${part.slug}`)} class="series-ledger__row grid-12">
+                              <span class="series-ledger__col-meta note">
+                                <span class="series-ledger__part-num">
+                                  {String(groupIndex).padStart(2, '0')}
+                                </span>
+                                <span class="series-ledger__part-date">
+                                  <time datetime={part.entry.data.pubDate.toISOString()}>{partDateLabel}</time>
+                                  {showReadingTime && (
+                                    <span class="series-ledger__part-read">
+                                      {' '}· {partReadingTime} {t.minRead}
+                                    </span>
+                                  )}
+                                </span>
+                              </span>
+
+                              <div class="series-ledger__col-main">
+                                <h4 class="series-ledger__part-title">
+                                  {part.entry.data.title}
+                                  {part.isFallback && <span class="note"> [EN]</span>}
+                                </h4>
+                                {part.entry.data.description && (
+                                  <p class="series-ledger__part-desc">{part.entry.data.description}</p>
+                                )}
+                              </div>
+
+                              <span class="series-ledger__col-tags note">
+                                {showTags ? displayTags : ''}
+                              </span>
+
+                              <span class="series-ledger__col-arrow note" aria-hidden="true">→</span>
+                            </a>
+                          </li>
+                        );
+                      })}
+                    </ol>
+                  </div>
+                ))}
+              </div>
+            </section>
+          );
+        })}
+      </div>
+    </section>
+  </div>
+</BaseLayout>
+
+<style>
+  .series-page {
+    padding-top: 0.5rem;
+  }
+
+  .series-header {
+    margin-bottom: clamp(2rem, 4vw, 3rem);
+  }
+
+  .series-eyebrow {
+    margin: 0 0 0.75rem;
+  }
+
+  .series-subtitle {
+    margin: 0.85rem 0 0;
+    max-width: 62ch;
+    font-size: clamp(0.98rem, 0.95rem + 0.15vw, 1.08rem);
+    line-height: 1.6;
+    color: var(--muted);
+  }
+
+  .series-ledger-stack {
+    display: flex;
+    flex-direction: column;
+    gap: clamp(1.35rem, 2.4vw, 2rem);
+  }
+
+  .series-ledger {
+    border: 1px solid var(--line);
+    border-top: 2px solid var(--line-strong);
+    background-color: var(--bg-surface);
+    transition: border-color var(--dur-1) var(--ease-out);
+  }
+
+  .series-ledger:hover {
+    border-color: var(--line-strong);
+    border-top-color: var(--accent);
+  }
+
+  .series-ledger__head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 0.85rem 1.5rem;
+    flex-wrap: wrap;
+    padding: 1.15rem 1.25rem;
+    background-color: var(--bg-raised);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .series-ledger__head-main {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    min-width: 0;
+  }
+
+  .series-ledger__meta {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+
+  .series-ledger__badge {
+    padding: 0.1rem 0.45rem;
+    border: 1px solid var(--line);
+    background-color: var(--bg);
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .series-ledger__datum {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .series-ledger__title {
+    margin: 0;
+    font-size: clamp(1.18rem, 1.08rem + 0.45vw, 1.48rem);
+    font-weight: 500;
+    line-height: 1.24;
+    letter-spacing: -0.025em;
+    color: var(--ink);
+    overflow-wrap: break-word;
+  }
+
+  .series-ledger__title-link {
+    transition: color var(--dur-1) var(--ease-out);
+  }
+
+  .series-ledger__title-link:hover {
+    color: var(--accent-text);
+  }
+
+  .series-ledger__actions {
+    display: flex;
+    align-items: center;
+    gap: 1.1rem;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+  }
+
+  .series-ledger__overview {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+
+  .series-ledger__start {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    color: var(--accent-text);
+    white-space: nowrap;
+  }
+
+  .series-ledger__arrow {
+    display: inline-block;
+    transition: transform var(--dur-1) var(--ease-out);
+  }
+
+  .series-ledger__overview:hover .series-ledger__arrow,
+  .series-ledger__start:hover .series-ledger__arrow {
+    transform: translateX(3px);
+  }
+
+  .series-ledger__group.is-separated {
+    border-top: 1px dashed var(--line-strong);
+  }
+
+  .series-ledger__group-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.55rem 1.25rem;
+    background-color: var(--bg);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .series-ledger__group-label {
+    font-weight: 600;
+  }
+
+  .series-ledger__group-count {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .series-ledger__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .series-ledger__item + .series-ledger__item {
+    border-top: 1px solid var(--line);
+  }
+
+  .series-ledger__row {
+    align-items: baseline;
+    row-gap: 0.35rem;
+    padding: 0.95rem 1.25rem;
+    color: inherit;
+    text-decoration: none;
+    transition: background-color var(--dur-1) var(--ease-out);
+  }
+
+  .series-ledger__row:hover {
+    background-color: color-mix(in oklab, var(--ink) 3.5%, transparent);
+  }
+
+  .series-ledger__col-meta {
+    grid-column: 1 / span 3;
+    display: flex;
+    align-items: baseline;
+    gap: 0.65rem;
+    min-width: 0;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .series-ledger__part-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.75rem;
+    padding: 0.1rem 0.32rem;
+    border: 1px solid var(--line);
+    background-color: var(--bg);
+    color: var(--ink);
+    font-weight: 500;
+    flex-shrink: 0;
+    transition: border-color var(--dur-1) var(--ease-out), background-color var(--dur-1) var(--ease-out), color var(--dur-1) var(--ease-out);
+  }
+
+  .series-ledger__row:hover .series-ledger__part-num {
+    border-color: var(--accent);
+    background-color: var(--accent);
+    color: var(--accent-ink);
+  }
+
+  .series-ledger__part-date {
+    color: var(--muted);
+  }
+
+  .series-ledger__part-read {
+    opacity: 0.85;
+  }
+
+  .series-ledger__col-main {
+    grid-column: 4 / span 5;
+    display: flex;
+    flex-direction: column;
+    gap: 0.28rem;
+    min-width: 0;
+  }
+
+  .series-ledger__part-title {
+    margin: 0;
+    font-size: clamp(1rem, 0.96rem + 0.22vw, 1.15rem);
+    font-weight: 500;
+    line-height: 1.32;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    overflow-wrap: break-word;
+    transition: color var(--dur-1) var(--ease-out), transform var(--dur-1) var(--ease-out);
+  }
+
+  .series-ledger__part-desc {
+    margin: 0;
+    font-size: 0.86rem;
+    line-height: 1.5;
+    color: var(--muted);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .series-ledger__col-tags {
+    grid-column: 9 / span 3;
+    justify-self: end;
+    text-align: right;
+    min-width: 0;
+    overflow-wrap: break-word;
+    color: var(--muted);
+  }
+
+  .series-ledger__col-arrow {
+    grid-column: 12 / span 1;
+    justify-self: end;
+    color: var(--muted);
+    transition: color var(--dur-1) var(--ease-out), transform var(--dur-1) var(--ease-out);
+  }
+
+  .series-ledger__row:hover .series-ledger__part-title,
+  .series-ledger__row:hover .series-ledger__col-arrow {
+    color: var(--accent-text);
+  }
+
+  .series-ledger__row:hover .series-ledger__part-title,
+  .series-ledger__row:hover .series-ledger__col-arrow {
+    transform: translateX(0.22rem);
+  }
+
+  @media (max-width: 860px) {
+    .series-ledger__head,
+    .series-ledger__group-head,
+    .series-ledger__row {
+      padding-inline: 1rem;
+    }
+
+    .series-ledger__row {
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 0.35rem 0.75rem;
+    }
+
+    .series-ledger__col-meta {
+      grid-column: 1;
+      flex-wrap: wrap;
+    }
+
+    .series-ledger__col-arrow {
+      grid-column: 2;
+      grid-row: 1;
+    }
+
+    .series-ledger__col-main,
+    .series-ledger__col-tags {
+      grid-column: 1 / -1;
+      justify-self: start;
+      text-align: left;
+    }
+
+    .series-ledger__row:hover .series-ledger__part-title {
+      transform: none;
+    }
+  }
+</style>

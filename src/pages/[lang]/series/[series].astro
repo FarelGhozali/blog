@@ -1,0 +1,461 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import StructuredData from '../../../components/StructuredData.astro';
+import { getCollection } from 'astro:content';
+import { siteConfig } from '../../../config/site';
+import {
+  LANGUAGES,
+  LANGUAGE_META,
+  formatPostDate,
+  getLocalizedPosts,
+  localizedPath,
+  uiStrings,
+  type Lang,
+} from '../../../utils/i18n';
+import {
+  getReadingTime,
+  getSeriesAlternates,
+  groupPostsBySeries,
+  type SeriesGroup,
+} from '../../../utils/series';
+
+interface AlternateLink {
+  lang: Lang;
+  href: string;
+}
+
+interface Props {
+  group: SeriesGroup;
+  lang: Lang;
+  alternates: AlternateLink[];
+}
+
+export async function getStaticPaths() {
+  const rawPosts = await getCollection('blog', ({ data }) => !data.draft);
+  const paths: Array<{ params: { lang: Lang; series: string }; props: Props }> = [];
+
+  for (const lang of LANGUAGES) {
+    const localized = getLocalizedPosts(rawPosts, lang);
+    const groups = groupPostsBySeries(localized, 2);
+
+    for (const group of groups) {
+      const alternates = getSeriesAlternates(rawPosts, group, 2);
+      paths.push({
+        params: { lang, series: group.slug },
+        props: { group, lang, alternates },
+      });
+    }
+  }
+
+  return paths;
+}
+
+const { group, lang, alternates } = Astro.props;
+const t = uiStrings[lang];
+
+const showTags = siteConfig.features?.tags !== false;
+const showReadingTime = siteConfig.features?.readingTime !== false;
+
+const description = t.seriesDetailDesc
+  .replace('{count}', String(group.posts.length))
+  .replace('{minutes}', String(group.totalReadingMin))
+  .replace('{series}', group.name);
+
+const latestUpdatedLabel = formatPostDate(new Date(group.latestPubDate), lang, 'long');
+const ogImage = `/og/${lang}/series/${group.slug}.png`;
+
+const siteOrigin = Astro.site || siteConfig.siteUrl;
+const currentUrl = new URL(localizedPath(lang, `/series/${group.slug}`), siteOrigin).href;
+const breadcrumbs = [
+  { name: t.navHome, url: new URL(localizedPath(lang, '/'), siteOrigin).href },
+  { name: t.seriesBreadcrumb, url: new URL(localizedPath(lang, '/series'), siteOrigin).href },
+  { name: group.name, url: currentUrl },
+];
+const schemaItems = group.posts.map((part) => ({
+  name: part.entry.data.title,
+  url: new URL(localizedPath(lang, `/blog/${part.slug}`), siteOrigin).href,
+}));
+---
+
+<BaseLayout
+  title={group.name}
+  description={description}
+  image={ogImage}
+  imageAlt={group.name}
+  lang={lang}
+  alternates={alternates}
+  tags={group.tags}
+  wide={true}
+>
+  <StructuredData
+    type="collection"
+    title={group.name}
+    description={description}
+    url={currentUrl}
+    image={ogImage}
+    inLanguage={LANGUAGE_META[lang].locale}
+    breadcrumbs={breadcrumbs}
+    items={schemaItems}
+  />
+
+  <div class="series-detail-page">
+    <header class="series-detail-header">
+      <nav class="note series-breadcrumb" aria-label={t.seriesBreadcrumb}>
+        <a href={localizedPath(lang, '/')} class="link">{t.navHome}</a>
+        <span aria-hidden="true">/</span>
+        <a href={localizedPath(lang, '/series')} class="link">{t.seriesBreadcrumb}</a>
+        <span aria-hidden="true">/</span>
+        <span class="note--accent">{group.name}</span>
+      </nav>
+
+      <div class="series-detail-meta">
+        <span class="series-detail-badge note">
+          {t.seriesPartsCount.replace('{count}', String(group.posts.length))}
+        </span>
+        {showReadingTime && (
+          <span class="note series-detail-datum">
+            {group.totalReadingMin} {t.minRead}
+          </span>
+        )}
+        <span class="note series-detail-datum">
+          · {t.updatedOn}{' '}
+          <time datetime={new Date(group.latestPubDate).toISOString()}>{latestUpdatedLabel}</time>
+        </span>
+      </div>
+
+      <h1 class="page-heading series-detail-title">{group.name}</h1>
+      <p class="series-detail-desc">{description}</p>
+
+      {showTags && group.tags.length > 0 && (
+        <div class="series-detail-tags">
+          {group.tags.slice(0, 8).map((tag) => (
+            <a href={localizedPath(lang, `/tags/${tag}`)} class="tag-pill tag-pill--subtle">
+              #{tag}
+            </a>
+          ))}
+        </div>
+      )}
+
+      <div class="series-detail-actions">
+        <a href={localizedPath(lang, `/blog/${group.firstPost.slug}`)} class="btn">
+          {t.startSeries} →
+        </a>
+        <a href={localizedPath(lang, '/series')} class="btn btn--ghost">
+          {t.viewSeriesArchive}
+        </a>
+      </div>
+    </header>
+
+    <section class="series-parts-section" aria-labelledby="series-parts-heading">
+      <div class="section-head">
+        <h2 id="series-parts-heading">{t.seriesPartsHeading}</h2>
+        <span class="note">
+          {t.seriesPartsCount.replace('{count}', String(group.posts.length))}
+        </span>
+      </div>
+
+      <div class="series-detail-ledger">
+        {group.sections.map((section, sectionIdx) => (
+          <div class:list={['series-detail-group', { 'is-separated': group.hasSubgroups && sectionIdx > 0 }]}>
+            {group.hasSubgroups && section.label && (
+              <div class="series-detail-group__head">
+                <span class="note note--accent series-detail-group__label">{section.label}</span>
+                <span class="note series-detail-group__count">
+                  {t.seriesPartsCount.replace('{count}', String(section.parts.length))}
+                </span>
+              </div>
+            )}
+
+            <ol class="series-detail-list">
+              {section.parts.map(({ item: part, groupIndex }) => {
+                const partReadingTime = getReadingTime(part.entry.body);
+                const partDateLabel = formatPostDate(part.entry.data.pubDate, lang, 'short');
+                const displayTags = (part.entry.data.tags || [])
+                  .slice(0, 3)
+                  .map((tag) => `#${tag}`)
+                  .join(' · ');
+
+                return (
+                  <li class="series-detail-item">
+                    <a href={localizedPath(lang, `/blog/${part.slug}`)} class="series-detail-row grid-12">
+                      <span class="series-detail-col-meta note">
+                        <span class="series-detail-part-num">
+                          {String(groupIndex).padStart(2, '0')}
+                        </span>
+                        <span class="series-detail-part-date">
+                          <time datetime={part.entry.data.pubDate.toISOString()}>{partDateLabel}</time>
+                          {showReadingTime && (
+                            <span class="series-detail-part-read">
+                              {' '}· {partReadingTime} {t.minRead}
+                            </span>
+                          )}
+                        </span>
+                      </span>
+
+                      <div class="series-detail-col-main">
+                        <h3 class="series-detail-part-title">
+                          {part.entry.data.title}
+                          {part.isFallback && <span class="note"> [EN]</span>}
+                        </h3>
+                        {part.entry.data.description && (
+                          <p class="series-detail-part-desc">{part.entry.data.description}</p>
+                        )}
+                      </div>
+
+                      <span class="series-detail-col-tags note">
+                        {showTags ? displayTags : ''}
+                      </span>
+
+                      <span class="series-detail-col-arrow note" aria-hidden="true">→</span>
+                    </a>
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
+        ))}
+      </div>
+    </section>
+  </div>
+</BaseLayout>
+
+<style>
+  .series-detail-page {
+    padding-top: 0.5rem;
+  }
+
+  .series-detail-header {
+    margin-bottom: clamp(2rem, 4vw, 3rem);
+    padding-bottom: 1.75rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .series-breadcrumb {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+    margin-bottom: 1rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .series-breadcrumb a {
+    color: var(--accent-text);
+  }
+
+  .series-detail-meta {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    flex-wrap: wrap;
+    margin-bottom: 0.85rem;
+  }
+
+  .series-detail-badge {
+    padding: 0.12rem 0.5rem;
+    border: 1px solid var(--line-strong);
+    background-color: var(--bg-surface);
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .series-detail-datum {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .series-detail-title {
+    margin: 0 0 0.9rem;
+  }
+
+  .series-detail-desc {
+    margin: 0;
+    max-width: 64ch;
+    font-size: clamp(0.98rem, 0.95rem + 0.16vw, 1.08rem);
+    line-height: 1.62;
+    color: var(--muted);
+  }
+
+  .series-detail-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin-top: 1.15rem;
+  }
+
+  .series-detail-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 1.5rem;
+  }
+
+  .series-detail-ledger {
+    border: 1px solid var(--line);
+    border-top: 2px solid var(--line-strong);
+    background-color: var(--bg-surface);
+  }
+
+  .series-detail-group.is-separated {
+    border-top: 1px dashed var(--line-strong);
+  }
+
+  .series-detail-group__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.6rem 1.25rem;
+    background-color: var(--bg-raised);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .series-detail-group__label {
+    font-weight: 600;
+  }
+
+  .series-detail-group__count {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .series-detail-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .series-detail-item + .series-detail-item {
+    border-top: 1px solid var(--line);
+  }
+
+  .series-detail-row {
+    align-items: baseline;
+    row-gap: 0.35rem;
+    padding: 1.05rem 1.25rem;
+    color: inherit;
+    text-decoration: none;
+    transition: background-color var(--dur-1) var(--ease-out);
+  }
+
+  .series-detail-row:hover {
+    background-color: color-mix(in oklab, var(--ink) 3.5%, transparent);
+  }
+
+  .series-detail-col-meta {
+    grid-column: 1 / span 3;
+    display: flex;
+    align-items: baseline;
+    gap: 0.65rem;
+    min-width: 0;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .series-detail-part-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.75rem;
+    padding: 0.1rem 0.32rem;
+    border: 1px solid var(--line);
+    background-color: var(--bg);
+    color: var(--ink);
+    font-weight: 500;
+    flex-shrink: 0;
+    transition: border-color var(--dur-1) var(--ease-out), background-color var(--dur-1) var(--ease-out), color var(--dur-1) var(--ease-out);
+  }
+
+  .series-detail-row:hover .series-detail-part-num {
+    border-color: var(--accent);
+    background-color: var(--accent);
+    color: var(--accent-ink);
+  }
+
+  .series-detail-part-date {
+    color: var(--muted);
+  }
+
+  .series-detail-part-read {
+    opacity: 0.85;
+  }
+
+  .series-detail-col-main {
+    grid-column: 4 / span 5;
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    min-width: 0;
+  }
+
+  .series-detail-part-title {
+    margin: 0;
+    font-size: clamp(1.02rem, 0.98rem + 0.24vw, 1.18rem);
+    font-weight: 500;
+    line-height: 1.32;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    overflow-wrap: break-word;
+    transition: color var(--dur-1) var(--ease-out), transform var(--dur-1) var(--ease-out);
+  }
+
+  .series-detail-part-desc {
+    margin: 0;
+    font-size: 0.88rem;
+    line-height: 1.54;
+    color: var(--muted);
+  }
+
+  .series-detail-col-tags {
+    grid-column: 9 / span 3;
+    justify-self: end;
+    text-align: right;
+    min-width: 0;
+    overflow-wrap: break-word;
+    color: var(--muted);
+  }
+
+  .series-detail-col-arrow {
+    grid-column: 12 / span 1;
+    justify-self: end;
+    color: var(--muted);
+    transition: color var(--dur-1) var(--ease-out), transform var(--dur-1) var(--ease-out);
+  }
+
+  .series-detail-row:hover .series-detail-part-title,
+  .series-detail-row:hover .series-detail-col-arrow {
+    color: var(--accent-text);
+    transform: translateX(0.22rem);
+  }
+
+  @media (max-width: 860px) {
+    .series-detail-group__head,
+    .series-detail-row {
+      padding-inline: 1rem;
+    }
+
+    .series-detail-row {
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 0.35rem 0.75rem;
+    }
+
+    .series-detail-col-meta {
+      grid-column: 1;
+      flex-wrap: wrap;
+    }
+
+    .series-detail-col-arrow {
+      grid-column: 2;
+      grid-row: 1;
+    }
+
+    .series-detail-col-main,
+    .series-detail-col-tags {
+      grid-column: 1 / -1;
+      justify-self: start;
+      text-align: left;
+    }
+
+    .series-detail-row:hover .series-detail-part-title {
+      transform: none;
+    }
+  }
+</style>

@@ -190,6 +190,7 @@ export const uiStrings = {
   id: {
     navHome: 'Beranda',
     navBlog: 'Artikel',
+    navSeries: 'Seri',
     navTags: 'Topik',
     skipToContent: 'Langsung ke konten',
     searchPlaceholder: 'Cari...',
@@ -219,7 +220,16 @@ export const uiStrings = {
     seriesLabel: 'Seri Artikel',
     seriesPartOf: 'Bagian {current} dari {total}',
     featuredSeries: 'Seri Panduan',
-    viewSeriesArchive: 'Lihat artikel berseri',
+    viewSeriesArchive: 'Lihat semua seri',
+    seriesIndexTitle: 'Seri Panduan Teknis',
+    seriesIndexSubtitle:
+      'Kumpulan panduan bertahap yang disusun berurutan dari fondasi hingga operasional harian.',
+    seriesBreadcrumb: 'Seri',
+    seriesPartsHeading: 'Urutan Bagian',
+    seriesDetailDesc:
+      'Seri panduan teknis {count} bagian (~{minutes} menit baca) membahas {series}.',
+    viewSeriesOverview: 'Lihat halaman seri',
+    searchAllSeries: 'Semua Seri',
     seriesPartsCount: '{count} bagian',
     startSeries: 'Mulai bagian 1',
     seriesMoreParts: '+{count} bagian lagi',
@@ -293,6 +303,7 @@ export const uiStrings = {
   en: {
     navHome: 'Home',
     navBlog: 'Blog',
+    navSeries: 'Series',
     navTags: 'Tags',
     skipToContent: 'Skip to content',
     searchPlaceholder: 'Search...',
@@ -322,7 +333,16 @@ export const uiStrings = {
     seriesLabel: 'Article Series',
     seriesPartOf: 'Part {current} of {total}',
     featuredSeries: 'Technical Series',
-    viewSeriesArchive: 'Browse series posts',
+    viewSeriesArchive: 'View all series',
+    seriesIndexTitle: 'Technical Series',
+    seriesIndexSubtitle:
+      'Structured multi-part engineering guides ordered from core foundations to day-2 operations.',
+    seriesBreadcrumb: 'Series',
+    seriesPartsHeading: 'Series Curriculum',
+    seriesDetailDesc:
+      'A {count}-part technical guide series (~{minutes} min read) covering {series}.',
+    viewSeriesOverview: 'View series overview',
+    searchAllSeries: 'All Series',
     seriesPartsCount: '{count} parts',
     startSeries: 'Start part 1',
     seriesMoreParts: '+{count} more',

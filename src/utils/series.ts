@@ -1,6 +1,16 @@
-import type { ParsedPost } from './i18n';
+import type { CollectionEntry } from 'astro:content';
+import {
+  LANGUAGES,
+  getLocalizedPosts,
+  localizedPath,
+  type Lang,
+  type ParsedPost,
+} from './i18n';
 
 export type LocalizedPost = ParsedPost & { isFallback: boolean };
+
+/** Minimum number of posts required for a tag archive page to be indexed in search engines & sitemap. */
+export const MIN_INDEXABLE_TAG_POSTS = 2;
 
 export interface SeriesPartEntry {
   item: LocalizedPost;
@@ -17,6 +27,7 @@ export interface SeriesPartSection {
 
 export interface SeriesGroup {
   name: string;
+  slug: string;
   posts: LocalizedPost[];
   sections: SeriesPartSection[];
   hasSubgroups: boolean;
@@ -24,6 +35,16 @@ export interface SeriesGroup {
   latestPubDate: number;
   totalReadingMin: number;
   tags: string[];
+}
+
+/** Deterministic, language-neutral URL slug for a series title. */
+export function slugifySeries(name: string): string {
+  return name
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
 }
 
 export function getReadingTime(body?: string): number {
@@ -130,6 +151,7 @@ export function groupPostsBySeries(
 
       return {
         name,
+        slug: slugifySeries(name),
         posts: ordered,
         sections,
         hasSubgroups,
@@ -140,4 +162,44 @@ export function groupPostsBySeries(
       };
     })
     .sort((a, b) => b.latestPubDate - a.latestPubDate || a.name.localeCompare(b.name));
+}
+
+/**
+ * Resolves localized alternate URLs (`hreflang` + language switcher) for a series group
+ * by matching shared post `translationKey`s across all supported languages.
+ */
+export function getSeriesAlternates(
+  rawPosts: CollectionEntry<'blog'>[],
+  targetGroup: SeriesGroup,
+  minPosts: number = 2
+): Array<{ lang: Lang; href: string }> {
+  const targetKeys = new Set(targetGroup.posts.map((post) => post.translationKey));
+  const alternates: Array<{ lang: Lang; href: string }> = [];
+
+  for (const lang of LANGUAGES) {
+    const localized = getLocalizedPosts(rawPosts, lang);
+    const groups = groupPostsBySeries(localized, minPosts);
+    let bestGroup: SeriesGroup | null = null;
+    let bestOverlap = 0;
+
+    for (const candidate of groups) {
+      let overlap = 0;
+      for (const post of candidate.posts) {
+        if (targetKeys.has(post.translationKey)) overlap += 1;
+      }
+      if (overlap > bestOverlap) {
+        bestOverlap = overlap;
+        bestGroup = candidate;
+      }
+    }
+
+    if (bestGroup) {
+      alternates.push({
+        lang,
+        href: localizedPath(lang, `/series/${bestGroup.slug}`),
+      });
+    }
+  }
+
+  return alternates;
 }
