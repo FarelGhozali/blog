@@ -1,6 +1,6 @@
 ---
 import { siteConfig } from '../config/site';
-import { DEFAULT_LANG, uiStrings, type Lang } from '../utils/i18n';
+import { DEFAULT_LANG, localizedPath, uiStrings, type Lang } from '../utils/i18n';
 
 interface Props {
   lang?: Lang;
@@ -9,8 +9,16 @@ interface Props {
 const { lang = DEFAULT_LANG } = Astro.props;
 const t = uiStrings[lang];
 const isId = lang === 'id';
+const aboutHref = localizedPath(lang, '/about');
 const portfolioHref = siteConfig.portfolioUrl;
 const githubHref = siteConfig.socialLinks.github;
+const linkedinHref = siteConfig.socialLinks.linkedin;
+const twitterHref = siteConfig.socialLinks.twitter;
+const emailHref = siteConfig.socialLinks.email
+  ? siteConfig.socialLinks.email.startsWith('mailto:')
+    ? siteConfig.socialLinks.email
+    : `mailto:${siteConfig.socialLinks.email}`
+  : null;
 ---
 
 <aside class="author-strip" aria-label={t.authorSectionLabel}>
@@ -25,7 +33,9 @@ const githubHref = siteConfig.socialLinks.github;
 
     <div class="author-strip__body">
       <p class="note author-strip__eyebrow">{t.writtenBy}</p>
-      <p class="author-strip__name">{siteConfig.author}</p>
+      <p class="author-strip__name">
+        <a href={aboutHref} class="link author-strip__name-link">{siteConfig.author}</a>
+      </p>
       <p class="author-strip__bio">{t.authorBio}</p>
     </div>
   </div>
@@ -41,6 +51,9 @@ const githubHref = siteConfig.socialLinks.github;
       <span>Portfolio</span>
       <span aria-hidden="true">↗</span>
     </a>
+    <a href={aboutHref} class="note link author-strip__secondary">
+      {t.aboutReadProfile} →
+    </a>
     {githubHref && (
       <a
         href={githubHref}
@@ -50,6 +63,31 @@ const githubHref = siteConfig.socialLinks.github;
         aria-label={isId ? 'Buka GitHub di tab baru' : 'Open GitHub in a new tab'}
       >
         GitHub ↗
+      </a>
+    )}
+    {linkedinHref && (
+      <a
+        href={linkedinHref}
+        class="note link author-strip__secondary"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        LinkedIn ↗
+      </a>
+    )}
+    {twitterHref && (
+      <a
+        href={twitterHref}
+        class="note link author-strip__secondary"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        X ↗
+      </a>
+    )}
+    {emailHref && (
+      <a href={emailHref} class="note link author-strip__secondary">
+        Email
       </a>
     )}
   </div>
@@ -167,7 +205,8 @@ const githubHref = siteConfig.socialLinks.github;
   .author-strip__actions {
     display: flex;
     align-items: center;
-    gap: 0.9rem;
+    flex-wrap: wrap;
+    gap: 0.75rem 0.9rem;
     flex-shrink: 0;
   }
 

@@ -28,6 +28,11 @@ const rssRootHref = withBase('/rss.xml');
 const llmsHref = withBase('/llms.txt');
 const llmsFullHref = withBase('/llms-full.txt');
 const siteDomain = siteConfig.siteUrl.replace(/^https?:\/\//, '').replace(/\/$/, '');
+const emailHref = siteConfig.socialLinks.email
+  ? siteConfig.socialLinks.email.startsWith('mailto:')
+    ? siteConfig.socialLinks.email
+    : `mailto:${siteConfig.socialLinks.email}`
+  : null;
 ---
 
 <footer class="site-footer">
@@ -52,6 +57,7 @@ const siteDomain = siteConfig.siteUrl.replace(/^https?:\/\//, '').replace(/\/$/,
           {siteConfig.features?.tags !== false && (
             <li><a class="link" href={localizedPath(lang, '/tags')}>{t.navTags}</a></li>
           )}
+          <li><a class="link" href={localizedPath(lang, '/about')}>{t.navAbout}</a></li>
         </ul>
       </div>
 
@@ -78,6 +84,25 @@ const siteDomain = siteConfig.siteUrl.replace(/^https?:\/\//, '').replace(/\/$/,
               <a class="link" href={siteConfig.socialLinks.github} target="_blank" rel="noopener noreferrer">
                 GitHub ↗
               </a>
+            </li>
+          )}
+          {siteConfig.socialLinks.linkedin && (
+            <li>
+              <a class="link" href={siteConfig.socialLinks.linkedin} target="_blank" rel="noopener noreferrer">
+                LinkedIn ↗
+              </a>
+            </li>
+          )}
+          {siteConfig.socialLinks.twitter && (
+            <li>
+              <a class="link" href={siteConfig.socialLinks.twitter} target="_blank" rel="noopener noreferrer">
+                X / Twitter ↗
+              </a>
+            </li>
+          )}
+          {emailHref && (
+            <li>
+              <a class="link" href={emailHref}>Email</a>
             </li>
           )}
         </ul>
@@ -136,6 +161,7 @@ const siteDomain = siteConfig.siteUrl.replace(/^https?:\/\//, '').replace(/\/$/,
     </div>
   </div>
 </footer>
+
 
 <style>
   .site-footer {

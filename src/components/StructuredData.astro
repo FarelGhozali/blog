@@ -17,7 +17,7 @@ export interface CollectionListItem {
 }
 
 interface Props {
-  type?: 'website' | 'blog' | 'collection' | 'article';
+  type?: 'website' | 'blog' | 'collection' | 'article' | 'about';
   title?: string;
   description?: string;
   datePublished?: Date;
@@ -133,7 +133,18 @@ const primarySchema =
           publisher: publisherEntity,
           ...(itemListEntity ? { mainEntity: itemListEntity } : {}),
         }
-      : type === 'collection'
+      : type === 'about'
+        ? {
+            '@context': 'https://schema.org',
+            '@type': 'ProfilePage',
+            name: title,
+            description,
+            url,
+            ...(inLanguage ? { inLanguage } : {}),
+            isPartOf: websiteRef,
+            mainEntity: authorEntity,
+          }
+        : type === 'collection'
         ? {
             '@context': 'https://schema.org',
             '@type': 'CollectionPage',
