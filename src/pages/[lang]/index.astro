@@ -1,9 +1,11 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import StructuredData from '../../components/StructuredData.astro';
 import { getCollection } from 'astro:content';
 import { siteConfig } from '../../config/site';
 import {
   LANGUAGES,
+  LANGUAGE_META,
   formatPostDate,
   getLocalizedPosts,
   localizedPath,
@@ -55,9 +57,18 @@ const latestUpdatedDate = latestUpdatedTimestamp
   ? formatPostDate(new Date(latestUpdatedTimestamp), lang, 'short')
   : '—';
 const siteDomain = siteConfig.siteUrl.replace(/^https?:\/\//, '').replace(/\/$/, '');
+const siteOrigin = Astro.site || siteConfig.siteUrl;
+const currentUrl = new URL(localizedPath(lang, '/'), siteOrigin).href;
 ---
 
 <BaseLayout lang={lang} description={t.heroSubtitle} wide={true}>
+  <StructuredData
+    type="website"
+    title={siteConfig.title}
+    description={t.heroSubtitle}
+    url={currentUrl}
+    inLanguage={LANGUAGE_META[lang].locale}
+  />
   <section class="hero grid-12">
     <div class="hero__intro">
       <p class="note note--accent hero__eyebrow">
@@ -188,7 +199,7 @@ const siteDomain = siteConfig.siteUrl.replace(/^https?:\/\//, '').replace(/\/$/,
     <section class="home-section" aria-labelledby="featured-series-heading">
       <div class="section-head">
         <h2 id="featured-series-heading">{t.featuredSeries}</h2>
-        <a href={`${localizedPath(lang, '/blog')}?mode=series`} class="note link notes__archive">
+        <a href={localizedPath(lang, '/series')} class="note link notes__archive">
           {t.viewSeriesArchive} ({featuredSeries.length}) <span class="notes__ext" aria-hidden="true">→</span>
         </a>
       </div>
@@ -212,7 +223,7 @@ const siteDomain = siteConfig.siteUrl.replace(/^https?:\/\//, '').replace(/\/$/,
               </div>
 
               <h3 class="series-card__title">
-                <a href={localizedPath(lang, `/blog/${group.firstPost.slug}`)} class="series-card__title-link">
+                <a href={localizedPath(lang, `/series/${group.slug}`)} class="series-card__title-link">
                   {group.name}
                 </a>
               </h3>

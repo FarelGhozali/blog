@@ -25,6 +25,7 @@ import {
   uiStrings,
   type Lang,
 } from '../../../utils/i18n';
+import { slugifySeries } from '../../../utils/series';
 
 interface AlternateLink {
   lang: Lang;
@@ -155,10 +156,37 @@ const otherLangs = availableLangs.filter((l) => l !== lang);
 const currentUrl = post ? new URL(localizedPath(lang, `/blog/${slug}`), siteConfig.siteUrl).href : '';
 const ogImage = post ? (post.data.image ?? `/og/${lang}/${slug}.png`) : '';
 
+const features = siteConfig.features ?? {};
+const showReadingProgress = features.readingProgress !== false;
+const showHeadingAnchors = features.headingAnchors !== false;
+const showReadingTime = features.readingTime !== false;
+const showTags = features.tags !== false;
+const showAudio = features.audioPlayer !== false;
+const showShare = features.socialShare !== false;
+const showAuthorStrip = features.authorStrip !== false;
+const showRelatedPosts = features.relatedPosts !== false;
+const showSeriesNav = features.seriesNav !== false && Boolean(post?.data.series);
+const seriesPosts = showSeriesNav && post
+  ? allLocalizedPosts.filter((item) => item.entry.data.series === post.data.series)
+  : [];
+const seriesCanonicalSlug =
+  showSeriesNav && post?.data.series && seriesPosts.length >= 2
+    ? slugifySeries(post.data.series)
+    : null;
+const showToc = features.tableOfContents !== false && headings.length > 0;
+
 const breadcrumbs = post
   ? [
       { name: t.navHome, url: new URL(localizedPath(lang, '/'), siteConfig.siteUrl).href },
       { name: t.navBlog, url: new URL(localizedPath(lang, '/blog'), siteConfig.siteUrl).href },
+      ...(seriesCanonicalSlug && post.data.series
+        ? [
+            {
+              name: post.data.series,
+              url: new URL(localizedPath(lang, `/series/${seriesCanonicalSlug}`), siteConfig.siteUrl).href,
+            },
+          ]
+        : []),
       { name: post.data.title, url: currentUrl },
     ]
   : [];
@@ -184,21 +212,6 @@ if (post?.body) {
     }
   }
 }
-
-const features = siteConfig.features ?? {};
-const showReadingProgress = features.readingProgress !== false;
-const showHeadingAnchors = features.headingAnchors !== false;
-const showReadingTime = features.readingTime !== false;
-const showTags = features.tags !== false;
-const showAudio = features.audioPlayer !== false;
-const showShare = features.socialShare !== false;
-const showAuthorStrip = features.authorStrip !== false;
-const showRelatedPosts = features.relatedPosts !== false;
-const showSeriesNav = features.seriesNav !== false && Boolean(post?.data.series);
-const seriesPosts = showSeriesNav && post
-  ? allLocalizedPosts.filter((item) => item.entry.data.series === post.data.series)
-  : [];
-const showToc = features.tableOfContents !== false && headings.length > 0;
 ---
 
 {props.isRedirect ? (
@@ -243,7 +256,13 @@ const showToc = features.tableOfContents !== false && headings.length > 0;
             {post.data.series && (
               <>
                 <span aria-hidden="true">/</span>
-                <span class="note--accent">{post.data.series}</span>
+                {seriesCanonicalSlug ? (
+                  <a href={localizedPath(lang, `/series/${seriesCanonicalSlug}`)} class="link note--accent">
+                    {post.data.series}
+                  </a>
+                ) : (
+                  <span class="note--accent">{post.data.series}</span>
+                )}
               </>
             )}
           </nav>

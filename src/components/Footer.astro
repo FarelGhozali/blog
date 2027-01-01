@@ -46,7 +46,12 @@ const siteDomain = siteConfig.siteUrl.replace(/^https?:\/\//, '').replace(/\/$/,
         <ul>
           <li><a class="link" href={localizedPath(lang, '/')}>{t.navHome}</a></li>
           <li><a class="link" href={localizedPath(lang, '/blog')}>{t.navBlog}</a></li>
-          <li><a class="link" href={localizedPath(lang, '/tags')}>{t.navTags}</a></li>
+          {siteConfig.features?.seriesNav !== false && (
+            <li><a class="link" href={localizedPath(lang, '/series')}>{t.navSeries}</a></li>
+          )}
+          {siteConfig.features?.tags !== false && (
+            <li><a class="link" href={localizedPath(lang, '/tags')}>{t.navTags}</a></li>
+          )}
         </ul>
       </div>
 

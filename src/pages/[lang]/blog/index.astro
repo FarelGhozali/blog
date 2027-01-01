@@ -1,10 +1,12 @@
 ---
 import BaseLayout from '../../../layouts/BaseLayout.astro';
+import StructuredData from '../../../components/StructuredData.astro';
 import ArticleCard from '../../../components/ArticleCard.astro';
 import { getCollection } from 'astro:content';
 import { siteConfig } from '../../../config/site';
 import {
   LANGUAGES,
+  LANGUAGE_META,
   formatPostDate,
   getLocalizedPosts,
   localizedPath,
@@ -55,9 +57,29 @@ const allTags = [...tagCountMap.entries()].sort(
 const topFilterTags = allTags.slice(0, 8);
 const showTags = siteConfig.features?.tags !== false;
 const showReadingTime = siteConfig.features?.readingTime !== false;
+
+const siteOrigin = Astro.site || siteConfig.siteUrl;
+const currentUrl = new URL(localizedPath(lang, '/blog'), siteOrigin).href;
+const breadcrumbs = [
+  { name: t.navHome, url: new URL(localizedPath(lang, '/'), siteOrigin).href },
+  { name: t.navBlog, url: currentUrl },
+];
+const schemaItems = allPosts.map((item) => ({
+  name: item.entry.data.title,
+  url: new URL(localizedPath(lang, `/blog/${item.slug}`), siteOrigin).href,
+}));
 ---
 
 <BaseLayout title={t.blogPageTitle} description={t.blogPageDesc} lang={lang} wide={true}>
+  <StructuredData
+    type="blog"
+    title={t.blogPageTitle}
+    description={t.blogPageDesc}
+    url={currentUrl}
+    inLanguage={LANGUAGE_META[lang].locale}
+    breadcrumbs={breadcrumbs}
+    items={schemaItems}
+  />
   <div class="blog-page">
     <header class="blog-header">
       <p class="note note--accent blog-eyebrow">{t.navBlog} · {allPosts.length}</p>
@@ -218,7 +240,7 @@ const showReadingTime = siteConfig.features?.readingTime !== false;
                     </div>
 
                     <h3 class="series-ledger__title" id={`series-group-${idx}`}>
-                      <a href={localizedPath(lang, `/blog/${group.firstPost.slug}`)} class="series-ledger__title-link">
+                      <a href={localizedPath(lang, `/series/${group.slug}`)} class="series-ledger__title-link">
                         {group.name}
                       </a>
                     </h3>

@@ -33,12 +33,18 @@ const stripped = base && currentPath.startsWith(base) ? currentPath.slice(base.l
 const normalizedPath = stripped.replace(/^\/(?:id|en)(?=\/|$)/, '').replace(/\/$/, '') || '/';
 
 const navItems = [
-  { label: t.navHome, href: localizedPath(lang, '/'), rawHref: '/', code: '01' },
-  { label: t.navBlog, href: localizedPath(lang, '/blog'), rawHref: '/blog', code: '02' },
-  ...(siteConfig.features?.tags !== false
-    ? [{ label: t.navTags, href: localizedPath(lang, '/tags'), rawHref: '/tags', code: '03' }]
+  { label: t.navHome, href: localizedPath(lang, '/'), rawHref: '/' },
+  { label: t.navBlog, href: localizedPath(lang, '/blog'), rawHref: '/blog' },
+  ...(siteConfig.features?.seriesNav !== false
+    ? [{ label: t.navSeries, href: localizedPath(lang, '/series'), rawHref: '/series' }]
     : []),
-];
+  ...(siteConfig.features?.tags !== false
+    ? [{ label: t.navTags, href: localizedPath(lang, '/tags'), rawHref: '/tags' }]
+    : []),
+].map((item, idx) => ({
+  ...item,
+  code: String(idx + 1).padStart(2, '0'),
+}));
 
 const features = siteConfig.features ?? {};
 const showSearch = features.search !== false;

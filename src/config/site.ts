@@ -105,7 +105,8 @@ export const siteConfig: SiteConfig = {
   navLinks: [
     { title: 'Home', href: '/', code: '01' },
     { title: 'Blog', href: '/blog', code: '02' },
-    { title: 'Tags', href: '/tags', code: '03' },
+    { title: 'Series', href: '/series', code: '03' },
+    { title: 'Tags', href: '/tags', code: '04' },
   ],
   comments: {
     enabled: false,

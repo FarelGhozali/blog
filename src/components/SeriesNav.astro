@@ -6,7 +6,7 @@ import {
   type Lang,
   type ParsedPost,
 } from '../utils/i18n';
-import { groupSeriesParts } from '../utils/series';
+import { groupSeriesParts, slugifySeries } from '../utils/series';
 
 export interface Props {
   series?: string;
@@ -21,6 +21,7 @@ const t = uiStrings[lang];
 const { ordered: sortedPosts, sections, hasSubgroups } = groupSeriesParts(posts);
 
 const seriesTitle = (series ?? sortedPosts[0]?.entry.data.series ?? '').trim();
+const seriesHref = seriesTitle ? localizedPath(lang, `/series/${slugifySeries(seriesTitle)}`) : '';
 const totalParts = sortedPosts.length;
 const currentIndex = sortedPosts.findIndex((item) => item.slug === currentSlug);
 const currentPart = currentIndex >= 0 ? currentIndex + 1 : 1;
@@ -115,6 +116,13 @@ const isCollapsible = totalParts > 5;
               </ol>
             </div>
           ))}
+          {seriesHref && (
+            <div class="series-foot">
+              <a href={seriesHref} class="note link series-overview-link">
+                {t.viewSeriesOverview} <span aria-hidden="true">→</span>
+              </a>
+            </div>
+          )}
         </div>
       </details>
     ) : (
@@ -179,6 +187,13 @@ const isCollapsible = totalParts > 5;
               </ol>
             </div>
           ))}
+          {seriesHref && (
+            <div class="series-foot">
+              <a href={seriesHref} class="note link series-overview-link">
+                {t.viewSeriesOverview} <span aria-hidden="true">→</span>
+              </a>
+            </div>
+          )}
         </div>
       </>
     )}
@@ -394,6 +409,18 @@ const isCollapsible = totalParts > 5;
     color: var(--text-muted);
   }
 
+  .series-foot {
+    display: flex;
+    justify-content: flex-end;
+    padding: 0.5rem 1.15rem;
+    border-top: 1px solid var(--line);
+    background-color: var(--bg-raised);
+  }
+
+  .series-overview-link {
+    color: var(--accent-text);
+  }
+
   @media (max-width: 560px) {
     .series-header {
       padding: 0.75rem 0.9rem;
@@ -401,7 +428,8 @@ const isCollapsible = totalParts > 5;
 
     .series-group-bar,
     .series-item-link,
-    .series-item-current {
+    .series-item-current,
+    .series-foot {
       padding-left: 0.9rem;
       padding-right: 0.9rem;
     }
