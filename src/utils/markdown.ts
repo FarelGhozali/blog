@@ -56,3 +56,24 @@ export function stripMarkdown(markdown: string): string {
       .trim()
   );
 }
+
+/**
+ * Detects whether Markdown content contains inline (`$...$`) or display (`$$...$$`)
+ * LaTeX math outside of fenced and inline code blocks.
+ */
+export function hasLatexMath(markdown?: string): boolean {
+  if (!markdown || !markdown.includes('$')) return false;
+  const cleaned = markdown
+    .replace(/^---[\s\S]*?---\r?\n?/, '')
+    .replace(/```[\s\S]*?```/g, '')
+    .replace(/~~~[\s\S]*?~~~/g, '')
+    .replace(/`[^`\n]+`/g, '');
+  if (/\$\$[\s\S]+?\$\$/.test(cleaned)) return true;
+  return /(?<!\\)\$(?!\s)(?:[^$\n\\]|\\.)+?(?<!\s)\$(?!\d)/.test(cleaned);
+}
+
+/** Detects whether Markdown content contains fenced ```mermaid diagram blocks. */
+export function hasMermaidBlocks(markdown?: string): boolean {
+  if (!markdown) return false;
+  return /(?:^|\n)```mermaid\b/i.test(markdown);
+}

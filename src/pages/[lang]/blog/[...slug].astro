@@ -5,6 +5,7 @@ import TOC from '../../../components/TOC.astro';
 import ShareBar from '../../../components/ShareBar.astro';
 import CopyCode from '../../../components/CopyCode.astro';
 import Mermaid from '../../../components/Mermaid.astro';
+import KatexStyles from '../../../components/KatexStyles.astro';
 import AudioPlayer from '../../../components/AudioPlayer.astro';
 import StructuredData from '../../../components/StructuredData.astro';
 import Comments from '../../../components/Comments.astro';
@@ -26,6 +27,7 @@ import {
   type Lang,
 } from '../../../utils/i18n';
 import { slugifySeries } from '../../../utils/series';
+import { hasLatexMath, hasMermaidBlocks } from '../../../utils/markdown';
 
 interface AlternateLink {
   lang: Lang;
@@ -174,6 +176,8 @@ const seriesCanonicalSlug =
     ? slugifySeries(post.data.series)
     : null;
 const showToc = features.tableOfContents !== false && headings.length > 0;
+const hasMath = hasLatexMath(post?.body);
+const hasMermaid = hasMermaidBlocks(post?.body);
 
 const breadcrumbs = post
   ? [
@@ -230,6 +234,7 @@ if (post?.body) {
     modifiedTime={post.data.updatedDate}
     tags={post.data.tags}
   >
+    {hasMath && <KatexStyles slot="head" />}
     <StructuredData
       type="article"
       title={post.data.title}
@@ -435,7 +440,7 @@ if (post?.body) {
     {showReadingProgress && <ReadingProgress />}
     {showHeadingAnchors && <HeadingAnchors lang={lang} />}
     <CopyCode />
-    <Mermaid />
+    {hasMermaid && <Mermaid />}
   </BaseLayout>
 )}
 

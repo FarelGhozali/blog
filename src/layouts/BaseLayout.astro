@@ -17,7 +17,6 @@ import ImageZoom from '../components/ImageZoom.astro';
 import ClientRouter from 'astro/components/ClientRouter.astro';
 import ContourMotion from '../components/ContourMotion.astro';
 import GridOverlay from '../components/GridOverlay.astro';
-import 'katex/dist/katex.min.css';
 import '../styles/global.css';
 
 interface AlternateLink {
@@ -160,6 +159,8 @@ const defaultAccent = siteConfig.defaultAccent;
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={resolvedImageUrl} />
     <meta name="twitter:image:alt" content={resolvedImageAlt} />
+
+    <slot name="head" />
 
     <ClientRouter fallback="swap" />
 
