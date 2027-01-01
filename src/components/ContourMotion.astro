@@ -1,6 +1,6 @@
 ---
 // Contour Template Motion Layer: Lenis + Native RAF Crosshair Cursor + Magnetic Buttons + IO Reveals
-// Zero GSAP / ScrollTrigger runtime overhead on initial page load.
+// Supports live user toggling between Contour motion and Native OS cursor/scroll (`ct-motion`).
 import 'lenis/dist/lenis.css';
 ---
 
@@ -36,30 +36,63 @@ import 'lenis/dist/lenis.css';
     window.__contourMotionBound = true;
 
     const root = document.documentElement;
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduce) {
-      root.classList.remove('has-cursor');
-      root.classList.add('motion-ready');
-      return;
-    }
+    const osReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const hasFinePointer = window.matchMedia('(pointer: fine)').matches;
 
-    /* ---------- smooth scroll (Lenis + lightweight RAF loop) ---------- */
-    const lenis = new Lenis({
-      duration: 0.85,
-      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-    });
-    window.__lenis = lenis;
+    let motionEnabled = !osReducedMotion && root.dataset.motion !== 'native';
 
-    const lenisRaf = (time: number) => {
-      lenis.raf(time);
-      requestAnimationFrame(lenisRaf);
+    /* ---------- smooth scroll (Lenis + stoppable RAF loop) ---------- */
+    let lenis: Lenis | null = null;
+    let lenisRafId = 0;
+
+    const stopLenis = () => {
+      if (lenisRafId) {
+        cancelAnimationFrame(lenisRafId);
+        lenisRafId = 0;
+      }
+      if (lenis) {
+        lenis.stop();
+      }
+      delete window.__lenis;
     };
-    requestAnimationFrame(lenisRaf);
+
+    const startLenis = () => {
+      if (!motionEnabled) return;
+      if (!lenis) {
+        lenis = new Lenis({
+          duration: 0.85,
+          easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+        });
+      } else {
+        lenis.start();
+      }
+      window.__lenis = lenis;
+      if (!lenisRafId) {
+        const tick = (time: number) => {
+          if (!motionEnabled || !lenis) {
+            lenisRafId = 0;
+            return;
+          }
+          lenis.raf(time);
+          lenisRafId = requestAnimationFrame(tick);
+        };
+        lenisRafId = requestAnimationFrame(tick);
+      }
+    };
 
     document.addEventListener(
       'click',
       (e) => {
-        if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
+        if (
+          !motionEnabled ||
+          !lenis ||
+          e.defaultPrevented ||
+          e.button !== 0 ||
+          e.metaKey ||
+          e.ctrlKey ||
+          e.shiftKey ||
+          e.altKey
+        ) {
           return;
         }
         const targetEl = e.target instanceof Element ? e.target : null;
@@ -167,10 +200,10 @@ import 'lenis/dist/lenis.css';
 
     const scheduleIdle = () => {
       clearIdleState();
-      if (isModalOpen || !isPointerVisible || hover || !cursorEl) return;
+      if (!motionEnabled || isModalOpen || !isPointerVisible || hover || !cursorEl) return;
       idleTimer = window.setTimeout(() => {
         idleTimer = null;
-        if (!hover && !isModalOpen && isPointerVisible && !root.classList.contains('is-text-zone')) {
+        if (motionEnabled && !hover && !isModalOpen && isPointerVisible && !root.classList.contains('is-text-zone')) {
           cursorEl?.classList.add('is-idle');
         }
       }, IDLE_TIMEOUT_MS);
@@ -180,7 +213,7 @@ import 'lenis/dist/lenis.css';
       if (!mag) return;
       const prev = mag;
       mag = null;
-      if (prev.isConnected) {
+      if (prev.isConnected && motionEnabled) {
         prev.style.transition = 'transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1)';
         prev.style.transform = 'translate3d(0px, 0px, 0)';
         window.setTimeout(() => {
@@ -195,10 +228,8 @@ import 'lenis/dist/lenis.css';
       }
     };
 
-    const hasFinePointer = window.matchMedia('(pointer: fine)').matches;
     const c = document.querySelector<HTMLDivElement>('[data-contour-cursor]');
-    if (hasFinePointer && c) {
-      root.classList.add('has-cursor');
+    if (hasFinePointer && c && !osReducedMotion) {
       cursorEl = c;
 
       const h = c.querySelector<HTMLElement>('.cursor__h')!;
@@ -222,6 +253,11 @@ import 'lenis/dist/lenis.css';
       };
 
       const stepCursor = (now: number) => {
+        if (!motionEnabled) {
+          cursorRaf = 0;
+          lastFrameTime = 0;
+          return;
+        }
         const dt = lastFrameTime ? Math.min(0.05, (now - lastFrameTime) / 1000) : 1 / 60;
         lastFrameTime = now;
 
@@ -308,6 +344,7 @@ import 'lenis/dist/lenis.css';
       };
 
       restoreCursorAt = (x: number, y: number) => {
+        if (!motionEnabled) return;
         lastX = Math.max(0, Math.min(window.innerWidth, x));
         lastY = Math.max(0, Math.min(window.innerHeight, y));
         hasPositioned = true;
@@ -332,11 +369,6 @@ import 'lenis/dist/lenis.css';
         });
       };
 
-      const saved = readCursorState();
-      if (saved && saved.visible && !document.querySelector('dialog[open], .pswp.pswp--open')) {
-        restoreCursorAt(saved.x, saved.y);
-      }
-
       window.addEventListener(
         'pointermove',
         (e) => {
@@ -344,7 +376,7 @@ import 'lenis/dist/lenis.css';
           lastX = e.clientX;
           lastY = e.clientY;
           isPointerVisible = true;
-          if (isModalOpen) {
+          if (!motionEnabled || isModalOpen) {
             hasPositioned = true;
             return;
           }
@@ -383,7 +415,7 @@ import 'lenis/dist/lenis.css';
       document.addEventListener(
         'pointerover',
         (e) => {
-          if (e.pointerType === 'touch' || isModalOpen) return;
+          if (!motionEnabled || e.pointerType === 'touch' || isModalOpen) return;
           const targetEl = e.target instanceof Element ? e.target : null;
           const n = targetEl?.closest(INTERACTIVE_SELECTOR) ?? null;
           setHoverTarget(n);
@@ -419,7 +451,7 @@ import 'lenis/dist/lenis.css';
         hasPositioned = true;
         isPointerVisible = true;
         saveCursorState(lastX, lastY, true);
-        if (isModalOpen) return;
+        if (!motionEnabled || isModalOpen) return;
         c.classList.add('is-down');
         scheduleIdle();
       });
@@ -441,15 +473,13 @@ import 'lenis/dist/lenis.css';
       window.addEventListener('pageshow', (e) => {
         c.classList.remove('is-down');
         resetMagnetic();
-        if (e.persisted && isPointerVisible && hasPositioned && !isModalOpen) {
+        if (motionEnabled && e.persisted && isPointerVisible && hasPositioned && !isModalOpen) {
           restoreCursorAt?.(lastX, lastY);
         }
       });
-    } else {
-      root.classList.remove('has-cursor');
     }
 
-    /* ---------- top-layer modal / PhotoSwipe sync (Lenis + cursor fallback) ---------- */
+    /* ---------- top-layer modal / PhotoSwipe sync ---------- */
     const observedDialogs = new WeakSet<Element>();
     const observedPswp = new WeakSet<Element>();
 
@@ -462,12 +492,12 @@ import 'lenis/dist/lenis.css';
         clearSwapSync();
         clearIdleState();
         setTextZone(false);
-        lenis.stop();
+        lenis?.stop();
         hover = null;
         resetMagnetic();
         cursorEl?.classList.remove('is-visible', 'is-hover', 'is-down', 'is-idle');
-      } else {
-        lenis.start();
+      } else if (motionEnabled) {
+        startLenis();
         if (hasPositioned && isPointerVisible && restoreCursorAt) {
           restoreCursorAt(lastX, lastY);
         }
@@ -511,6 +541,13 @@ import 'lenis/dist/lenis.css';
     /* ---------- lightweight native IntersectionObserver scroll reveals ---------- */
     let revealObserver: IntersectionObserver | null = null;
 
+    const flushPendingReveals = () => {
+      document.querySelectorAll<HTMLElement>('.ct-draw-init, .ct-reveal-init, .ct-reveal-in').forEach((el) => {
+        el.classList.remove('ct-draw-init', 'ct-reveal-init', 'ct-reveal-in');
+        el.style.transitionDelay = '';
+      });
+    };
+
     const teardownScrollReveals = () => {
       revealObserver?.disconnect();
       revealObserver = null;
@@ -518,6 +555,10 @@ import 'lenis/dist/lenis.css';
 
     const initScrollReveals = () => {
       teardownScrollReveals();
+      if (!motionEnabled) {
+        flushPendingReveals();
+        return;
+      }
 
       const drawEls = Array.from(document.querySelectorAll<HTMLElement>('[data-draw]')).filter(
         (el) => getComputedStyle(el).display !== 'none'
@@ -539,8 +580,7 @@ import 'lenis/dist/lenis.css';
       }
 
       if (!('IntersectionObserver' in window)) {
-        drawEls.forEach((el) => el.classList.remove('ct-draw-init'));
-        upEls.forEach((el) => el.classList.remove('ct-reveal-init'));
+        flushPendingReveals();
         return;
       }
 
@@ -580,6 +620,56 @@ import 'lenis/dist/lenis.css';
       }
     };
 
+    /* ---------- live Contour / Native motion preference toggle ---------- */
+    const applyMotionMode = (mode: 'contour' | 'native', persist = true) => {
+      const effectiveMode = osReducedMotion ? 'native' : mode;
+      motionEnabled = effectiveMode === 'contour';
+      root.dataset.motion = effectiveMode;
+      if (persist) {
+        try {
+          localStorage.setItem('ct-motion', effectiveMode);
+        } catch {
+          // ignore storage restrictions
+        }
+      }
+
+      if (!motionEnabled) {
+        clearSwapSync();
+        clearIdleState();
+        setTextZone(false);
+        hover = null;
+        resetMagnetic();
+        stopLenis();
+        teardownScrollReveals();
+        flushPendingReveals();
+        root.classList.remove('has-cursor');
+        cursorEl?.classList.remove('is-visible', 'is-hover', 'is-down', 'is-idle');
+      } else {
+        if (!isModalOpen) startLenis();
+        if (hasFinePointer && cursorEl) {
+          root.classList.add('has-cursor');
+          if (!isModalOpen && hasPositioned && isPointerVisible) {
+            restoreCursorAt?.(lastX, lastY);
+          }
+        }
+      }
+
+      document.dispatchEvent(new CustomEvent('contour:motion-changed', { detail: { mode: effectiveMode } }));
+    };
+
+    document.addEventListener('contour:motion-toggle', (e) => {
+      const custom = e as CustomEvent<{ mode?: 'contour' | 'native' } | undefined>;
+      const next = custom.detail?.mode ?? (motionEnabled ? 'native' : 'contour');
+      applyMotionMode(next, true);
+    });
+
+    document.addEventListener('click', (e) => {
+      const target = e.target as Element | null;
+      if (target?.closest('[data-action="motion"]')) {
+        applyMotionMode(motionEnabled ? 'native' : 'contour', true);
+      }
+    });
+
     document.addEventListener('astro:before-swap', teardownScrollReveals);
 
     document.addEventListener('astro:after-swap', () => {
@@ -593,25 +683,38 @@ import 'lenis/dist/lenis.css';
       resetMagnetic();
       const wasModalOpen = isModalOpen;
       syncModalState();
-      if (!isModalOpen && !wasModalOpen && hasPositioned && isPointerVisible && syncHoverAt) {
+      if (motionEnabled && !isModalOpen && !wasModalOpen && hasPositioned && isPointerVisible && syncHoverAt) {
         cursorEl?.classList.add('is-visible');
         syncHoverAt(lastX, lastY, false);
         swapSyncRaf = requestAnimationFrame(() => {
           swapSyncRaf = 0;
-          if (!isModalOpen && hasPositioned && isPointerVisible) {
+          if (motionEnabled && !isModalOpen && hasPositioned && isPointerVisible) {
             syncHoverAt?.(lastX, lastY, true);
           }
         });
       }
-      lenis.resize();
+      lenis?.resize();
     });
 
     document.addEventListener('astro:page-load', () => {
       initScrollReveals();
-      lenis.resize();
+      lenis?.resize();
     });
 
-    initScrollReveals();
+    if (motionEnabled) {
+      startLenis();
+      if (hasFinePointer && cursorEl) {
+        root.classList.add('has-cursor');
+        const saved = readCursorState();
+        if (saved && saved.visible && !document.querySelector('dialog[open], .pswp.pswp--open')) {
+          restoreCursorAt?.(saved.x, saved.y);
+        }
+      }
+      initScrollReveals();
+    } else {
+      root.classList.remove('has-cursor');
+    }
+
     root.classList.add('motion-ready');
   }
 
@@ -619,7 +722,7 @@ import 'lenis/dist/lenis.css';
 </script>
 
 <style is:global>
-  /* Lightweight Scroll Reveals (replaces ScrollTrigger) */
+  /* Lightweight Scroll Reveals */
   .ct-draw-init {
     transform: scaleX(0);
     transform-origin: left center;
@@ -645,8 +748,8 @@ import 'lenis/dist/lenis.css';
   }
 
   /* Contour Crosshair Cursor */
-  html.has-cursor:not(.is-modal-open),
-  html.has-cursor:not(.is-modal-open) * {
+  html.has-cursor:not(.is-modal-open):not([data-motion="native"]),
+  html.has-cursor:not(.is-modal-open):not([data-motion="native"]) * {
     cursor: none !important;
   }
 
@@ -705,6 +808,7 @@ import 'lenis/dist/lenis.css';
     transition: none !important;
   }
 
+  html[data-motion="native"] .cursor,
   html.is-modal-open .cursor,
   html.has-cursor.is-text-zone:not(.is-modal-open) .cursor {
     opacity: 0 !important;

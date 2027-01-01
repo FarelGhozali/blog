@@ -169,11 +169,14 @@ const defaultAccent = siteConfig.defaultAccent;
       (function (d) {
         var validThemes = ['light', 'dark'];
         var validAccents = ['blue', 'orange', 'lime'];
+        var validMotions = ['contour', 'native'];
         var theme = defaultTheme;
         var accent = defaultAccent;
+        var motion = 'contour';
         try {
           var st = localStorage.getItem('ct-theme');
           var sa = localStorage.getItem('ct-accent');
+          var sm = localStorage.getItem('ct-motion');
           if (st && validThemes.indexOf(st) !== -1) {
             theme = st;
           } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
@@ -182,13 +185,18 @@ const defaultAccent = siteConfig.defaultAccent;
           if (sa && validAccents.indexOf(sa) !== -1) {
             accent = sa;
           }
+          if (sm && validMotions.indexOf(sm) !== -1) {
+            motion = sm;
+          }
         } catch (e) {}
         d.dataset.theme = theme;
         d.dataset.accent = accent;
+        d.dataset.motion = motion;
         var tc = document.querySelector('meta[name="theme-color"]');
         if (tc) tc.setAttribute('content', theme === 'dark' ? '#0b0b0c' : '#f4f4f0');
         try {
           var canUseCursor =
+            motion !== 'native' &&
             window.matchMedia &&
             window.matchMedia('(pointer: fine)').matches &&
             !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -227,7 +235,7 @@ const defaultAccent = siteConfig.defaultAccent;
           const newRoot = newDoc.documentElement;
           const curRoot = document.documentElement;
 
-          for (const attr of ['data-theme', 'data-accent', 'data-grid'] as const) {
+          for (const attr of ['data-theme', 'data-accent', 'data-grid', 'data-motion'] as const) {
             const val = curRoot.getAttribute(attr);
             if (val !== null) {
               newRoot.setAttribute(attr, val);

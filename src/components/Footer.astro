@@ -155,6 +155,19 @@ const emailHref = siteConfig.socialLinks.email
         )}
       </span>
       <nav class="legal-links" aria-label={isId ? 'Tautan bawah' : 'Footer links'}>
+        <button
+          type="button"
+          class="motion-toggle note"
+          data-action="motion"
+          data-label-contour={t.motionModeContour}
+          data-label-native={t.motionModeNative}
+          aria-pressed="false"
+          aria-label={t.motionToggleLabel}
+          title={t.motionToggleLabel}
+        >
+          <span>{isId ? 'Motion:' : 'Motion:'}</span>
+          <span class="motion-toggle__val" data-motion-val>{t.motionModeContour}</span>
+        </button>
         <a class="link" href={rssLangHref}>RSS</a>
         <a class="link" href="#top">{isId ? 'Atas ↑' : 'Top ↑'}</a>
       </nav>
@@ -162,6 +175,29 @@ const emailHref = siteConfig.socialLinks.email
   </div>
 </footer>
 
+<script>
+  function syncMotionButtons() {
+    const isNative =
+      document.documentElement.dataset.motion === 'native' ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    document.querySelectorAll<HTMLButtonElement>('[data-action="motion"]').forEach((btn) => {
+      btn.setAttribute('aria-pressed', isNative ? 'true' : 'false');
+      const val = btn.querySelector<HTMLElement>('[data-motion-val]');
+      if (val) {
+        val.textContent = isNative
+          ? btn.dataset.labelNative || 'Native'
+          : btn.dataset.labelContour || 'Contour';
+      }
+    });
+  }
+
+  syncMotionButtons();
+  if (!(window as unknown as { __contourMotionUiBound?: boolean }).__contourMotionUiBound) {
+    (window as unknown as { __contourMotionUiBound?: boolean }).__contourMotionUiBound = true;
+    document.addEventListener('contour:motion-changed', syncMotionButtons);
+    document.addEventListener('astro:after-swap', syncMotionButtons);
+  }
+</script>
 
 <style>
   .site-footer {
@@ -346,7 +382,29 @@ const emailHref = siteConfig.socialLinks.email
 
   .legal-links {
     display: flex;
-    gap: 1.25rem;
+    align-items: center;
+    gap: 1.1rem;
+  }
+
+  .motion-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.14rem 0.5rem;
+    border: 1px solid var(--line-strong);
+    background: transparent;
+    color: var(--muted);
+    transition: border-color var(--dur-1) var(--ease-out), color var(--dur-1) var(--ease-out), background-color var(--dur-1) var(--ease-out);
+  }
+
+  .motion-toggle:hover {
+    border-color: var(--ink);
+    color: var(--ink);
+    background: var(--bg-raised);
+  }
+
+  .motion-toggle__val {
+    color: var(--accent-text);
   }
 
   @media (hover: none) {
