@@ -49,6 +49,12 @@
 /search-index.json
   Cache-Control: public, max-age=3600, stale-while-revalidate=86400
 
+/en/search-index.json
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+
+/id/search-index.json
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+
 /robots.txt
   Cache-Control: public, max-age=3600, stale-while-revalidate=86400
 

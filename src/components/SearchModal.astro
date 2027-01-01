@@ -27,7 +27,7 @@ const showAccentAction = siteConfig.features?.accentSwitcher !== false;
   closedby="any"
   data-lenis-prevent
   aria-label="Global Search"
-  data-search-index={withBase('/search-index.json')}
+  data-search-index={withBase(`/${lang}/search-index.json`)}
   data-lang={lang}
   data-loading-text={t.searchLoading}
   data-no-results-prefix={t.searchNoResultsPrefix}
@@ -179,12 +179,11 @@ const showAccentAction = siteConfig.features?.accentSwitcher !== false;
 
   interface SearchData {
     posts: SearchItem[];
-    projects: SearchItem[];
     tags: TagItem[];
   }
 
-  let searchData: SearchData | null = null;
-  let isFetching = false;
+  const searchCache = new Map<'id' | 'en', SearchData>();
+  const inFlightRequests = new Map<'id' | 'en', Promise<SearchData | null>>();
   let selectedIndex = -1;
   let navigableElements: HTMLElement[] = [];
   let initialHtml = '';
@@ -201,31 +200,36 @@ const showAccentAction = siteConfig.features?.accentSwitcher !== false;
     return raw === 'id' ? 'id' : 'en';
   }
 
-  async function loadSearchData(): Promise<SearchData | null> {
-    if (searchData) return searchData;
-    if (isFetching) return null;
-    isFetching = true;
-    try {
-      const searchIndexUrl = backdrop?.dataset.searchIndex || '/search-index.json';
-      const res = await fetch(searchIndexUrl);
-      if (res.ok) {
-        searchData = await res.json();
-      }
-    } catch (err) {
-      console.error('Error loading search index:', err);
-    } finally {
-      isFetching = false;
-    }
-    return searchData;
-  }
+  function loadSearchData(): Promise<SearchData | null> {
+    const lang = getActiveLang();
+    const cached = searchCache.get(lang);
+    if (cached) return Promise.resolve(cached);
 
-  window.addEventListener('load', () => {
-    if ('requestIdleCallback' in window) {
-      (window as any).requestIdleCallback(() => loadSearchData());
-    } else {
-      setTimeout(loadSearchData, 1500);
-    }
-  });
+    const existing = inFlightRequests.get(lang);
+    if (existing) return existing;
+
+    const searchIndexUrl = backdrop?.dataset.searchIndex || `/${lang}/search-index.json`;
+    const req = fetch(searchIndexUrl)
+      .then(async (res) => {
+        if (!res.ok) return null;
+        const data = (await res.json()) as SearchData;
+        searchCache.set(lang, data);
+        return data;
+      })
+      .catch((err) => {
+        console.error('Error loading search index:', err);
+        return null;
+      })
+      .finally(() => {
+        inFlightRequests.delete(lang);
+        if (backdrop?.open && input?.value.trim()) {
+          renderResults(input.value);
+        }
+      });
+
+    inFlightRequests.set(lang, req);
+    return req;
+  }
 
   const ACCENTS = ['blue', 'orange', 'lime'] as const;
 
@@ -513,7 +517,10 @@ const showAccentAction = siteConfig.features?.accentSwitcher !== false;
       return out;
     };
 
+    const searchData = searchCache.get(activeLang) ?? null;
+
     if (!searchData) {
+      void loadSearchData();
       if (matchedActions.length > 0) {
         resultsContainer.innerHTML = renderActionsGroup(matchedActions);
         bindNavigableItems(0);
