@@ -1,0 +1,735 @@
+/* ==========================================================================
+   Contour X-Ray Layout Inspector & CAD Blueprint Grid (Lazy-Loaded)
+   All selectors are strictly scoped under .grid-overlay / .gx-*
+   ========================================================================== */
+.grid-overlay {
+  --gx-line: color-mix(in oklab, var(--accent) 26%, transparent);
+  --gx-line-soft: color-mix(in oklab, var(--accent) 12%, transparent);
+  --gx-line-strong: color-mix(in oklab, var(--accent) 62%, transparent);
+  --gx-fill: color-mix(in oklab, var(--accent) 5%, transparent);
+  --gx-fill-flash: color-mix(in oklab, var(--accent) 24%, transparent);
+  --gx-hud-bg: color-mix(in oklab, var(--bg-surface) 88%, transparent);
+  --gx-ink: var(--accent-text);
+  --gx-xray-border: color-mix(in oklab, var(--accent-text) 48%, transparent);
+  --gx-xray-active: var(--accent);
+  --gx-xray-tag-bg: color-mix(in oklab, var(--bg-surface) 92%, transparent);
+
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  pointer-events: none;
+  overflow: hidden;
+  visibility: hidden;
+  opacity: 0;
+  font-family: var(--font-mono);
+  contain: layout style;
+  view-transition-name: contour-grid;
+}
+
+::view-transition-group(contour-grid),
+::view-transition-old(contour-grid),
+::view-transition-new(contour-grid) {
+  animation: none;
+}
+
+::view-transition-old(contour-grid) {
+  display: none;
+}
+
+::view-transition-group(contour-grid) {
+  z-index: 90;
+}
+
+:root[data-theme="dark"] .grid-overlay {
+  --gx-line: color-mix(in oklab, var(--accent) 28%, transparent);
+  --gx-line-soft: color-mix(in oklab, var(--accent) 13%, transparent);
+  --gx-line-strong: color-mix(in oklab, var(--accent) 68%, transparent);
+  --gx-fill: color-mix(in oklab, var(--accent) 6%, transparent);
+  --gx-hud-bg: color-mix(in oklab, var(--bg-surface) 86%, transparent);
+  --gx-xray-border: color-mix(in oklab, var(--accent) 52%, transparent);
+}
+
+.grid-overlay.is-mounted {
+  visibility: visible;
+}
+
+/* ---------- Layer 1: Laser Calibration Sweep ---------- */
+.gx-scan {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.gx-scan__h {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--accent);
+  box-shadow:
+    0 0 12px color-mix(in oklab, var(--accent) 80%, transparent),
+    0 0 28px color-mix(in oklab, var(--accent) 45%, transparent);
+  will-change: transform, opacity;
+}
+
+.gx-scan__h::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 2px;
+  height: 88px;
+  background: linear-gradient(
+    to top,
+    color-mix(in oklab, var(--accent) 22%, transparent),
+    transparent
+  );
+}
+
+.gx-scan__v {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  background: var(--accent);
+  box-shadow: 0 0 14px color-mix(in oklab, var(--accent) 75%, transparent);
+  will-change: transform, opacity;
+}
+
+/* ---------- Layer 2: Horizontal Modular Rhythm & Measure Guides ---------- */
+.gx-guides {
+  position: absolute;
+  inset: 0;
+}
+
+.gx-baseline {
+  position: absolute;
+  inset: 0;
+  background-image:
+    repeating-linear-gradient(
+      to bottom,
+      var(--gx-line-soft) 0 1px,
+      transparent 1px 24px
+    ),
+    repeating-linear-gradient(
+      to bottom,
+      var(--gx-line) 0 1px,
+      transparent 1px 120px
+    );
+  opacity: 0.72;
+  will-change: clip-path;
+}
+
+.gx-datum--header {
+  position: absolute;
+  top: var(--header-h);
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: repeating-linear-gradient(
+    to right,
+    var(--gx-line-strong) 0 6px,
+    transparent 6px 11px
+  );
+}
+
+.gx-datum__tag {
+  position: absolute;
+  right: var(--gutter);
+  top: 4px;
+  font-size: 0.625rem;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  color: var(--gx-ink);
+  background: var(--gx-hud-bg);
+  padding: 0.16rem 0.35rem;
+  border: 1px solid var(--gx-line);
+}
+
+.gx-measure {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: min(var(--measure), calc(100vw - var(--gutter) * 2));
+  transform: translateX(-50%);
+  border-inline: 1px dashed color-mix(in oklab, var(--accent) 34%, transparent);
+}
+
+.gx-measure__tag {
+  position: absolute;
+  left: 6px;
+  font-size: 0.6rem;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  color: var(--gx-ink);
+  opacity: 0.82;
+  background: var(--gx-hud-bg);
+  padding: 0.14rem 0.3rem;
+  border: 1px solid var(--gx-line-soft);
+}
+
+.gx-measure__tag--top {
+  top: calc(var(--header-h) + 0.5rem);
+}
+
+.gx-measure__tag--bot {
+  bottom: 0.65rem;
+}
+
+.gx-axis {
+  position: absolute;
+  opacity: 0.55;
+}
+
+.gx-axis--x {
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: repeating-linear-gradient(
+    to right,
+    var(--gx-line) 0 4px,
+    transparent 4px 10px
+  );
+}
+
+.gx-axis--y {
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: repeating-linear-gradient(
+    to bottom,
+    var(--gx-line) 0 4px,
+    transparent 4px 10px
+  );
+}
+
+.gx-reticle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 34px;
+  height: 34px;
+  margin-left: -17px;
+  margin-top: -17px;
+  will-change: transform, opacity;
+}
+
+.gx-reticle__ring {
+  position: absolute;
+  inset: 4px;
+  border-radius: 999px;
+  border: 1px solid var(--gx-line-strong);
+}
+
+.gx-reticle__cross::before,
+.gx-reticle__cross::after {
+  content: "";
+  position: absolute;
+  background: var(--gx-line-strong);
+}
+
+.gx-reticle__cross::before {
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  transform: translateX(-50%);
+}
+
+.gx-reticle__cross::after {
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 1px;
+  transform: translateY(-50%);
+}
+
+/* ---------- Layer 3: Viewport Edge Rulers ---------- */
+.gx-rulers {
+  position: absolute;
+  inset: 0;
+}
+
+.gx-ruler {
+  position: absolute;
+  background-repeat: repeat;
+}
+
+.gx-ruler--top {
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 14px;
+  border-bottom: 1px solid var(--gx-line-soft);
+  background-image:
+    repeating-linear-gradient(
+      to right,
+      var(--gx-line-strong) 0 1px,
+      transparent 1px 100px
+    ),
+    repeating-linear-gradient(
+      to right,
+      var(--gx-line) 0 1px,
+      transparent 1px 20px
+    );
+  background-size: 100% 10px, 100% 5px;
+  background-position: top left, top left;
+  background-repeat: no-repeat;
+}
+
+.gx-ruler--left {
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 14px;
+  border-right: 1px solid var(--gx-line-soft);
+  background-image:
+    repeating-linear-gradient(
+      to bottom,
+      var(--gx-line-strong) 0 1px,
+      transparent 1px 100px
+    ),
+    repeating-linear-gradient(
+      to bottom,
+      var(--gx-line) 0 1px,
+      transparent 1px 20px
+    );
+  background-size: 10px 100%, 5px 100%;
+  background-position: top left, top left;
+  background-repeat: no-repeat;
+}
+
+.gx-ruler__ticks {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.gx-ruler__num {
+  position: absolute;
+  font-size: 0.5625rem;
+  line-height: 1;
+  color: var(--gx-ink);
+  opacity: 0.72;
+  font-variant-numeric: tabular-nums;
+}
+
+.gx-ruler--top .gx-ruler__num {
+  top: 3px;
+  transform: translateX(4px);
+}
+
+.gx-ruler--left .gx-ruler__num {
+  left: 3px;
+  transform: translateY(3px);
+  writing-mode: vertical-rl;
+}
+
+/* ---------- Layer 4: 12-Column Stage + Registration Marks ---------- */
+.gx-stage {
+  position: relative;
+  height: 100%;
+  max-width: 90rem;
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+.gx-frame {
+  position: absolute;
+  inset: 18px var(--gutter);
+}
+
+.gx-bracket {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-color: var(--gx-line-strong);
+  border-style: solid;
+  border-width: 0;
+  will-change: transform, opacity;
+}
+
+.gx-bracket--tl {
+  top: 0;
+  left: 0;
+  border-top-width: 1.5px;
+  border-left-width: 1.5px;
+}
+
+.gx-bracket--tr {
+  top: 0;
+  right: 0;
+  border-top-width: 1.5px;
+  border-right-width: 1.5px;
+}
+
+.gx-bracket--bl {
+  bottom: 0;
+  left: 0;
+  border-bottom-width: 1.5px;
+  border-left-width: 1.5px;
+}
+
+.gx-bracket--br {
+  bottom: 0;
+  right: 0;
+  border-bottom-width: 1.5px;
+  border-right-width: 1.5px;
+}
+
+.gx-frame__spec {
+  position: absolute;
+  top: 2px;
+  left: 20px;
+  font-size: 0.625rem;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  color: var(--gx-ink);
+  background: var(--gx-hud-bg);
+  padding: 0.16rem 0.38rem;
+  border: 1px solid var(--gx-line);
+  font-variant-numeric: tabular-nums;
+}
+
+.gx-nodes {
+  position: absolute;
+  inset: 0 var(--gutter);
+}
+
+.gx-node {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  margin-left: -4.5px;
+  margin-top: -4.5px;
+  will-change: transform, opacity;
+}
+
+.gx-node::before,
+.gx-node::after {
+  content: "";
+  position: absolute;
+  background: var(--gx-line-strong);
+}
+
+.gx-node::before {
+  top: 4px;
+  left: 0;
+  right: 0;
+  height: 1px;
+}
+
+.gx-node::after {
+  left: 4px;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+}
+
+.gx-columns {
+  height: 100%;
+}
+
+.gx-col {
+  position: relative;
+  height: 100%;
+  background: var(--gx-fill);
+  border-inline: 1px solid var(--gx-line);
+  will-change: transform;
+}
+
+.gx-col__flash {
+  position: absolute;
+  inset: 0;
+  background: var(--gx-fill-flash);
+  opacity: 0;
+  will-change: opacity;
+}
+
+.gx-col__mid {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  border-left: 1px dashed var(--gx-line-soft);
+}
+
+.gx-col__badge {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.625rem;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  color: var(--gx-ink);
+  background: var(--gx-hud-bg);
+  border: 1px solid var(--gx-line);
+  padding: 0.15rem 0.28rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.gx-col__badge--top {
+  top: 20px;
+}
+
+.gx-col__badge--bot {
+  bottom: 20px;
+}
+
+/* ---------- Layer 5: X-Ray Live DOM Inspector Wireframes ---------- */
+.gx-xray {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+}
+
+.gx-box {
+  position: fixed;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  opacity: 0;
+  border: 1px dashed var(--gx-xray-border);
+  background: transparent;
+  will-change: transform, opacity;
+  transition:
+    border-color 0.16s var(--ease-out),
+    background-color 0.16s var(--ease-out),
+    box-shadow 0.16s var(--ease-out);
+}
+
+.gx-box.is-visible {
+  visibility: visible;
+  opacity: 1;
+}
+
+.gx-box.is-primary {
+  border-style: solid;
+  border-color: color-mix(in oklab, var(--gx-xray-border) 88%, transparent);
+}
+
+.gx-box.is-secondary {
+  border-style: dashed;
+  border-color: color-mix(in oklab, var(--gx-xray-border) 62%, transparent);
+}
+
+.gx-box::before,
+.gx-box::after {
+  content: "";
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-color: var(--gx-line-strong);
+  border-style: solid;
+  border-width: 0;
+}
+
+.gx-box::before {
+  top: -1px;
+  left: -1px;
+  border-top-width: 1.5px;
+  border-left-width: 1.5px;
+}
+
+.gx-box::after {
+  bottom: -1px;
+  right: -1px;
+  border-bottom-width: 1.5px;
+  border-right-width: 1.5px;
+}
+
+.gx-box.is-active {
+  border-style: solid;
+  border-color: var(--gx-xray-active);
+  background: repeating-linear-gradient(
+    -45deg,
+    color-mix(in oklab, var(--accent) 9%, transparent) 0 4px,
+    transparent 4px 10px
+  );
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 32%, transparent);
+  z-index: 2;
+}
+
+.gx-box__bar {
+  position: absolute;
+  top: -1px;
+  left: -1px;
+  transform: translateY(-100%);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.12rem 0.36rem;
+  background: var(--gx-xray-tag-bg);
+  border: 1px solid var(--gx-xray-border);
+  font-size: 0.58rem;
+  line-height: 1.15;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.gx-box.is-label-inside .gx-box__bar {
+  transform: translateY(0);
+  top: 3px;
+  left: 3px;
+}
+
+.gx-box.is-active .gx-box__bar {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.gx-box__tag {
+  font-weight: 600;
+  color: var(--gx-ink);
+}
+
+.gx-box.is-active .gx-box__tag,
+.gx-box.is-active .gx-box__dim {
+  color: var(--accent-ink);
+}
+
+.gx-box__dim {
+  color: var(--muted);
+}
+
+/* ---------- Layer 6: Live CAD Telemetry HUD ---------- */
+.gx-hud {
+  position: fixed;
+  left: max(1.1rem, var(--gutter));
+  bottom: max(1.1rem, env(safe-area-inset-bottom, 0px));
+  width: min(360px, calc(100vw - 2.2rem));
+  background: var(--gx-hud-bg);
+  border: 1px solid var(--gx-line-strong);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  z-index: 5;
+  will-change: transform, opacity;
+}
+
+.gx-hud__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.38rem 0.6rem;
+  border-bottom: 1px solid var(--gx-line);
+  font-size: 0.64rem;
+  letter-spacing: 0.09em;
+  color: var(--ink);
+}
+
+.gx-hud__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  font-weight: 600;
+}
+
+.gx-hud__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--accent);
+  animation: gxPulse 1.8s ease-in-out infinite;
+}
+
+.gx-hud__hint {
+  color: var(--muted);
+  font-size: 0.6rem;
+}
+
+.gx-hud__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.gx-hud__cell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.16rem;
+  padding: 0.42rem 0.6rem;
+  border-right: 1px solid var(--gx-line-soft);
+  border-bottom: 1px solid var(--gx-line-soft);
+  min-width: 0;
+}
+
+.gx-hud__cell:nth-child(2n) {
+  border-right: none;
+}
+
+.gx-hud__cell:nth-last-child(-n + 2) {
+  border-bottom: none;
+}
+
+.gx-hud__key {
+  font-size: 0.55rem;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+.gx-hud__val {
+  font-size: 0.67rem;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gx-hud__val--accent {
+  color: var(--gx-ink);
+  font-weight: 600;
+}
+
+@keyframes gxPulse {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.4;
+    transform: scale(0.75);
+  }
+}
+
+@media (max-width: 767px) {
+  .grid-overlay .gx-columns {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .grid-overlay .gx-col:nth-child(n + 5) {
+    display: none;
+  }
+
+  .gx-measure,
+  .gx-ruler--left,
+  .gx-frame__spec {
+    display: none;
+  }
+
+  .gx-hud {
+    left: 0.75rem;
+    bottom: 0.75rem;
+    width: calc(100vw - 5.2rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gx-hud__dot {
+    animation: none;
+  }
+
+  .gx-box {
+    transition: none;
+  }
+}

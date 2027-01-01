@@ -1,6 +1,6 @@
 ---
-// Contour Template Motion Layer: GSAP + ScrollTrigger + Lenis + Crosshair Cursor + Magnetic Buttons
-// Faithful port of the original Contour template on branch `main` (public/site.css + public/site.js)
+// Contour Template Motion Layer: Lenis + Native RAF Crosshair Cursor + Magnetic Buttons + IO Reveals
+// Zero GSAP / ScrollTrigger runtime overhead on initial page load.
 import 'lenis/dist/lenis.css';
 ---
 
@@ -14,8 +14,6 @@ import 'lenis/dist/lenis.css';
 </div>
 
 <script>
-  import gsap from 'gsap';
-  import { ScrollTrigger } from 'gsap/ScrollTrigger';
   import Lenis from 'lenis';
 
   function parseCssPx(value: string): number {
@@ -45,19 +43,18 @@ import 'lenis/dist/lenis.css';
       return;
     }
 
-    gsap.registerPlugin(ScrollTrigger);
-
-    /* ---------- smooth scroll (Lenis + GSAP ticker) ---------- */
+    /* ---------- smooth scroll (Lenis + lightweight RAF loop) ---------- */
     const lenis = new Lenis({
       duration: 0.85,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
     });
     window.__lenis = lenis;
-    lenis.on('scroll', ScrollTrigger.update);
-    gsap.ticker.add((t) => {
-      lenis.raf(t * 1000);
-    });
-    gsap.ticker.lagSmoothing(0);
+
+    const lenisRaf = (time: number) => {
+      lenis.raf(time);
+      requestAnimationFrame(lenisRaf);
+    };
+    requestAnimationFrame(lenisRaf);
 
     document.addEventListener(
       'click',
@@ -94,7 +91,7 @@ import 'lenis/dist/lenis.css';
       true
     );
 
-    /* ---------- crosshair cursor + magnetic buttons ---------- */
+    /* ---------- crosshair cursor + magnetic buttons (native GPU RAF) ---------- */
     const CURSOR_STORAGE_KEY = 'ct-cursor';
     const INTERACTIVE_SELECTOR = 'a, button, summary, select, input, textarea, [data-cursor]';
     const TEXT_ZONE_SELECTOR = '.post-content, pre, code, table';
@@ -138,7 +135,7 @@ import 'lenis/dist/lenis.css';
 
     let cursorEl: HTMLDivElement | null = null;
     let hover: Element | null = null;
-    let mag: Element | null = null;
+    let mag: HTMLElement | null = null;
     let isModalOpen = false;
     let lastX = 0;
     let lastY = 0;
@@ -180,13 +177,21 @@ import 'lenis/dist/lenis.css';
     };
 
     const resetMagnetic = () => {
-      if (mag) {
-        if (mag.isConnected) {
-          gsap.to(mag, { x: 0, y: 0, duration: 0.6, ease: 'elastic.out(1, 0.4)' });
-        } else {
-          gsap.killTweensOf(mag);
-        }
-        mag = null;
+      if (!mag) return;
+      const prev = mag;
+      mag = null;
+      if (prev.isConnected) {
+        prev.style.transition = 'transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1)';
+        prev.style.transform = 'translate3d(0px, 0px, 0)';
+        window.setTimeout(() => {
+          if (mag !== prev && prev.isConnected) {
+            prev.style.transition = '';
+            prev.style.transform = '';
+          }
+        }, 560);
+      } else {
+        prev.style.transition = '';
+        prev.style.transform = '';
       }
     };
 
@@ -201,12 +206,62 @@ import 'lenis/dist/lenis.css';
       const pt = c.querySelector<HTMLElement>('.cursor__pt')!;
       const lab = c.querySelector<HTMLElement>('.cursor__label')!;
 
-      const o = { duration: 0.12, ease: 'power3.out' };
-      const o2 = { duration: 0.2, ease: 'power3.out' };
-      const sy = gsap.quickTo(h, 'y', o);
-      const sx = gsap.quickTo(v, 'x', o);
-      const px = gsap.quickTo(pt, 'x', o2);
-      const py = gsap.quickTo(pt, 'y', o2);
+      let curLineX = 0;
+      let curLineY = 0;
+      let curPtX = 0;
+      let curPtY = 0;
+      let targetX = 0;
+      let targetY = 0;
+      let cursorRaf = 0;
+      let lastFrameTime = 0;
+
+      const applyCursorTransforms = () => {
+        h.style.transform = `translate3d(0, ${curLineY.toFixed(2)}px, 0)`;
+        v.style.transform = `translate3d(${curLineX.toFixed(2)}px, 0, 0)`;
+        pt.style.transform = `translate3d(${curPtX.toFixed(2)}px, ${curPtY.toFixed(2)}px, 0)`;
+      };
+
+      const stepCursor = (now: number) => {
+        const dt = lastFrameTime ? Math.min(0.05, (now - lastFrameTime) / 1000) : 1 / 60;
+        lastFrameTime = now;
+
+        const kLine = 1 - Math.exp(-26 * dt);
+        const kPt = 1 - Math.exp(-16 * dt);
+
+        curLineX += (targetX - curLineX) * kLine;
+        curLineY += (targetY - curLineY) * kLine;
+        curPtX += (targetX - curPtX) * kPt;
+        curPtY += (targetY - curPtY) * kPt;
+
+        const settled =
+          Math.abs(targetX - curLineX) < 0.08 &&
+          Math.abs(targetY - curLineY) < 0.08 &&
+          Math.abs(targetX - curPtX) < 0.08 &&
+          Math.abs(targetY - curPtY) < 0.08;
+
+        if (settled) {
+          curLineX = targetX;
+          curLineY = targetY;
+          curPtX = targetX;
+          curPtY = targetY;
+          applyCursorTransforms();
+          cursorRaf = 0;
+          lastFrameTime = 0;
+          return;
+        }
+
+        applyCursorTransforms();
+        cursorRaf = requestAnimationFrame(stepCursor);
+      };
+
+      const scheduleCursor = (x: number, y: number) => {
+        targetX = x;
+        targetY = y;
+        if (!cursorRaf) {
+          lastFrameTime = 0;
+          cursorRaf = requestAnimationFrame(stepCursor);
+        }
+      };
 
       const pad = (n: number) => String(Math.round(n)).padStart(4, '0');
 
@@ -257,14 +312,19 @@ import 'lenis/dist/lenis.css';
         lastY = Math.max(0, Math.min(window.innerHeight, y));
         hasPositioned = true;
         isPointerVisible = true;
+        if (cursorRaf) {
+          cancelAnimationFrame(cursorRaf);
+          cursorRaf = 0;
+          lastFrameTime = 0;
+        }
+        curLineX = lastX;
+        curLineY = lastY;
+        curPtX = lastX;
+        curPtY = lastY;
+        targetX = lastX;
+        targetY = lastY;
         c.classList.add('is-restoring', 'is-visible');
-        gsap.set(h, { y: lastY });
-        gsap.set(v, { x: lastX });
-        gsap.set(pt, { x: lastX, y: lastY });
-        sy(lastY, lastY);
-        sx(lastX, lastX);
-        px(lastX, lastX);
-        py(lastY, lastY);
+        applyCursorTransforms();
         syncHoverAt?.(lastX, lastY);
         void c.offsetWidth;
         requestAnimationFrame(() => {
@@ -272,7 +332,6 @@ import 'lenis/dist/lenis.css';
         });
       };
 
-      // Restore position immediately across MPA navigations so clicking links never resets the cursor
       const saved = readCursorState();
       if (saved && saved.visible && !document.querySelector('dialog[open], .pswp.pswp--open')) {
         restoreCursorAt(saved.x, saved.y);
@@ -298,28 +357,24 @@ import 'lenis/dist/lenis.css';
             restoreCursorAt?.(e.clientX, e.clientY);
           } else {
             c.classList.add('is-visible');
-            sy(e.clientY);
-            sx(e.clientX);
-            px(e.clientX);
-            py(e.clientY);
+            scheduleCursor(e.clientX, e.clientY);
             if (!hover) {
               updateCoordsLabel(e.clientX, e.clientY);
             }
           }
           scheduleIdle();
-          const m = targetEl?.closest(MAGNETIC_SELECTOR) ?? null;
+
+          const m = targetEl?.closest<HTMLElement>(MAGNETIC_SELECTOR) ?? null;
           if (m !== mag) {
             resetMagnetic();
             mag = m;
           }
           if (mag) {
             const r = mag.getBoundingClientRect();
-            gsap.to(mag, {
-              x: (e.clientX - (r.left + r.width / 2)) * 0.25,
-              y: (e.clientY - (r.top + r.height / 2)) * 0.35,
-              duration: 0.4,
-              ease: 'power3.out',
-            });
+            const dx = (e.clientX - (r.left + r.width / 2)) * 0.25;
+            const dy = (e.clientY - (r.top + r.height / 2)) * 0.35;
+            mag.style.transition = 'transform 0.32s cubic-bezier(0.22, 1, 0.36, 1)';
+            mag.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`;
           }
         },
         { passive: true }
@@ -453,67 +508,84 @@ import 'lenis/dist/lenis.css';
     bodyObserver.observe(document.body, { childList: true });
     syncModalState();
 
-    /* ---------- scroll reveals (ported from branch `main` public/site.js: reveals()) ---------- */
-    let revealCtx: gsap.Context | null = null;
+    /* ---------- lightweight native IntersectionObserver scroll reveals ---------- */
+    let revealObserver: IntersectionObserver | null = null;
 
-    const initScrollReveals = () => {
-      revealCtx?.revert();
-      revealCtx = gsap.context(() => {
-        // 1. Horizontal divider lines (data-draw); skip hidden elements (mobile <= 860px)
-        document.querySelectorAll<HTMLElement>('[data-draw]').forEach((el) => {
-          if (getComputedStyle(el).display === 'none') return;
-          gsap.fromTo(
-            el,
-            { scaleX: 0 },
-            {
-              scaleX: 1,
-              transformOrigin: 'left center',
-              ease: 'power4.inOut',
-              scrollTrigger: {
-                trigger: el,
-                start: 'top 90%',
-                end: 'top 45%',
-                scrub: true,
-              },
-            }
-          );
-        });
-
-        // 2. Article cards / items (data-reveal="up") below the initial fold
-        const up = Array.from(document.querySelectorAll<HTMLElement>('[data-reveal="up"]')).filter(
-          (el) => el.getBoundingClientRect().top > window.innerHeight * 0.88
-        );
-        if (up.length) {
-          gsap.set(up, { autoAlpha: 0, y: 48, force3D: true });
-          ScrollTrigger.batch(up, {
-            start: 'top 88%',
-            once: true,
-            onEnter: (els) => {
-              gsap.to(els, {
-                autoAlpha: 1,
-                y: 0,
-                duration: 1.3,
-                ease: 'power3.out',
-                stagger: 0.09,
-                overwrite: true,
-                clearProps: 'transform,opacity,visibility',
-              });
-            },
-          });
-        }
-      });
+    const teardownScrollReveals = () => {
+      revealObserver?.disconnect();
+      revealObserver = null;
     };
 
-    document.addEventListener('astro:before-swap', () => {
-      revealCtx?.revert();
-      revealCtx = null;
-    });
+    const initScrollReveals = () => {
+      teardownScrollReveals();
+
+      const drawEls = Array.from(document.querySelectorAll<HTMLElement>('[data-draw]')).filter(
+        (el) => getComputedStyle(el).display !== 'none'
+      );
+      const upEls = Array.from(document.querySelectorAll<HTMLElement>('[data-reveal="up"]')).filter(
+        (el) => el.getBoundingClientRect().top > window.innerHeight * 0.88
+      );
+
+      if (drawEls.length === 0 && upEls.length === 0) return;
+
+      for (const el of drawEls) {
+        if (el.getBoundingClientRect().top > window.innerHeight * 0.92) {
+          el.classList.add('ct-draw-init');
+        }
+      }
+
+      for (const el of upEls) {
+        el.classList.add('ct-reveal-init');
+      }
+
+      if (!('IntersectionObserver' in window)) {
+        drawEls.forEach((el) => el.classList.remove('ct-draw-init'));
+        upEls.forEach((el) => el.classList.remove('ct-reveal-init'));
+        return;
+      }
+
+      revealObserver = new IntersectionObserver(
+        (entries, obs) => {
+          let batchIdx = 0;
+          for (const entry of entries) {
+            if (!entry.isIntersecting) continue;
+            const el = entry.target as HTMLElement;
+            obs.unobserve(el);
+
+            if (el.classList.contains('ct-draw-init')) {
+              el.classList.add('ct-draw-in');
+              el.classList.remove('ct-draw-init');
+            }
+
+            if (el.classList.contains('ct-reveal-init')) {
+              el.style.transitionDelay = `${batchIdx * 75}ms`;
+              batchIdx += 1;
+              el.classList.add('ct-reveal-in');
+              el.classList.remove('ct-reveal-init');
+              window.setTimeout(() => {
+                el.style.transitionDelay = '';
+                el.classList.remove('ct-reveal-in');
+              }, 1100);
+            }
+          }
+        },
+        { rootMargin: '0px 0px -10% 0px', threshold: 0.01 }
+      );
+
+      for (const el of drawEls) {
+        if (el.classList.contains('ct-draw-init')) revealObserver.observe(el);
+      }
+      for (const el of upEls) {
+        revealObserver.observe(el);
+      }
+    };
+
+    document.addEventListener('astro:before-swap', teardownScrollReveals);
 
     document.addEventListener('astro:after-swap', () => {
       clearSwapSync();
       clearIdleState();
       setTextZone(false);
-      // ClientRouter replaces document.body on swap, so re-observe the new body node
       bodyObserver.disconnect();
       bodyObserver.observe(document.body, { childList: true });
       document.querySelectorAll('dialog').forEach(watchDialog);
@@ -534,13 +606,9 @@ import 'lenis/dist/lenis.css';
       lenis.resize();
     });
 
-    // Run reveal setup after ClientRouter finishes scroll reset/restoration
     document.addEventListener('astro:page-load', () => {
-      if (!revealCtx) {
-        initScrollReveals();
-      }
+      initScrollReveals();
       lenis.resize();
-      ScrollTrigger.refresh();
     });
 
     initScrollReveals();
@@ -551,13 +619,37 @@ import 'lenis/dist/lenis.css';
 </script>
 
 <style is:global>
-  /* Contour Crosshair Cursor (ported from branch `main` public/site.css) */
+  /* Lightweight Scroll Reveals (replaces ScrollTrigger) */
+  .ct-draw-init {
+    transform: scaleX(0);
+    transform-origin: left center;
+  }
+
+  .ct-draw-in {
+    transform: scaleX(1);
+    transform-origin: left center;
+    transition: transform 0.85s cubic-bezier(0.76, 0, 0.24, 1);
+  }
+
+  .ct-reveal-init {
+    opacity: 0;
+    transform: translate3d(0, 36px, 0);
+  }
+
+  .ct-reveal-in {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    transition:
+      opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1),
+      transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* Contour Crosshair Cursor */
   html.has-cursor:not(.is-modal-open),
   html.has-cursor:not(.is-modal-open) * {
     cursor: none !important;
   }
 
-  /* Precise text/code selection mode inside reading content, code blocks, and tables */
   html.has-cursor.is-text-zone:not(.is-modal-open) .post-content,
   html.has-cursor.is-text-zone:not(.is-modal-open) .post-content *,
   html.has-cursor.is-text-zone:not(.is-modal-open) pre,
@@ -623,6 +715,7 @@ import 'lenis/dist/lenis.css';
     position: absolute;
     background: var(--line-strong);
     opacity: 0.55;
+    will-change: transform;
   }
 
   .cursor__h {
@@ -643,6 +736,7 @@ import 'lenis/dist/lenis.css';
     position: absolute;
     top: 0;
     left: 0;
+    will-change: transform;
   }
 
   .cursor__ring {
