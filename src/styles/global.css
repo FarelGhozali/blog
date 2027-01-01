@@ -52,6 +52,52 @@
   --code-selection: rgba(47, 91, 255, 0.22);
   --selection: var(--accent);
 
+  /* Mermaid v13 Build-Time SVG Theme Tokens (instant Light/Dark + Accent switch via CSS) */
+  --mermaid-background: var(--bg-surface);
+  --mermaid-mainBkg: var(--bg-raised);
+  --mermaid-primaryColor: var(--bg-raised);
+  --mermaid-primaryTextColor: var(--ink);
+  --mermaid-primaryBorderColor: var(--accent-text);
+  --mermaid-nodeBorder: var(--accent-text);
+  --mermaid-nodeTextColor: var(--ink);
+  --mermaid-secondaryColor: var(--bg-surface);
+  --mermaid-secondaryTextColor: var(--ink);
+  --mermaid-secondaryBorderColor: #9b9b92;
+  --mermaid-tertiaryColor: var(--bg-raised);
+  --mermaid-tertiaryTextColor: var(--ink);
+  --mermaid-tertiaryBorderColor: #9b9b92;
+  --mermaid-lineColor: var(--muted);
+  --mermaid-arrowheadColor: var(--muted);
+  --mermaid-actorBkg: var(--bg-raised);
+  --mermaid-actorBorder: var(--accent-text);
+  --mermaid-actorTextColor: var(--ink);
+  --mermaid-actorLineColor: #9b9b92;
+  --mermaid-signalColor: var(--ink);
+  --mermaid-signalTextColor: var(--ink);
+  --mermaid-textColor: var(--ink);
+  --mermaid-titleColor: var(--ink);
+  --mermaid-edgeLabelBackground: var(--bg-surface);
+  --mermaid-flowchartEdgeLabelBackground: var(--bg-surface);
+  --mermaid-flowchartEdgeLabelColor: var(--ink);
+  --mermaid-stateBkg: var(--bg-raised);
+  --mermaid-stateLabelColor: var(--ink);
+  --mermaid-stateEdgeLabelBackground: var(--bg-surface);
+  --mermaid-stateEdgeLabelColor: var(--ink);
+  --mermaid-transitionColor: var(--muted);
+  --mermaid-transitionLabelColor: var(--ink);
+  --mermaid-clusterBkg: var(--bg-surface);
+  --mermaid-clusterBorder: #9b9b92;
+  --mermaid-noteBkgColor: var(--bg-raised);
+  --mermaid-noteBorderColor: #9b9b92;
+  --mermaid-noteTextColor: var(--ink);
+  --mermaid-labelBoxBkgColor: var(--bg-raised);
+  --mermaid-labelBoxBorderColor: #9b9b92;
+  --mermaid-labelTextColor: var(--ink);
+  --mermaid-loopTextColor: var(--ink);
+  --mermaid-sequenceNumberColor: var(--accent-ink);
+  --mermaid-fontFamily: var(--font-sans);
+  --mermaid-fontSize: 14px;
+
   /* Typography */
   --font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Monaco, monospace;
@@ -96,6 +142,12 @@
   --code-header-bg: rgba(255, 255, 255, 0.035);
   --code-border: rgba(237, 237, 231, 0.14);
   --code-selection: rgba(107, 138, 255, 0.32);
+  --mermaid-secondaryBorderColor: #585852;
+  --mermaid-tertiaryBorderColor: #585852;
+  --mermaid-actorLineColor: #585852;
+  --mermaid-clusterBorder: #585852;
+  --mermaid-noteBorderColor: #585852;
+  --mermaid-labelBoxBorderColor: #585852;
 }
 
 /* Accent Variants — tuned for WCAG AA text contrast in both Light & Dark */

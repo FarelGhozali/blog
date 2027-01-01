@@ -1,6 +1,6 @@
 ---
-// Lazy-loaded client-side Mermaid renderer synced with Contour Light/Dark & Accent tokens,
-// enhanced with a hairline toolbar and interactive Zoom/Pan native <dialog> lightbox.
+// Lightweight interactive Zoom/Pan native <dialog> lightbox & sequence backdrop helper
+// for build-time pre-rendered Mermaid v13 SVGs (zero client-side Mermaid JS runtime).
 ---
 
 <dialog
@@ -73,86 +73,16 @@
 </dialog>
 
 <script>
-  const EXPAND_ICON = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>`;
-
-  let renderSeq = 0;
-  let mermaidModulePromise: Promise<typeof import('mermaid')> | null = null;
   let mermaidUiController: AbortController | null = null;
-  let activeLightboxSourceEl: HTMLElement | null = null;
   let syncActiveLightboxView: (() => void) | null = null;
-
-  function loadMermaid() {
-    if (!mermaidModulePromise) {
-      mermaidModulePromise = import('mermaid');
-    }
-    return mermaidModulePromise;
-  }
-
-  function detectDiagramType(source: string): string {
-    const firstLine = source
-      .split(/\r?\n/)
-      .map((l) => l.trim())
-      .find((l) => l.length > 0 && !l.startsWith('%%')) || '';
-    const token = firstLine.split(/[\s{(:]/)[0]?.toLowerCase() || '';
-    if (token === 'flowchart' || token === 'graph') return 'FLOWCHART';
-    if (token === 'sequencediagram') return 'SEQUENCE';
-    if (token === 'classdiagram') return 'CLASS DIAGRAM';
-    if (token === 'statediagram' || token === 'statediagram-v2') return 'STATE DIAGRAM';
-    if (token === 'erdiagram') return 'ER DIAGRAM';
-    if (token === 'gantt') return 'GANTT';
-    if (token === 'architecture-beta') return 'ARCHITECTURE';
-    if (token === 'mindmap') return 'MINDMAP';
-    if (token === 'timeline') return 'TIMELINE';
-    return 'DIAGRAM';
-  }
-
-  function getContourMermaidConfig() {
-    const root = document.documentElement;
-    const isDark = root.getAttribute('data-theme') === 'dark';
-    const cs = getComputedStyle(root);
-    const bg = cs.getPropertyValue('--bg-surface').trim() || (isDark ? '#111113' : '#fafaf6');
-    const raised = cs.getPropertyValue('--bg-raised').trim() || (isDark ? '#151517' : '#ecece6');
-    const ink = cs.getPropertyValue('--ink').trim() || (isDark ? '#edede7' : '#0e0e0d');
-    const muted = cs.getPropertyValue('--muted').trim() || (isDark ? '#9a9a93' : '#5a5a54');
-    const accent = cs.getPropertyValue('--accent-text').trim() || (isDark ? '#7f9bff' : '#2046db');
-    const lineStrong = isDark ? '#585852' : '#9b9b92';
-
-    return {
-      startOnLoad: false,
-      securityLevel: 'strict' as const,
-      theme: 'base' as const,
-      themeVariables: {
-        darkMode: isDark,
-        background: bg,
-        primaryColor: raised,
-        primaryTextColor: ink,
-        primaryBorderColor: accent,
-        secondaryColor: bg,
-        secondaryTextColor: ink,
-        secondaryBorderColor: lineStrong,
-        tertiaryColor: raised,
-        tertiaryTextColor: ink,
-        tertiaryBorderColor: lineStrong,
-        lineColor: muted,
-        actorLineColor: lineStrong,
-        textColor: ink,
-        edgeLabelBackground: bg,
-        clusterBkg: bg,
-        clusterBorder: lineStrong,
-        useGradient: false,
-        dropShadow: 'none',
-        nodeShadow: false,
-        fontFamily: '"Geist", ui-sans-serif, system-ui, sans-serif',
-        fontSize: '14px',
-      },
-    };
-  }
 
   function syncLightboxSvgFromSource(sourceEl: HTMLElement): SVGSVGElement | null {
     const canvas = document.getElementById('mermaid-lightbox-canvas');
     const svg = sourceEl.querySelector('svg');
     if (!canvas || !svg) return null;
+
     const clone = svg.cloneNode(true) as SVGSVGElement;
+    clone.removeAttribute('id');
     // Preserve Mermaid v13 inline CSS custom properties (--_ff, --_p, --_l, etc.);
     // remove max-width clamp so vector dimensions can scale crisply at any zoom level.
     clone.style.maxWidth = 'none';
@@ -186,7 +116,8 @@
 
   function addSequenceLabelBackdrops(container: HTMLElement) {
     const svg = container.querySelector<SVGSVGElement>('svg.mermaid-sequence');
-    if (!svg) return;
+    if (!svg || svg.dataset.backdropsBound === '1') return;
+    svg.dataset.backdropsBound = '1';
     const SVG_NS = 'http://www.w3.org/2000/svg';
     svg.querySelectorAll<SVGTextElement>('text.messageText').forEach((textEl) => {
       try {
@@ -206,43 +137,6 @@
         // Fallback: CSS paint-order halo on text.messageText still prevents lifeline overlap.
       }
     });
-  }
-
-  async function renderDiagram(el: HTMLElement) {
-    const source = el.getAttribute('data-mermaid-source') || el.textContent?.trim() || '';
-    if (!source) return;
-    if (!el.getAttribute('data-mermaid-source')) {
-      el.setAttribute('data-mermaid-source', source);
-    }
-
-    if (document.fonts?.ready) {
-      await document.fonts.ready;
-    }
-
-    const { default: mermaid } = await loadMermaid();
-    mermaid.initialize(getContourMermaidConfig());
-
-    try {
-      renderSeq += 1;
-      const { svg } = await mermaid.render(`contour-mermaid-${renderSeq}`, source);
-      el.innerHTML = svg;
-      el.setAttribute('data-rendered', 'true');
-      addSequenceLabelBackdrops(el);
-
-      const wrapper = el.closest('.mermaid-wrapper');
-      const expandBtn = wrapper?.querySelector<HTMLButtonElement>('.mermaid-expand-btn');
-      if (expandBtn) expandBtn.disabled = false;
-
-      if (activeLightboxSourceEl === el) {
-        const dialog = document.getElementById('mermaid-lightbox') as HTMLDialogElement | null;
-        if (dialog?.open) {
-          syncLightboxSvgFromSource(el);
-          syncActiveLightboxView?.();
-        }
-      }
-    } catch (err) {
-      console.error('[Contour Mermaid] Failed to render diagram:', err);
-    }
   }
 
   function setupMermaidLightbox(signal: AbortSignal) {
@@ -275,8 +169,8 @@
       zoomNativeBtn.title = isId ? 'Ukuran asli 1:1 (1)' : 'Actual size 1:1 (1)';
     }
 
-    let scale = 1; // Relative to Fit size (1 = fits stage)
-    let fitRatio = 1; // Fit size / natural SVG size
+    let scale = 1;
+    let fitRatio = 1;
     let tx = 0;
     let ty = 0;
     let baseW = 0;
@@ -294,7 +188,7 @@
 
     const MIN_SCALE = 0.5;
     const MAX_SCALE = 5;
-    const CANVAS_CHROME_PX = 34; // 1rem padding each side + 2px border
+    const CANVAS_CHROME_PX = 34;
 
     const getNativeScale = () => Math.min(MAX_SCALE, Math.max(1, 1 / Math.max(0.05, fitRatio)));
 
@@ -334,8 +228,6 @@
       clampPan();
       const svg = canvas.querySelector<SVGSVGElement>('svg');
       if (svg && baseW > 0 && baseH > 0) {
-        // Resize actual SVG layout dimensions instead of CSS transform: scale()
-        // so the browser always rasterizes crisp vector graphics at any zoom level.
         svg.style.width = `${Math.round(baseW * scale)}px`;
         svg.style.height = `${Math.round(baseH * scale)}px`;
       }
@@ -399,7 +291,6 @@
       tx = 0;
       const curH = baseH * scale + CANVAS_CHROME_PX;
       const stageH = stage.clientHeight;
-      // Align tall diagrams near the top so touchpad users can scroll naturally top-to-bottom.
       ty = curH > stageH - 48 ? (curH - stageH) / 2 + 24 : 0;
       cancelScheduledRender();
       applyTransform();
@@ -419,9 +310,6 @@
     zoomNativeBtn?.addEventListener('click', zoomToNative, { signal });
     closeBtn?.addEventListener('click', () => dialog.close(), { signal });
 
-    // Touchpad-first wheel handling:
-    // - Pinch (wheel + ctrlKey) or Ctrl/Cmd + scroll => smooth cursor-anchored zoom
-    // - Two-finger swipe / regular scroll => smooth 2D pan (Shift + wheel => horizontal pan)
     stage.addEventListener(
       'wheel',
       (e) => {
@@ -450,7 +338,6 @@
       { passive: false, signal }
     );
 
-    // Safari / WebKit trackpad pinch fallback
     stage.addEventListener(
       'gesturestart',
       (e) => {
@@ -471,7 +358,6 @@
       { passive: false, signal } as AddEventListenerOptions
     );
 
-    // Double-click / double-tap toggles between Fit and readable zoom at the clicked spot
     stage.addEventListener(
       'dblclick',
       (e) => {
@@ -486,7 +372,6 @@
       { signal }
     );
 
-    // Pointer drag (1 finger / mouse) + multi-touch pinch-zoom (2 fingers on touchscreens)
     const getTwoPointerMetrics = () => {
       const pts = Array.from(activePointers.values());
       const [p1, p2] = pts;
@@ -612,7 +497,6 @@
         cancelScheduledRender();
         activePointers.clear();
         dragPointerId = null;
-        activeLightboxSourceEl = null;
         canvas.innerHTML = '';
         resetView();
       },
@@ -642,12 +526,8 @@
       );
     }
 
-    return async (sourceEl: HTMLElement, diagramType: string) => {
-      if (sourceEl.getAttribute('data-rendered') !== 'true') {
-        await renderDiagram(sourceEl);
-      }
+    return (sourceEl: HTMLElement, diagramType: string) => {
       if (!sourceEl.querySelector('svg')) return;
-      activeLightboxSourceEl = sourceEl;
       if (typeLabel) typeLabel.textContent = diagramType;
       syncLightboxSvgFromSource(sourceEl);
       if (!dialog.open) {
@@ -664,90 +544,30 @@
     mermaidUiController = new AbortController();
     const { signal } = mermaidUiController;
 
-    const nodes = Array.from(document.querySelectorAll<HTMLElement>('div.mermaid'));
-    if (nodes.length === 0) return;
-
-    const isId = document.documentElement.lang?.toLowerCase().startsWith('id');
-    const expandLabel = isId ? 'Perbesar' : 'Expand';
-    const expandAria = isId ? 'Perbesar diagram untuk zoom dan geser' : 'Expand diagram for zoom and pan';
+    const wrappers = Array.from(document.querySelectorAll<HTMLElement>('.mermaid-wrapper'));
+    if (wrappers.length === 0) return;
 
     const openLightbox = setupMermaidLightbox(signal);
 
-    // Preserve raw source & attach hairline toolbar
-    nodes.forEach((el) => {
-      const source = el.getAttribute('data-mermaid-source') || el.textContent?.trim() || '';
-      if (!el.getAttribute('data-mermaid-source')) {
-        el.setAttribute('data-mermaid-source', source);
-      }
+    wrappers.forEach((wrapper) => {
+      const container = wrapper.querySelector<HTMLElement>('div.mermaid');
+      if (!container) return;
 
-      const diagramType = detectDiagramType(source);
-      const wrapper = el.closest<HTMLElement>('.mermaid-wrapper');
-      if (wrapper && !wrapper.querySelector('.mermaid-toolbar')) {
-        const toolbar = document.createElement('div');
-        toolbar.className = 'mermaid-toolbar';
+      addSequenceLabelBackdrops(container);
 
-        const badge = document.createElement('span');
-        badge.className = 'mermaid-type-badge';
-        badge.textContent = diagramType;
+      const expandBtn = wrapper.querySelector<HTMLButtonElement>('.mermaid-expand-btn');
+      if (!expandBtn) return;
 
-        const expandBtn = document.createElement('button');
-        expandBtn.type = 'button';
-        expandBtn.className = 'mermaid-expand-btn';
-        expandBtn.setAttribute('aria-label', expandAria);
-        expandBtn.title = expandAria;
-        expandBtn.disabled = el.getAttribute('data-rendered') !== 'true';
-        expandBtn.innerHTML = `${EXPAND_ICON}<span>${expandLabel}</span>`;
-
-        expandBtn.addEventListener(
-          'click',
-          () => {
-            void openLightbox?.(el, diagramType);
-          },
-          { signal }
-        );
-
-        toolbar.appendChild(badge);
-        toolbar.appendChild(expandBtn);
-        wrapper.insertBefore(toolbar, el);
-      }
-    });
-
-    if ('IntersectionObserver' in window) {
-      const io = new IntersectionObserver(
-        (entries) => {
-          entries.forEach((entry) => {
-            if (!entry.isIntersecting) return;
-            const target = entry.target as HTMLElement;
-            io.unobserve(target);
-            void renderDiagram(target);
-          });
+      const diagramType = wrapper.dataset.mermaidType || 'DIAGRAM';
+      expandBtn.disabled = !container.querySelector('svg');
+      expandBtn.addEventListener(
+        'click',
+        () => {
+          openLightbox?.(container, diagramType);
         },
-        { rootMargin: '320px 0px' }
+        { signal }
       );
-      nodes.forEach((el) => io.observe(el));
-      signal.addEventListener('abort', () => io.disconnect(), { once: true });
-    } else {
-      nodes.forEach((el) => void renderDiagram(el));
-    }
-
-    const win = window as unknown as { __contourMermaidObserver?: boolean };
-    if (!win.__contourMermaidObserver) {
-      win.__contourMermaidObserver = true;
-      const mo = new MutationObserver((mutations) => {
-        for (const m of mutations) {
-          if (m.type === 'attributes' && (m.attributeName === 'data-theme' || m.attributeName === 'data-accent')) {
-            document
-              .querySelectorAll<HTMLElement>('div.mermaid[data-rendered="true"]')
-              .forEach((el) => void renderDiagram(el));
-            break;
-          }
-        }
-      });
-      mo.observe(document.documentElement, {
-        attributes: true,
-        attributeFilter: ['data-theme', 'data-accent'],
-      });
-    }
+    });
   }
 
   setupMermaid();
@@ -757,7 +577,6 @@
     if (dialog?.open) dialog.close();
     mermaidUiController?.abort();
     mermaidUiController = null;
-    activeLightboxSourceEl = null;
     syncActiveLightboxView = null;
   });
 </script>

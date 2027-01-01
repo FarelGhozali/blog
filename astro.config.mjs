@@ -145,10 +145,6 @@ export default defineConfig({
     },
   },
   vite: {
-    build: {
-      // Mermaid 12 lazy-loads mermaid.core (~671 kB), mermaid-parser.core (~644 kB), and elk (~1.49 MB) on demand.
-      chunkSizeWarningLimit: 1550,
-    },
     server: {
       watch: {
         // Scope VaultCMS ignores to src/content so patterns like '**/home/**' never match /home/<user>/...
