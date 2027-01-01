@@ -11,8 +11,13 @@ export interface FaqItem {
   answer: string;
 }
 
+export interface CollectionListItem {
+  name: string;
+  url: string;
+}
+
 interface Props {
-  type?: 'website' | 'article';
+  type?: 'website' | 'blog' | 'collection' | 'article';
   title?: string;
   description?: string;
   datePublished?: Date;
@@ -24,6 +29,7 @@ interface Props {
   wordCount?: number;
   breadcrumbs?: BreadcrumbItem[];
   faqs?: FaqItem[];
+  items?: CollectionListItem[];
 }
 
 const {
@@ -39,9 +45,58 @@ const {
   wordCount,
   breadcrumbs = [],
   faqs = [],
+  items = [],
 } = Astro.props;
 
+const siteRoot = siteConfig.siteUrl.replace(/\/+$/, '');
+const websiteId = `${siteRoot}/#website`;
 const resolvedImageUrl = image ? new URL(image, siteConfig.siteUrl).href : undefined;
+
+const sameAsLinks = [
+  siteConfig.socialLinks.github,
+  siteConfig.socialLinks.twitter,
+  siteConfig.socialLinks.linkedin,
+].filter((href): href is string => Boolean(href && /^https?:\/\//i.test(href)));
+
+const authorEntity = {
+  '@type': 'Person',
+  name: siteConfig.author,
+  url: siteConfig.portfolioUrl || siteConfig.siteUrl,
+  ...(sameAsLinks.length > 0 ? { sameAs: sameAsLinks } : {}),
+};
+
+const publisherEntity = {
+  '@type': 'Organization',
+  name: siteConfig.title,
+  url: siteConfig.siteUrl,
+  logo: {
+    '@type': 'ImageObject',
+    url: new URL('/web-app-manifest-512x512.png', siteConfig.siteUrl).href,
+    width: 512,
+    height: 512,
+  },
+};
+
+const websiteRef = {
+  '@type': 'WebSite',
+  '@id': websiteId,
+  name: siteConfig.title,
+  url: siteConfig.siteUrl,
+};
+
+const itemListEntity =
+  items.length > 0
+    ? {
+        '@type': 'ItemList',
+        numberOfItems: items.length,
+        itemListElement: items.map((item, idx) => ({
+          '@type': 'ListItem',
+          position: idx + 1,
+          name: item.name,
+          url: item.url,
+        })),
+      }
+    : undefined;
 
 const primarySchema =
   type === 'article'
@@ -52,37 +107,57 @@ const primarySchema =
           '@type': 'WebPage',
           '@id': url,
         },
+        isPartOf: websiteRef,
         headline: title,
-        description: description,
-        url: url,
+        description,
+        url,
         ...(resolvedImageUrl ? { image: [resolvedImageUrl] } : {}),
         ...(inLanguage ? { inLanguage } : {}),
         ...(wordCount ? { wordCount } : {}),
         datePublished: datePublished?.toISOString(),
         dateModified: (dateModified || datePublished)?.toISOString(),
-        author: {
-          '@type': 'Person',
-          name: siteConfig.author,
-          url: siteConfig.siteUrl,
-        },
-        publisher: {
-          '@type': 'Organization',
-          name: siteConfig.title,
-          url: siteConfig.siteUrl,
-        },
+        author: authorEntity,
+        publisher: publisherEntity,
         keywords: tags.join(', '),
       }
-    : {
-        '@context': 'https://schema.org',
-        '@type': 'WebSite',
-        name: siteConfig.title,
-        description: siteConfig.description,
-        url: siteConfig.siteUrl,
-        author: {
-          '@type': 'Person',
-          name: siteConfig.author,
-        },
-      };
+    : type === 'blog'
+      ? {
+          '@context': 'https://schema.org',
+          '@type': 'Blog',
+          name: title,
+          description,
+          url,
+          ...(inLanguage ? { inLanguage } : {}),
+          isPartOf: websiteRef,
+          author: authorEntity,
+          publisher: publisherEntity,
+          ...(itemListEntity ? { mainEntity: itemListEntity } : {}),
+        }
+      : type === 'collection'
+        ? {
+            '@context': 'https://schema.org',
+            '@type': 'CollectionPage',
+            name: title,
+            description,
+            url,
+            ...(resolvedImageUrl ? { image: [resolvedImageUrl] } : {}),
+            ...(inLanguage ? { inLanguage } : {}),
+            isPartOf: websiteRef,
+            author: authorEntity,
+            publisher: publisherEntity,
+            ...(itemListEntity ? { mainEntity: itemListEntity } : {}),
+          }
+        : {
+            '@context': 'https://schema.org',
+            '@type': 'WebSite',
+            '@id': websiteId,
+            name: siteConfig.title,
+            description,
+            url,
+            ...(inLanguage ? { inLanguage } : {}),
+            author: authorEntity,
+            publisher: publisherEntity,
+          };
 
 const breadcrumbSchema =
   breadcrumbs.length > 0
