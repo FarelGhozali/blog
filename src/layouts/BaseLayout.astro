@@ -38,6 +38,7 @@ interface Props {
   modifiedTime?: Date;
   tags?: string[];
   noindex?: boolean;
+  nofollow?: boolean;
 }
 
 const detectedLang = getLangFromPath(Astro.url.pathname) ?? DEFAULT_LANG;
@@ -55,6 +56,7 @@ const {
   modifiedTime,
   tags = [],
   noindex = false,
+  nofollow = false,
 } = Astro.props;
 
 const t = uiStrings[lang];
@@ -96,7 +98,9 @@ const defaultAccent = siteConfig.defaultAccent;
     <meta
       name="robots"
       content={noindex
-        ? 'noindex, nofollow'
+        ? nofollow
+          ? 'noindex, nofollow'
+          : 'noindex, follow'
         : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'}
     />
     <link rel="preload" href="/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin />
@@ -107,7 +111,7 @@ const defaultAccent = siteConfig.defaultAccent;
     <link rel="icon" type="image/png" sizes="48x48" href={withBase('/favicon-48x48.png')} />
     <link rel="apple-touch-icon" sizes="180x180" href={withBase('/apple-touch-icon.png')} />
     <link rel="manifest" href={withBase('/site.webmanifest')} />
-    <link rel="canonical" href={canonicalURL} />
+    {!noindex && <link rel="canonical" href={canonicalURL} />}
     {!noindex && resolvedAlternates.map((alt) => (
       <link rel="alternate" hreflang={LANGUAGE_META[alt.lang].htmlLang} href={new URL(alt.href, siteOrigin)} />
     ))}

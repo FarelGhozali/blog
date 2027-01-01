@@ -6,9 +6,20 @@ import { DEFAULT_LANG, localizedPath, uiStrings } from '../utils/i18n';
 const showSearch = siteConfig.features?.search !== false;
 const en = uiStrings.en;
 const id = uiStrings.id;
+const alternates = [
+  { lang: 'en' as const, href: localizedPath('en', '/') },
+  { lang: 'id' as const, href: localizedPath('id', '/') },
+];
 ---
 
-<BaseLayout title={`404 — ${en.notFoundTitle}`} description={en.notFoundText} lang={DEFAULT_LANG} noindex={true}>
+<BaseLayout
+  title={`404 — ${en.notFoundTitle}`}
+  description={en.notFoundText}
+  lang={DEFAULT_LANG}
+  alternates={alternates}
+  noindex={true}
+  nofollow={true}
+>
   <div
     class="not-found-container"
     id="not-found-root"
