@@ -1,15 +1,38 @@
 ---
 // src/components/ImageZoom.astro
-// PhotoSwipe 5 lightbox with dynamic image sizing & gallery support
-import 'photoswipe/style.css';
+// On-demand PhotoSwipe 5 lightbox: zero PhotoSwipe JS/CSS loaded until a zoomable image is clicked.
 ---
 
 <script>
-  import PhotoSwipe, { type Bounds } from 'photoswipe';
+  import type { default as PhotoSwipeInstance, Bounds } from 'photoswipe';
 
-  let activePswp: PhotoSwipe | null = null;
+  let activePswp: PhotoSwipeInstance | null = null;
+  let pswpLoaderPromise: Promise<typeof import('photoswipe')> | null = null;
 
-  function openPhotoSwipe(targetImg: HTMLImageElement) {
+  function injectStyleOnce(id: string, css: string) {
+    if (document.getElementById(id)) return;
+    const style = document.createElement('style');
+    style.id = id;
+    style.textContent = css;
+    document.head.appendChild(style);
+  }
+
+  function loadPhotoSwipe() {
+    if (!pswpLoaderPromise) {
+      pswpLoaderPromise = Promise.all([
+        import('photoswipe'),
+        import('photoswipe/style.css?inline'),
+      ]).then(([mod, cssMod]) => {
+        injectStyleOnce('contour-pswp-styles', cssMod.default);
+        return mod;
+      });
+    }
+    return pswpLoaderPromise;
+  }
+
+  async function openPhotoSwipe(targetImg: HTMLImageElement) {
+    const { default: PhotoSwipe } = await loadPhotoSwipe();
+
     if (activePswp) {
       try {
         activePswp.destroy();
@@ -26,10 +49,15 @@ import 'photoswipe/style.css';
     if (isAvatar) {
       list = [targetImg];
     } else {
-      const container = targetImg.closest('article, .post-content, .prose, .post-main, main') || document.querySelector('article') || document.body;
+      const container =
+        targetImg.closest('article, .post-content, .prose, .post-main, main') ||
+        document.querySelector('article') ||
+        document.body;
       const images = Array.from(
-        container.querySelectorAll<HTMLImageElement>('.post-content img, .prose img, .post-cover img, .cover-img, [data-zoomable]')
-      ).filter(img => !img.matches('.avatar-zoomable'));
+        container.querySelectorAll<HTMLImageElement>(
+          '.post-content img, .prose img, .post-cover img, .cover-img, [data-zoomable]'
+        )
+      ).filter((img) => !img.matches('.avatar-zoomable'));
 
       list = images.length > 0 && images.includes(targetImg) ? images : [targetImg];
     }
@@ -82,7 +110,6 @@ import 'photoswipe/style.css';
       bgOpacity: 0.94,
     });
 
-    // Viewport-based thumbBounds for smooth opening/closing transition
     pswp.addFilter('thumbBounds', (thumbBounds, itemData): Bounds => {
       const el = itemData.element;
       if (el && el instanceof HTMLElement) {
@@ -112,10 +139,11 @@ import 'photoswipe/style.css';
     const target = e.target;
     if (!target || !(target instanceof HTMLImageElement)) return;
 
-    const isZoomable = target.matches('.post-content img, .prose img, .post-cover img, .cover-img, .avatar-zoomable, [data-zoomable]');
+    const isZoomable = target.matches(
+      '.post-content img, .prose img, .post-cover img, .cover-img, .avatar-zoomable, [data-zoomable]'
+    );
     if (!isZoomable) return;
 
-    // If image is inside an external/navigation link, let standard navigation occur unless it's a direct image link
     const parentLink = target.closest('a');
     if (parentLink) {
       const href = parentLink.getAttribute('href') || '';
@@ -128,10 +156,9 @@ import 'photoswipe/style.css';
 
     e.preventDefault();
     e.stopPropagation();
-    openPhotoSwipe(target);
+    void openPhotoSwipe(target);
   }
 
-  // Initialize listener once globally on window/document
   if (!(window as any).__imageZoomInitialized) {
     (window as any).__imageZoomInitialized = true;
     document.addEventListener('click', handleImageClick, false);
@@ -167,7 +194,6 @@ import 'photoswipe/style.css';
     box-shadow: 0 4px 24px rgba(0, 0, 0, 0.18);
   }
 
-  /* Don't show zoom cursor if image is inside a non-image link */
   a:not([data-pswp]) > .post-content img,
   a:not([data-pswp]) > .prose img,
   .post-content a:not([data-pswp]) img,
@@ -175,7 +201,6 @@ import 'photoswipe/style.css';
     cursor: pointer;
   }
 
-  /* PhotoSwipe UI controls styling */
   .pswp__button {
     transition: background 0.15s ease, transform 0.15s ease !important;
     background: rgba(0, 0, 0, 0.45) !important;
