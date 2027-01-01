@@ -40,6 +40,12 @@
 /rss.xml
   Cache-Control: public, max-age=3600, stale-while-revalidate=86400
 
+/en/rss.xml
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+
+/id/rss.xml
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+
 /sitemap-index.xml
   Cache-Control: public, max-age=3600, stale-while-revalidate=86400
 
