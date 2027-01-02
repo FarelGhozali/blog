@@ -13,10 +13,12 @@
     "build": "astro build",
     "preview": "astro preview",
     "check": "astro sync && tsc --noEmit --runExternalCode",
-    "qa": "npm run check && astro build && npm run audit:wcag && npm run audit:security && npm run audit:google",
+    "test": "node --import ./tests/register-ts-loader.mjs --test tests/*.test.ts",
+    "qa": "npm run check && npm test && astro build && npm run audit:wcag && npm run audit:security && npm run audit:google && npm run audit:integrity",
     "audit:wcag": "node scripts/audit-wcag.mjs",
     "audit:security": "node scripts/audit-security.mjs",
     "audit:google": "node scripts/audit-google-search.mjs",
+    "audit:integrity": "node scripts/audit-integrity.mjs",
     "astro": "astro",
     "postinstall": "node scripts/sign-native-bindings.js"
   },

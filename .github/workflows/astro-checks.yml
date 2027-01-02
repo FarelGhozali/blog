@@ -35,6 +35,9 @@ jobs:
       - name: Typecheck
         run: npm run check
 
+      - name: Run unit tests
+        run: npm test
+
       - name: Build site
         run: npm run build
 
@@ -46,3 +49,6 @@ jobs:
 
       - name: Audit Google Search SERP
         run: npm run audit:google
+
+      - name: Audit Built-Site Integrity
+        run: npm run audit:integrity

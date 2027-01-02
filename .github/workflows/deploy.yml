@@ -37,10 +37,25 @@ jobs:
       - name: Typecheck
         run: npm run check
 
+      - name: Run unit tests
+        run: npm test
+
       - name: Build Astro site
         env:
           SITE_URL: https://blog.farelghozali.dev
         run: npm run build
+
+      - name: Audit WCAG 2.1/2.2 AA
+        run: npm run audit:wcag
+
+      - name: Audit DevSecOps Sentinel
+        run: npm run audit:security
+
+      - name: Audit Google Search SERP
+        run: npm run audit:google
+
+      - name: Audit Built-Site Integrity
+        run: npm run audit:integrity
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v5
