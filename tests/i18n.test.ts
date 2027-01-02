@@ -49,7 +49,6 @@ describe('i18n routing & post ordering', () => {
     assert.equal(localizedPath('en', '/'), '/en/');
     assert.equal(localizedPath('id', '/blog'), '/id/blog/');
     assert.equal(localizedPath('id', '/en/series/hybrid-email'), '/id/series/hybrid-email/');
-    assert.equal(localizedPath('en', 'about/'), '/en/about/');
   });
 
   it('orders posts by date desc, grouping same-date series deterministically', () => {

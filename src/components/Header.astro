@@ -41,7 +41,6 @@ const navItems = [
   ...(siteConfig.features?.tags !== false
     ? [{ label: t.navTags, href: localizedPath(lang, '/tags'), rawHref: '/tags' }]
     : []),
-  { label: t.navAbout, href: localizedPath(lang, '/about'), rawHref: '/about' },
 ].map((item, idx) => ({
   ...item,
   code: String(idx + 1).padStart(2, '0'),

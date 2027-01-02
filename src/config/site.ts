@@ -115,7 +115,6 @@ export const siteConfig: SiteConfig = {
     { title: 'Blog', href: '/blog', code: '02' },
     { title: 'Series', href: '/series', code: '03' },
     { title: 'Tags', href: '/tags', code: '04' },
-    { title: 'About', href: '/about', code: '05' },
   ],
   comments: {
     enabled: false,
