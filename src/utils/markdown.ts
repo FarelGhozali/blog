@@ -77,3 +77,28 @@ export function hasMermaidBlocks(markdown?: string): boolean {
   if (!markdown) return false;
   return /(?:^|\n)```mermaid\b/i.test(markdown);
 }
+
+/**
+ * Prepares pre-rendered Sätteri HTML for RSS `<content:encoded>`:
+ * - Strips interactive toolbar buttons, heading anchor `#` links, and scripts
+ * - Converts root-relative `href`/`src` URLs to absolute URLs
+ * - Escapes `]]>` sequences so XML CDATA blocks stay strictly well-formed
+ */
+export function prepareRssContentHtml(
+  rawHtml: string | undefined,
+  siteOrigin: string
+): string | undefined {
+  if (!rawHtml) return undefined;
+  const origin = siteOrigin.replace(/\/+$/, '');
+
+  return rawHtml
+    .replace(/<div class="mermaid-toolbar">[\s\S]*?<\/div>/gi, '')
+    .replace(/<a\b[^>]*class="[^"]*\bheading-anchor\b[^"]*"[^>]*>[\s\S]*?<\/a>/gi, '')
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '')
+    .replace(
+      /\b(href|src)="(\/(?!\/)[^"]*)"/gi,
+      (_, attr: string, relPath: string) => `${attr}="${origin}${relPath}"`
+    )
+    .replace(/\]\]>/g, ']]]]><![CDATA[>')
+    .trim();
+}
