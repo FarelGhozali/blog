@@ -1,19 +1,21 @@
-# @access public - generic template headers (neutral origins only)
-# Cloudflare Pages Headers
+# Cloudflare Pages / Netlify Edge Headers
+# Note: GitHub Pages ignores `_headers`. If serving blog.farelghozali.dev on GitHub Pages
+# behind Cloudflare proxy, mirror Section 4 in Cloudflare Response Header Transform Rules
+# (or deploy directly via Cloudflare Pages).
 
-# 1. Immutable Astro-compiled assets
+# 1. Immutable Astro-compiled assets & self-hosted fonts
 /_astro/*
   Cache-Control: public, max-age=31536000, immutable
 
-# 2. Static scripts, images, and media
-/scatterleaf.js
-  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
-
-/images/*
-  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/fonts/*
+  Cache-Control: public, max-age=31536000, immutable
 
 /og/*
   Cache-Control: public, max-age=31536000, immutable
+
+# 2. Static icons, images, and web app manifest
+/images/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 
 /og-image.png
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
@@ -36,7 +38,7 @@
 /site.webmanifest
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 
-# 3. Feeds, sitemaps, and search/AI indexes
+# 3. Feeds, sitemaps, and per-language search / AI indexes
 /rss.xml
   Cache-Control: public, max-age=3600, stale-while-revalidate=86400
 
@@ -50,9 +52,6 @@
   Cache-Control: public, max-age=3600, stale-while-revalidate=86400
 
 /sitemap-0.xml
-  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
-
-/search-index.json
   Cache-Control: public, max-age=3600, stale-while-revalidate=86400
 
 /en/search-index.json
@@ -71,6 +70,7 @@
   Cache-Control: public, max-age=3600, stale-while-revalidate=86400
 
 # 4. Global Edge Security Headers (Defense in Depth)
+# If enabling Giscus comments later, add https://giscus.app to script-src and frame-src.
 /*
   X-Frame-Options: DENY
   X-Content-Type-Options: nosniff
@@ -79,4 +79,4 @@
   Cross-Origin-Opener-Policy: same-origin-allow-popups
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()
   Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://translate.google.com https://translate.googleapis.com https://translate-pa.googleapis.com https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://translate.googleapis.com https://www.gstatic.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://translate.google.com; connect-src 'self' https://*.workers.dev https://api.github.com https://translate.googleapis.com https://translate-pa.googleapis.com https://translate.google.com https://api.mymemory.translated.net; media-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests;
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com; connect-src 'self'; media-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests;

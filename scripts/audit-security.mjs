@@ -135,23 +135,57 @@ if (!fs.existsSync(headersPath)) {
   const cspMatch = headersRaw.match(/Content-Security-Policy:\s*([^\r\n]+)/i);
   if (cspMatch) {
     const csp = cspMatch[1];
+
+    const deprecatedOrigins = [
+      'translate.google.com',
+      'translate.googleapis.com',
+      'translate-pa.googleapis.com',
+      'api.mymemory.translated.net',
+      'fonts.googleapis.com',
+      'fonts.gstatic.com',
+      'www.gstatic.com',
+    ];
+    for (const origin of deprecatedOrigins) {
+      if (csp.includes(origin)) {
+        findings.push({
+          severity: 'MEDIUM',
+          category: 'CSP Unused Origin',
+          file: headersPath,
+          detail: `Unused third-party origin "${origin}" should be removed from Content-Security-Policy.`,
+        });
+      }
+    }
+
     const connectMatch = csp.match(/connect-src\s+([^;]+)/i);
     if (connectMatch) {
-      const allowedConnectOrigins = new Set([
-        "'self'",
-        'https://*.workers.dev',
-        'https://api.github.com',
-        'https://translate.googleapis.com',
-        'https://translate-pa.googleapis.com',
-        'https://translate.google.com',
-        'https://api.mymemory.translated.net',
-      ]);
+      const allowedConnectOrigins = new Set(["'self'", 'https://giscus.app']);
       for (const token of connectMatch[1].trim().split(/\s+/)) {
         if (!allowedConnectOrigins.has(token)) {
-          findings.push({ severity: 'HIGH', category: 'CSP Unexpected Origin', file: headersPath, detail: `Unexpected connect-src origin in public template headers: ${token}` });
+          findings.push({
+            severity: 'HIGH',
+            category: 'CSP Unexpected Origin',
+            file: headersPath,
+            detail: `Unexpected connect-src origin in edge headers: ${token}`,
+          });
         }
       }
     }
+
+    const scriptMatch = csp.match(/script-src\s+([^;]+)/i);
+    if (scriptMatch) {
+      const allowedScriptTokens = new Set(["'self'", "'unsafe-inline'", 'https://giscus.app']);
+      for (const token of scriptMatch[1].trim().split(/\s+/)) {
+        if (!allowedScriptTokens.has(token)) {
+          findings.push({
+            severity: 'HIGH',
+            category: 'CSP Unexpected Origin',
+            file: headersPath,
+            detail: `Unexpected script-src origin in edge headers: ${token}`,
+          });
+        }
+      }
+    }
+
     if (csp.includes("'unsafe-eval'")) {
       findings.push({ severity: 'MEDIUM', category: 'CSP Weakening', file: headersPath, detail: "CSP allows 'unsafe-eval'." });
     }
