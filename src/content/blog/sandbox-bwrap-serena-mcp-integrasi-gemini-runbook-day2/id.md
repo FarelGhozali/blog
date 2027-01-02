@@ -1,7 +1,7 @@
 ---
 title: "Sandbox Bubblewrap 3 Mode untuk Serena MCP, Integrasi Gemini Web & Runbook Day-2"
 seoTitle: "Serena MCP Bagian 4: bwrap 3 Mode, Gemini & Day-2"
-description: "Bagian 4 seri Serena MCP: skrip wrapper bwrap 3 mode, panduan ganti mode, integrasi Gemini Web multi-akun, runbook harian Day-2, dan 14 troubleshooting nyata."
+description: "Bagian 4 seri Serena MCP: skrip wrapper bwrap 3 mode, panduan ganti mode, integrasi Gemini Web multi-akun, runbook harian Day-2, dan 16 troubleshooting nyata."
 pubDate: 2026-12-31
 lang: "id"
 tags: ["mcp", "serena", "security", "zero-trust", "gemini", "keycloak", "linux", "fedora", "debugging"]
@@ -16,7 +16,7 @@ Artikel penutup dalam seri **Serena MCP: Dari Lokal ke Zero-Trust** ini melengka
 
 1. **Unit 3 (`~/.local/bin/serena-mcp`):** Membungkus proses Serena *native* dengan **Bubblewrap (`bwrap`)** dalam 3 profil (`--strict`, `--wide`, `--unrestricted`) beserta panduan lengkap berganti mode.
 2. **Integrasi Gemini Web & Klien AI Web Lain:** Pemetaan *Client ID/Secret*, cara kerja hash `redirect_uri` per subdomain, alur login/MFA perdana di Keycloak, dan dukungan multi-akun (termasuk Claude Web & ChatGPT Web).
-3. **Runbook Operasional Harian & Matriks 14 Troubleshooting Nyata:** Prosedur *start/stop*, cek kesehatan cepat, dan solusi lengkap untuk setiap galat lapangan yang terverifikasi.
+3. **Runbook Operasional Harian & Matriks 16 Troubleshooting Nyata:** Prosedur *start/stop*, cek kesehatan cepat, dan solusi lengkap untuk setiap galat lapangan yang terverifikasi.
 
 ---
 
@@ -35,10 +35,10 @@ Jika sewaktu-waktu Anda ingin menjalankan Serena langsung tanpa isolasi *filesys
 
 ```bash
 # Jalur harian (Strict -> 127.0.0.1:8001)
-serena start-mcp-server --transport streamable-http --host 127.0.0.1 --port 8001 --project /path/ke/proyek
+serena start-mcp-server --agent-interface tools --transport streamable-http --host 127.0.0.1 --port 8001 --project /path/ke/proyek
 
 # Jalur break-glass (Unrestricted -> 127.0.0.1:8002, mati otomatis dalam 30 menit)
-timeout --foreground 30m serena start-mcp-server --transport streamable-http --host 127.0.0.1 --port 8002 --project /path/ke/proyek
+timeout --foreground 30m serena start-mcp-server --agent-interface tools --transport streamable-http --host 127.0.0.1 --port 8002 --project /path/ke/proyek
 ```
 
 ### 2. Opsi 2: Skrip Wrapper Lengkap (`~/.local/bin/serena-mcp`) — Direkomendasikan
@@ -87,7 +87,7 @@ if [[ "$MODE" == "unrestricted" && -z "$CUSTOM_PORT" ]]; then
   PORT="8002"
 fi
 
-SERENA_CMD=(serena start-mcp-server --transport streamable-http --host "$BIND_HOST" --port "$PORT" --project "$PROJECT_DIR")
+SERENA_CMD=(serena start-mcp-server --agent-interface tools --transport streamable-http --host "$BIND_HOST" --port "$PORT" --project "$PROJECT_DIR")
 USER_RUN_DIR="/run/user/$(id -u)"
 
 if [[ "$MODE" == "strict" ]]; then
@@ -162,6 +162,15 @@ elif [[ "$MODE" == "unrestricted" ]]; then
   exec timeout --foreground "$TTL" "${SERENA_CMD[@]}"
 fi
 ```
+
+> [!WARNING] Penting untuk Pengguna Serena v2: Wajib Flag `--agent-interface tools`
+> Mulai **Serena v2**, konfigurasi global `~/.serena/serena_config.yml` dapat mengaktifkan mode modern `agent_interface: REPL`, yang hanya mengekspos **3 *tool*** (`activate_project`, `initial_instructions`, `serena_repl`) dan membungkus seluruh aksi baca file, edit kode, **hingga eksekusi terminal (`shell` *facade*)** ke dalam 1 *tool* tunggal `serena_repl`.
+>
+> Jika mode `REPL` digunakan lewat Web AI + `agentgateway`, muncul dua dampak kritis:
+> 1. **Kontrol izin di Gemini Web tidak granular:** Bagian *Available actions* hanya menampilkan 3 baris—Anda tidak bisa mengatur `read_file` = *Allow* dan `replace_symbol_body` = *Ask* secara terpisah.
+> 2. **Aturan blokir shell di jalur Strict (`/strict/mcp`) bisa ter-bypass:** `agentgateway` memblokir nama *tool* `execute_shell_command`, tetapi di mode `REPL` AI memanggil `serena_repl` lalu tetap bisa mengeksekusi shell lewat kode Python di dalamnya.
+>
+> Dengan memasang `--agent-interface tools` langsung di wrapper `~/.local/bin/serena-mcp`, seluruh ~29 *tool* granular kembali diekspos satu per satu khusus untuk jalur Web AI (28 *tool* tampil di `/strict/mcp` dengan `execute_shell_command` terblokir keras, 29 *tool* di `/unrestricted/mcp`) tanpa perlu mengubah konfigurasi `REPL` lokal Anda.
 
 ### 3. Perbandingan 3 Mode & Daftar Flag
 
@@ -346,7 +355,7 @@ Panel administrasi lokal (tidak dapat dijangkau dari jaringan eksternal):
 
 ---
 
-## Matriks Troubleshooting Lengkap (14 Masalah Nyata)
+## Matriks Troubleshooting Lengkap (16 Masalah Nyata)
 
 Seluruh gejala di bawah pernah terjadi secara nyata saat merakit sistem ini beserta akar masalah dan solusi terverifikasinya:
 
@@ -366,6 +375,8 @@ Seluruh gejala di bawah pernah terjadi secara nyata saat merakit sistem ini bese
 | **`We are sorry... Invalid parameter: redirect_uri`** di Keycloak | Hash `user_bound_custom-mcp-<hash>` Gemini berubah untuk setiap kombinasi **(akun Google + subdomain MCP)** baru. | Tangkap URI eksak dari `podman logs --tail=20 keycloak \| grep redirect_uri` (atau salin *Copy redirect URI* setelah mengetik URL subdomain final), lalu update `redirectUris`. |
 | **`This MCP server is already connected.`** di Gemini Web | Gemini Web men-deduplikasi *custom MCP connector* berdasarkan **hostname** (bukan *path*), sehingga 2 *path* di subdomain yang sama dianggap duplikat. | Pisahkan menjadi 2 subdomain 1-tingkat (`serena.` dan `serena-unrestricted.`), lalu sesuaikan `audiences`/`resource` dan Audience Mapper di Keycloak. |
 | **`HTTP 421 Invalid Host header`** | Header `Host` menuju Serena masih berupa domain publik sehingga ditolak proteksi *DNS rebinding* MCP SDK. | Pastikan `requestHeaderModifier` (`Host: "localhost:8001"` / `"localhost:8002"`) aktif di level `targets[].policies` pada `mcp-edge/config.yaml`. |
+| **Bagian *Available actions* kosong di halaman detail konektor Gemini Web** | Gemini Web memanggil `initialize` dan `tools/list` secara *live* setiap halaman detail dibuka (bukan dari *cache* permanen). Saat server host (`8001`/`8002`) mati, `agentgateway` membalas `HTTP 500 Connection refused` sehingga daftar aksi disembunyikan. | Nyalakan `serena-mcp` (atau `--unrestricted`) terlebih dahulu di terminal host, lalu *refresh* halaman detail konektor di Gemini Web untuk melihat atau mengatur izin *Allow* / *Ask*. |
+| **Hanya 3 *tool* (`serena_repl`) muncul di Gemini Web & blokir shell di Strict tembus (Serena v2)** | Konfigurasi global `~/.serena/serena_config.yml` memakai `agent_interface: REPL` yang membungkus operasi baca, edit, dan *facade* `shell` ke dalam 1 *tool* tunggal `serena_repl`. | Tambahkan `--agent-interface tools` pada `serena start-mcp-server` di `~/.local/bin/serena-mcp` agar Serena mengekspos ~29 *tool* granular secara terpisah dan aturan blokir `execute_shell_command` di `/strict/mcp` kembali efektif 100%. |
 
 ---
 
