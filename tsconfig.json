@@ -1,7 +1,7 @@
 {
   "extends": "astro/tsconfigs/strict",
   "include": [".astro/types.d.ts", "**/*"],
-  "exclude": ["dist", "public/scatterleaf.js"],
+  "exclude": ["dist"],
   "contentMappers": [
     {
       "package": "@astrojs/ts-content-mapper",

@@ -60,6 +60,7 @@ export interface SiteConfig {
     lang?: string;
     broker?: string;
     clientId?: string;
+    scriptSrc?: string;
     order?: 'oldest' | 'newest';
     features?: {
       reactions?: boolean;
@@ -118,18 +119,13 @@ export const siteConfig: SiteConfig = {
   ],
   comments: {
     enabled: false,
-    provider: 'scatterleaf',
-    repo: '',
+    provider: 'giscus',
+    repo: 'FarelGhozali/blog',
+    repoId: '',
     category: 'General',
+    categoryId: '',
+    mapping: 'pathname',
     theme: 'auto',
     lang: 'auto',
-    clientId: '',
-    broker:
-      (typeof process !== 'undefined' && process.env?.PUBLIC_SCATTERLEAF_BROKER) ||
-      (import.meta as any).env?.PUBLIC_SCATTERLEAF_BROKER ||
-      '',
-    features: {
-      images: true,
-    },
   },
 };

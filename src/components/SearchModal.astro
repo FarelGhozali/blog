@@ -175,7 +175,7 @@ const showAccentAction = siteConfig.features?.accentSwitcher !== false;
     translationKey?: string;
     slug: string;
     lang: 'id' | 'en';
-    type: 'post' | 'project';
+    type: 'post';
     title: string;
     description: string;
     body?: string;
@@ -479,10 +479,6 @@ const showAccentAction = siteConfig.features?.accentSwitcher !== false;
   }
 
   function resolveItemIcon(item: SearchItem): string {
-    if (item.type === 'project') {
-      return getTechIconSvg('vault', 16);
-    }
-
     const allText = (item.title + ' ' + (item.tags || []).join(' ')).toLowerCase();
     if (allText.includes('obsidian')) return getTechIconSvg('obsidian', 16);
     if (allText.includes('astro') || allText.includes('ssg')) return getTechIconSvg('astro', 16);

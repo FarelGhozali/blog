@@ -60,7 +60,9 @@ const isGiscusReady =
           ></scatter-leaf>
         </div>
 
-        <script is:inline type="module" src={withBase('/scatterleaf.js?v=0.6.2')}></script>
+        {comments.scriptSrc && (
+          <script is:inline type="module" src={withBase(comments.scriptSrc)}></script>
+        )}
       </div>
     )}
 
