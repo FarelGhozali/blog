@@ -1,7 +1,7 @@
 ---
 title: "3-Mode Bubblewrap Sandbox for Serena MCP, Gemini Web Integration & Day-2 Runbook"
 seoTitle: "Serena MCP Part 4: 3-Mode bwrap, Gemini & Day-2"
-description: "Part 4 of Serena MCP: 3-mode Bubblewrap wrapper, mode switching, multi-account Gemini Web OAuth, Day-2 daily runbook, and 14 real-world troubleshooting fixes."
+description: "Part 4 of Serena MCP: 3-mode Bubblewrap wrapper, mode switching, multi-account Gemini Web OAuth, Day-2 daily runbook, and 16 real-world troubleshooting fixes."
 pubDate: 2026-12-31
 lang: "en"
 slug: "serena-mcp-bwrap-sandbox-gemini-integration-day2-runbook"
@@ -17,7 +17,7 @@ This final installment of the **Serena MCP: Local to Zero-Trust** series complet
 
 1. **Unit 3 (`~/.local/bin/serena-mcp`):** Wrapping native Serena inside **Bubblewrap (`bwrap`)** across three profiles (`--strict`, `--wide`, `--unrestricted`) plus exact mode-switching workflows.
 2. **Gemini Web & Multi-Client Integration:** Client ID/Secret mapping, how Gemini computes its per-subdomain `redirect_uri` hash, first-time Keycloak + MFA login walkthrough, and multi-account / multi-client (`Claude Web`, `ChatGPT Web`) support.
-3. **Daily Operations Runbook & 14-Scenario Troubleshooting Matrix:** Start/stop order, quick health checks, and verified fixes for every real issue encountered in production.
+3. **Daily Operations Runbook & 16-Scenario Troubleshooting Matrix:** Start/stop order, quick health checks, and verified fixes for every real issue encountered in production.
 
 ---
 
@@ -36,10 +36,10 @@ If you ever need to launch Serena directly without OS filesystem sandboxing (Lay
 
 ```bash
 # Daily endpoint (Strict -> 127.0.0.1:8001)
-serena start-mcp-server --transport streamable-http --host 127.0.0.1 --port 8001 --project /path/to/project
+serena start-mcp-server --agent-interface tools --transport streamable-http --host 127.0.0.1 --port 8001 --project /path/to/project
 
 # Break-glass endpoint (Unrestricted -> 127.0.0.1:8002, auto-stops after 30 minutes)
-timeout --foreground 30m serena start-mcp-server --transport streamable-http --host 127.0.0.1 --port 8002 --project /path/to/project
+timeout --foreground 30m serena start-mcp-server --agent-interface tools --transport streamable-http --host 127.0.0.1 --port 8002 --project /path/to/project
 ```
 
 ### 2. Option 2: Full 3-Mode Wrapper Script (`~/.local/bin/serena-mcp`) — Recommended
@@ -88,7 +88,7 @@ if [[ "$MODE" == "unrestricted" && -z "$CUSTOM_PORT" ]]; then
   PORT="8002"
 fi
 
-SERENA_CMD=(serena start-mcp-server --transport streamable-http --host "$BIND_HOST" --port "$PORT" --project "$PROJECT_DIR")
+SERENA_CMD=(serena start-mcp-server --agent-interface tools --transport streamable-http --host "$BIND_HOST" --port "$PORT" --project "$PROJECT_DIR")
 USER_RUN_DIR="/run/user/$(id -u)"
 
 if [[ "$MODE" == "strict" ]]; then
@@ -163,6 +163,15 @@ elif [[ "$MODE" == "unrestricted" ]]; then
   exec timeout --foreground "$TTL" "${SERENA_CMD[@]}"
 fi
 ```
+
+> [!WARNING] Critical for Serena v2 Users: Always Pass `--agent-interface tools`
+> Starting in **Serena v2**, `~/.serena/serena_config.yml` may enable `agent_interface: REPL`, which exposes only **3 MCP tools** (`activate_project`, `initial_instructions`, `serena_repl`) and bundles file reads, code edits, **and shell execution (`shell` facade)** inside a single Python-executing `serena_repl` tool.
+>
+> Running `REPL` mode behind `agentgateway` and Web AI introduces two serious regressions:
+> 1. **Loss of granular Gemini Web permissions:** *Available actions* collapses to 3 entries—you can no longer allow `read_file` automatically while requiring confirmation (*Ask*) for write/edit operations.
+> 2. **Strict-route shell block bypass (`/strict/mcp`):** `agentgateway` blocks the MCP tool named `execute_shell_command`, but in `REPL` mode the model calls `serena_repl` instead and can still execute shell commands via the Python `shell` facade inside it.
+>
+> Pinning `--agent-interface tools` inside `~/.local/bin/serena-mcp` restores all ~29 individual tools specifically for your Web MCP hub (28 exposed on `/strict/mcp` with `execute_shell_command` hard-blocked, 29 on `/unrestricted/mcp`) without modifying your global `REPL` preference for local clients.
 
 ### 3. Comparing All 3 Modes & Flag Reference
 
@@ -347,7 +356,7 @@ Local-only admin interfaces (unreachable from external networks):
 
 ---
 
-## Comprehensive Troubleshooting Matrix (14 Real-World Issues)
+## Comprehensive Troubleshooting Matrix (16 Real-World Issues)
 
 Every failure below was encountered and verified firsthand while building this system:
 
@@ -367,6 +376,8 @@ Every failure below was encountered and verified firsthand while building this s
 | **`We are sorry... Invalid parameter: redirect_uri`** in Keycloak | Gemini's `user_bound_custom-mcp-<hash>` changes for every unique **(Google Account + MCP subdomain)** pair. | Pull the exact URI from `podman logs --tail=20 keycloak \| grep redirect_uri` (or click *Copy redirect URI* after entering the final subdomain URL), then update `redirectUris`. |
 | **`This MCP server is already connected.`** in Gemini Web | Gemini Web deduplicates custom MCP connectors by **hostname** rather than path, rejecting two paths under one subdomain. | Split them onto two single-level subdomains (`serena.` and `serena-unrestricted.`), and update `audiences`/`resource` plus the Keycloak Audience Mapper. |
 | **`HTTP 421 Invalid Host header`** | Upstream `Host` header still carries the public domain and gets rejected by MCP SDK DNS-rebinding checks. | Ensure `requestHeaderModifier` (`Host: "localhost:8001"` / `"localhost:8002"`) is configured under `targets[].policies` in `mcp-edge/config.yaml`. |
+| ***Available actions* section missing on Gemini Web connector details page** | Gemini Web queries `initialize` and `tools/list` live every time the connector settings page opens (rather than caching them permanently). If the host server (`8001`/`8002`) is stopped, `agentgateway` returns `HTTP 500 Connection refused` and Gemini hides the actions list. | Start `serena-mcp` (or `--unrestricted`) in your host terminal first, then refresh the connector details page in Gemini Web to view or configure per-tool *Allow* / *Ask* permissions. |
+| **Only 3 tools (`serena_repl`) appear in Gemini Web & Strict shell block is bypassed (Serena v2)** | Global `~/.serena/serena_config.yml` sets `agent_interface: REPL`, wrapping file reads, edits, and the `shell` facade inside a single `serena_repl` tool. | Pass `--agent-interface tools` to `serena start-mcp-server` inside `~/.local/bin/serena-mcp` so Serena exposes ~29 granular tools separately and `agentgateway`'s `execute_shell_command` rule on `/strict/mcp` works reliably again. |
 
 ---
 
